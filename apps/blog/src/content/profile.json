@@ -1,13 +1,13 @@
 {
   "name": "김명식",
   "headline": "게임 클라이언트·서버 개발자",
-  "tagline": "게임을 만들고, 만드는 도구도 만듭니다.",
+  "tagline": "게임을 사랑하는 게임 개발자",
   "introduction": "게임 클라이언트와 서버를 오가며 오래 쓰이는 시스템을 만듭니다. 만드는 과정을 편하게 하는 도구와 웹도 함께 만들고, 그 과정에서 배운 것을 기록합니다.",
   "skills": ["C#", "Unity", "TypeScript", "Vue", "React"],
   "about": [
     "게임 클라이언트와 서버를 오가며 일했습니다. 마비노기 모바일에서는 게임 로직과 최적화, UX 작업을 맡았고, 테라 오리진에서는 서버와 DB, 전투 로직을 다뤘습니다.",
     "만드는 일만큼 만드는 과정에도 관심이 많습니다. 개발 환경을 개선하는 툴과 자동화 테스트 도구를 만들어 왔고, 그 습관이 지금은 개인 도구와 이 블로그로 이어지고 있습니다.",
-    "선호하는 언어는 C# 입니다. 게임 밖에서는 웹과 서버, 개발 편의를 위한 유틸리티를 만들며 필요한 것을 그때그때 배웁니다."
+    "선호하는 언어는 C# 입니다. 게임 밖에서는 웹과 서버, 개발 편의를 위한 유틸리티를 만들며, 새로운 것을 배우는 것에 거부감이 없고 오히려 즐기기 때문에 여가 시간에 다양한 시도를 해보고 있습니다."
   ],
   "links": [
     {
@@ -33,12 +33,12 @@
   ],
   "en": {
     "headline": "Game client & server developer",
-    "tagline": "I make games, and the tools that make them.",
+    "tagline": "Game developer who loves games",
     "introduction": "I work across game clients and servers, building systems meant to last. I also build tools and web services that make development easier, and write down what I learn along the way.",
     "about": [
-      "I have worked on both game clients and servers. On Mabinogi Mobile I handled game logic, optimization and UX work; on TERA Origin I worked on servers, databases and combat logic.",
-      "I care about how things are made as much as what gets made. I have built tools that improve development environments and automated testing tools, and that habit now carries over into my personal tools and this blog.",
-      "My language of choice is C#. Outside of games I build web services, servers and developer utilities, learning whatever each one needs."
+      "I worked back and forth between the game client and the server. In Mabinogi Mobile, I was responsible for game logic, optimization, and UX, while in TERA Origin, I handled servers, the database, and combat logic.",
+      "I am as interested in the process of making as in the act of making. I have created tools to improve the development environment and automated testing tools, and that habit has now evolved into my personal toolkit and this blog.",
+      "My preferred language is C#. Outside of gaming, I create web and server-side tools and development utilities, and because I have no aversion to learning new things—I actually enjoy it—I try out various things in my spare time."
     ],
     "linkLabels": {
       "이메일": "Email"
