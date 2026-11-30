@@ -62,44 +62,57 @@ async function fixture(extra: Readonly<Record<string, string>> = {}) {
   };
 }
 
-it('기술 그룹을 포함한 프로필을 검토하고 발행 산출물에 보존한다', { timeout: 30000 }, async () => {
-  const f = await fixture();
-  try {
-    const change = {
-      collection: 'profile',
-      id: 'profile',
-      data: {
-        name: '이름',
-        headline: '직함',
-        introduction: '소개',
-        skills: ['C#'],
-        skillGroups: [{ title: '게임', items: ['클라이언트 개발'] }],
-        en: {
-          headline: 'Developer',
-          introduction: 'Intro',
-          skillGroups: [{ title: 'Games', items: ['Client development'] }],
+it(
+  'NOR-256 AC-2: 기술 그룹과 기존 공개 메타데이터를 발행 산출물에 보존한다',
+  { timeout: 30000 },
+  async () => {
+    const metadata = { source: '기존 공개 메타데이터', revision: 3 };
+    const f = await fixture({
+      'profile.json': JSON.stringify({ ...JSON.parse(PROFILE), publicMetadata: metadata }),
+    });
+    try {
+      const change = {
+        collection: 'profile',
+        id: 'profile',
+        data: {
+          name: '이름',
+          headline: '직함',
+          introduction: '소개',
+          skills: ['C#'],
+          publicMetadata: metadata,
+          skillGroups: [{ title: '게임', items: ['클라이언트 개발'] }],
+          en: {
+            headline: 'Developer',
+            introduction: 'Intro',
+            skillGroups: [{ title: 'Games', items: ['Client development'] }],
+          },
         },
-      },
-    };
-    const review = (await f.adapter['reviewSite']?.(change)) as { reviewId: string; diff: string };
-    expect(review.diff).toContain('Client development');
-    const result = (await f.adapter['publishSite']?.(change, {
-      confirmPublish: true,
-      reviewId: review.reviewId,
-    })) as { exportRef: string; branch: string };
-    await git(f.source, 'fetch', path.join(f.outbox, result.exportRef), result.branch);
-    const exported = JSON.parse(
-      await git(f.source, 'show', `FETCH_HEAD:${CONTENT}/profile.json`),
-    ) as {
-      skillGroups: unknown;
-      en: { skillGroups: unknown };
-    };
-    expect(exported.skillGroups).toEqual(change.data.skillGroups);
-    expect(exported.en.skillGroups).toEqual(change.data.en.skillGroups);
-  } finally {
-    await f.close();
-  }
-});
+      };
+      const review = (await f.adapter['reviewSite']?.(change)) as {
+        reviewId: string;
+        diff: string;
+      };
+      expect(review.diff).toContain('Client development');
+      const result = (await f.adapter['publishSite']?.(change, {
+        confirmPublish: true,
+        reviewId: review.reviewId,
+      })) as { exportRef: string; branch: string };
+      await git(f.source, 'fetch', path.join(f.outbox, result.exportRef), result.branch);
+      const exported = JSON.parse(
+        await git(f.source, 'show', `FETCH_HEAD:${CONTENT}/profile.json`),
+      ) as {
+        skillGroups: unknown;
+        publicMetadata: unknown;
+        en: { skillGroups: unknown };
+      };
+      expect(exported.skillGroups).toEqual(change.data.skillGroups);
+      expect(exported.publicMetadata).toEqual(metadata);
+      expect(exported.en.skillGroups).toEqual(change.data.en.skillGroups);
+    } finally {
+      await f.close();
+    }
+  },
+);
 
 it(
   'NOR-208 AC-3: main 의 사이트 콘텐츠를 읽고, 읽지 못한 파일은 문제로 돌려준다',

@@ -29,7 +29,7 @@ it('공개 프로젝트 소개의 안전한 링크를 표시명과 PDF 링크로
   }
 });
 
-it('기술 그룹과 여러 프로젝트의 모든 사례 내용을 표시한다', async () => {
+it('NOR-256 AC-3: 기술 그룹과 여러 프로젝트의 모든 사례 내용을 표시한다', async () => {
   const groups = Array.from({ length: 3 }, (_, i) => ({
     title: `그룹${i}`,
     items: [`기술설명${i}`],
@@ -74,6 +74,28 @@ it('기술 그룹과 여러 프로젝트의 모든 사례 내용을 표시한다
     text.mockRestore();
   }
 });
+
+it('NOR-256 AC-4: 긴 한글을 보존하면서 글꼴 폭 캐시를 누적하지 않는다', async () => {
+  const intro = Array.from({ length: 5000 }, (_, i) =>
+    String.fromCharCode(44032 + ((i * 137) % 11172)),
+  ).join('');
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const pdf = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '개발자', introduction: intro, skills: ['C#'] },
+        experiences: [],
+        projects: [],
+      }),
+    );
+    expect(text.mock.calls.map(([value]) => String(value)).join('')).toContain(intro);
+    const contexts = text.mock.contexts as unknown as { options: { fontLayoutCache?: boolean } }[];
+    expect(contexts[0]?.options.fontLayoutCache).toBe(false);
+    expect((pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(1);
+  } finally {
+    text.mockRestore();
+  }
+}, 15000);
 
 it('빈 첫 줄 뒤의 링크에 유효한 주석을 넣는다', async () => {
   const pdf = await renderResumePdf(
