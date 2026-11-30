@@ -1,5 +1,52 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import PDFDocument from 'pdfkit';
+import { readFileSync } from 'node:fs';
 import { makeResume, renderResumePdf } from './index.ts';
+
+it('공개 프로젝트 소개의 안전한 링크를 표시명과 PDF 링크로 출력한다', async () => {
+  const project = JSON.parse(
+    readFileSync(
+      new URL('../../../apps/blog/src/content/portfolio/glitch-trick.json', import.meta.url),
+      'utf8',
+    ),
+  ) as { summary: string };
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const bytes = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [],
+        projects: [{ id: 'glitch', data: { ...project, stack: ['C#'] } }],
+      }),
+    );
+    const rendered = text.mock.calls.map(([value]) => String(value)).join('');
+    expect(rendered).toContain('Bezi jam #15');
+    expect(rendered).not.toContain('[Bezi jam #15]');
+    expect(rendered).not.toContain('https://itch.io/jam/bezi-jam-15');
+    expect(rendered).toContain('기술 스택');
+    expect(bytes.toString('latin1')).toContain('https://itch.io/jam/bezi-jam-15');
+  } finally {
+    text.mockRestore();
+  }
+});
+
+it('위험 링크와 코드 예시는 원문으로 표시하고 링크 주석을 만들지 않는다', async () => {
+  const summary = '[위험](javascript:alert(1)) `[코드](https://example.com/code)`';
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const bytes = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [],
+        projects: [{ id: 'test', data: { title: '프로젝트', summary, stack: ['C#'] } }],
+      }),
+    );
+    expect(text.mock.calls.map(([value]) => String(value)).join('')).toContain(summary);
+    expect(bytes.toString('latin1')).not.toContain('/URI (');
+  } finally {
+    text.mockRestore();
+  }
+});
 
 it('공개 이력서에서 숨김 표시된 경력을 제거하고 중요도 순서를 적용한다', () => {
   const result = makeResume({
