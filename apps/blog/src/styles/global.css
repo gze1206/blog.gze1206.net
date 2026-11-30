@@ -857,6 +857,59 @@ summary:focus-visible {
   gap: clamp(1.5rem, 4vw, 2.5rem);
 }
 
+@media (min-width: 48rem) {
+  .portfolio-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portfolio-list__featured {
+    grid-column: 1 / -1;
+  }
+  .portfolio-list__featured .portfolio-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .portfolio-list__featured .portfolio-card__image {
+    height: 100%;
+    object-fit: cover;
+    border-bottom: 0;
+  }
+}
+
+.portfolio-card__featured {
+  color: var(--theme-muted);
+  font-size: 0.8125rem;
+  margin-bottom: 0.5rem;
+}
+
+.project-detail {
+  max-width: 52rem;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.project-detail img {
+  max-width: 100%;
+  height: auto;
+}
+.project-detail section {
+  display: grid;
+  gap: 0.75rem;
+}
+.project-detail h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.project-detail ul {
+  padding-left: 1.25rem;
+}
+.project-detail dt {
+  font-weight: 700;
+  margin-top: 1rem;
+}
+.project-detail dd {
+  margin-top: 0.25rem;
+}
+
 .portfolio-card {
   overflow: hidden;
   border: 1px solid var(--theme-border);

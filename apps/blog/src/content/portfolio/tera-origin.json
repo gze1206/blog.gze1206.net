@@ -4,6 +4,15 @@
   "role": "서버 — 프로그램실 플랫폼개발팀",
   "period": "2018.10 – 2020.03",
   "stack": ["C#", "게임 서버", "DB"],
+  "cases": [
+    {
+      "title": "일본 서비스 운영과 자동화",
+      "situation": "MMORPG 일본 서비스 개발과 운영에 참여했습니다.",
+      "task": "서버와 DB를 관리하고 전투 관련 로직 및 검증을 담당했습니다.",
+      "action": "전투 관련 로직을 작업하고 자동화 테스트 도구와 개발 편의 도구를 제작했습니다.",
+      "result": "서비스 운영과 검증 자동화 작업을 수행했습니다. 공개된 정량 성과는 없습니다."
+    }
+  ],
   "highlights": [
     "일본 서비스 운영과 서버·DB 관리",
     "전투 관련 로직 작업",
@@ -19,6 +28,15 @@
   ],
   "links": [],
   "en": {
+    "cases": [
+      {
+        "title": "Japanese service and testing automation",
+        "situation": "I participated in developing and operating an MMORPG for Japan.",
+        "task": "Manage servers and databases and work on combat logic and verification.",
+        "action": "Worked on combat logic and built automated testing and developer tools.",
+        "result": "Contributed to service operations and test automation. No quantitative outcomes are public."
+      }
+    ],
     "title": "TERA Origin",
     "summary": "The Japanese service of an MMORPG I worked on at KRAFTON SQUALL. I managed servers and databases, worked on combat logic, and automated verification with testing tools I built.",
     "role": "Server — Platform Development Team",

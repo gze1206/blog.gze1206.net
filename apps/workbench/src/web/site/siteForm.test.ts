@@ -7,6 +7,16 @@ async function form() {
 }
 
 describe('사이트 콘텐츠 폼', () => {
+  it('프로젝트 중요도와 사례를 편집해 숫자와 입력 순서로 저장한다', async () => {
+    const { SITE_FIELDS, applyFormValue, toFormValue } = await form();
+    const priority = SITE_FIELDS.portfolio.find((field) => field.key === 'priority');
+    const cases = SITE_FIELDS.portfolio.find((field) => field.key === 'cases');
+    expect(priority).toBeDefined();
+    expect(cases?.type).toBe('rows');
+    if (!priority) throw new Error('missing priority');
+    expect(toFormValue(priority, { priority: 2 })).toBe('2');
+    expect(applyFormValue({}, priority, '2')).toEqual({ priority: 2 });
+  });
   it('NOR-208 AC-7: 컬렉션마다 칸을 정의한다', async () => {
     const { SITE_FIELDS } = await form();
     expect(SITE_FIELDS.profile.map((field) => field.key)).toEqual(

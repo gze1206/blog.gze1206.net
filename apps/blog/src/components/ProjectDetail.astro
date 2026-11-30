@@ -1,0 +1,106 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ListLayout from '../layouts/ListLayout.astro';
+import YouTubeEmbed from '../islands/YouTubeEmbed.astro';
+import { localizePortfolio } from '../lib/site-i18n';
+import { langFromPath, localizePath } from '../lib/i18n';
+import { portfolioCover } from '../lib/portfolio-cover';
+import { youtubeId } from '../lib/youtube-url';
+
+interface Props {
+  project: CollectionEntry<'portfolio'>;
+}
+const { project } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const en = lang === 'en';
+const data = localizePortfolio(project.data, lang);
+const cases = en && project.data.en?.cases?.length ? project.data.en.cases : project.data.cases;
+const cover = (await portfolioCover(data)) ?? data.media[0];
+const media = data.media.filter((image) => image.src !== cover?.src);
+const videos = data.links.flatMap((link) =>
+  link.video ? [{ url: link.video, id: youtubeId(link.video) }] : [],
+);
+const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
+---
+
+<ListLayout
+  title={data.title}
+  heading={data.title}
+  description={data.summary}
+  eyebrow={en ? 'Portfolio' : '포트폴리오'}
+  alternates={[{ lang: en ? 'ko' : 'en', path: pair }]}
+  languageSwitch={pair}
+  image={en ? '/og/en/portfolio.png' : '/og/portfolio.png'}
+>
+  <article class="project-detail">
+    {cover && <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} />}
+    <p>{data.summary}</p>
+    <p>{data.role} {data.period}</p>
+    <ul class="portfolio-card__stack">
+      {data.stack.map((item) => <li class="stack-token">{item}</li>)}
+    </ul>
+    {
+      data.highlights.length > 0 && (
+        <section>
+          <>
+            <h2>{en ? 'My work' : '담당 업무'}</h2>
+            <ul>
+              {data.highlights.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </>
+        </section>
+      )
+    }
+    {
+      cases.map((item) => (
+        <section>
+          <>
+            <h2>{item.title}</h2>
+            <dl>
+              <>
+                <dt>{en ? 'Situation' : '상황'}</dt>
+                <dd>{item.situation}</dd>
+                <dt>{en ? 'Task' : '과제'}</dt>
+                <dd>{item.task}</dd>
+                <dt>{en ? 'Action' : '행동'}</dt>
+                <dd>{item.action}</dd>
+                <dt>{en ? 'Result' : '결과'}</dt>
+                <dd>{item.result}</dd>
+              </>
+            </dl>
+          </>
+        </section>
+      ))
+    }
+    {
+      media.map((image) => (
+        <figure>
+          <img
+            src={image.src}
+            alt={image.alt}
+            width={image.width}
+            height={image.height}
+            loading="lazy"
+          />
+          {image.caption && <figcaption>{image.caption}</figcaption>}
+        </figure>
+      ))
+    }
+    {
+      videos.map(({ url, id }) => (
+        <section>
+          <h2>{en ? 'Video' : '영상'}</h2>
+          {id && <YouTubeEmbed id={id} title={data.title} />}
+          <p>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              {en ? 'Watch the original video' : '원본 영상 보기'}
+            </a>
+          </p>
+        </section>
+      ))
+    }
+    <p><a href={localizePath(lang, '/portfolio')}>{en ? '← Portfolio' : '← 포트폴리오'}</a></p>
+  </article>
+</ListLayout>

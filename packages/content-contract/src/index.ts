@@ -12,6 +12,7 @@ export {
 } from './post.ts';
 export { seriesSchema, type Series } from './series.ts';
 export { BLOG_LAYOUT } from './layout.ts';
+export { sortExperiences, sortProjects } from './site-order.ts';
 
 export {
   BOOK_STATUSES,

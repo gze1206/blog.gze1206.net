@@ -4,6 +4,15 @@
   "role": "게임 클라이언트 — 게임로직3팀",
   "period": "2022.01 – 2023.08",
   "stack": ["C#", "Unity"],
+  "cases": [
+    {
+      "title": "개발 환경과 작업 공정 개선",
+      "situation": "모바일 MMORPG 개발에 참여했습니다.",
+      "task": "게임 기능을 구현하는 한편 개발 환경과 작업 공정을 개선했습니다.",
+      "action": "개발 환경 개선을 위한 도구를 제작하고 작업 공정을 개선했습니다.",
+      "result": "개발 도구 제작과 작업 공정 개선을 수행했습니다. 공개된 정량 성과는 없습니다."
+    }
+  ],
   "highlights": [
     "게임 로직과 UX 관련 기능 구현",
     "클라이언트 최적화 작업",
@@ -19,6 +28,15 @@
   ],
   "links": [],
   "en": {
+    "cases": [
+      {
+        "title": "Development environment and workflow",
+        "situation": "I participated in developing a mobile MMORPG.",
+        "task": "Implement game features and improve the development environment and workflow.",
+        "action": "Built development tools and improved the workflow.",
+        "result": "Completed tool and workflow improvements. No quantitative outcomes are public."
+      }
+    ],
     "title": "Mabinogi Mobile",
     "summary": "A mobile MMORPG I worked on at devCAT. I handled game logic, optimization and UX work, and built tools that improved the development environment.",
     "role": "Game client — Game Logic Team 3",

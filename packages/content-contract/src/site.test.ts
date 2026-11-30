@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
 describe('사이트 콘텐츠 계약', () => {
+  it('사례와 중요도는 검증하고 입력 순서를 보존한다', async () => {
+    const { portfolioSchema } = await import('./index.ts');
+    const base = {
+      title: 't',
+      summary: 's',
+      stack: ['C#'],
+      priority: 1,
+      cases: [
+        { title: '첫 사례', situation: '상황', task: '과제', action: '행동', result: '결과' },
+        { title: '둘째 사례', situation: '상황', task: '과제', action: '행동', result: '결과' },
+      ],
+    };
+    expect(portfolioSchema.parse(base).cases.map((item) => item.title)).toEqual([
+      '첫 사례',
+      '둘째 사례',
+    ]);
+    expect(portfolioSchema.safeParse({ ...base, priority: -1 }).success).toBe(false);
+  });
   it('NOR-208 AC-1: 프로필·경력·포트폴리오 스키마와 자리를 내보낸다', async () => {
     const contract = await import('./index.ts');
     expect(contract).toHaveProperty('SITE_COLLECTIONS');

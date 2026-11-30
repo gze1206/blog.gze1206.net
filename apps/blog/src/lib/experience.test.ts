@@ -21,6 +21,16 @@ function experience(
 }
 
 describe('selectVisibleExperiences', () => {
+  it('종료일이 같으면 시작일이 늦은 경력을 먼저 둔다', () => {
+    const a = experience({ id: 'a', endDate: '2024-01-01', visible: true });
+    const z = experience({ id: 'z', endDate: '2024-01-01', visible: true });
+    expect(
+      selectVisibleExperiences([
+        { ...a, data: { ...a.data, period: '2020.01 – 2024.01' } },
+        { ...z, data: { ...z.data, period: '2022.01 – 2024.01' } },
+      ]).map(({ id }) => id),
+    ).toEqual(['z', 'a']);
+  });
   it('비공개 경력을 제외하고 종료일 역순으로 공개 경력을 정렬한다', () => {
     expect(
       selectVisibleExperiences([

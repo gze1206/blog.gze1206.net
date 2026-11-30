@@ -1,0 +1,30 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ListLayout from '../layouts/ListLayout.astro';
+import { langFromPath, localizePath } from '../lib/i18n';
+import { localizeExperience } from '../lib/site-i18n';
+interface Props {
+  experience: CollectionEntry<'experience'>;
+}
+const { experience } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const en = lang === 'en';
+const data = localizeExperience(experience.data, lang);
+const pair = localizePath(en ? 'ko' : 'en', `/experience/${experience.id}`);
+---
+
+<ListLayout
+  title={data.organization}
+  heading={data.organization}
+  description={`${data.role} · ${data.period}`}
+  eyebrow={en ? 'Experience' : '경력'}
+  alternates={[{ lang: en ? 'ko' : 'en', path: pair }]}
+  languageSwitch={pair}
+  image={en ? '/og/en/about.png' : '/og/about.png'}
+>
+  <article class="project-detail">
+    <p>{data.role} · {data.period}</p><h2>{en ? 'My work' : '담당 업무'}</h2><ul>
+      {data.highlights.map((item) => <li>{item}</li>)}
+    </ul><p><a href={localizePath(lang, '/about')}>{en ? '← About' : '← 소개'}</a></p>
+  </article>
+</ListLayout>

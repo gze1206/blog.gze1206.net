@@ -51,6 +51,8 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    // PDFKit 은 CommonJS 패키지 자체의 폰트 파일을 __dirname 기준으로 읽는다.
+    ssr: { external: ['pdfkit'] },
     // Mermaid 는 동적 import 로 필요할 때만 받으며 AC-7 산출물 감사로 지킨다.
     build: { chunkSizeWarningLimit: 700 },
   },
