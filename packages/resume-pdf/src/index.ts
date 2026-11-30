@@ -25,6 +25,32 @@ export interface Resume {
   portfolioProjectIds: string[];
 }
 
+const WORD_CHAR = /[A-Za-z0-9.+#_\-/()]/u;
+const WORD_TAIL = /[A-Za-z0-9.+#_\-/()]+$/u;
+
+export type ContactIconKind = 'mail' | 'github' | 'solvedac' | 'steam' | 'blog' | 'link';
+
+/** 연락처 주소로 아이콘 종류를 고른다. 서비스마다 다른 아이콘을 쓴다(NOR-259 AC-10). */
+export function contactIconKind(url: string): ContactIconKind {
+  if (/^mailto:/iu.test(url)) return 'mail';
+  try {
+    const host = new URL(url).hostname.replace(/^www\./u, '');
+    if (host === 'github.com') return 'github';
+    if (host === 'solved.ac') return 'solvedac';
+    if (host === 'steamcommunity.com' || host === 'steampowered.com') return 'steam';
+    if (host === 'gze1206.net') return 'blog';
+  } catch {
+    /* 알 수 없는 주소는 범용 아이콘이다. */
+  }
+  return 'link';
+}
+
+/** 같은 달에 시작하고 끝난 기간은 한 번만 쓴다. */
+function formatPeriod(period: string): string {
+  const [from, to] = period.split(' – ');
+  return from !== undefined && from === to ? from : period;
+}
+
 export function makeResume(source: ResumeSource): Resume {
   const experiences = source.experiences.map(({ id, data }) => ({
     id,
@@ -116,19 +142,33 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       let line = '';
       for (const character of paragraph) {
         if (line && measuredWidth(line + character, size, bold) > width) {
-          result.push(line.trimEnd());
-          line = character.trimStart();
+          // 영문 단어가 줄 끝에서 잘리지 않도록 단어째 다음 줄로 넘긴다.
+          const word = WORD_TAIL.exec(line)?.[0] ?? '';
+          if (word && word.length < line.length && word.length <= 24 && WORD_CHAR.test(character)) {
+            result.push(line.slice(0, line.length - word.length).trimEnd());
+            line = word + character;
+          } else {
+            result.push(line.trimEnd());
+            line = character.trimStart();
+          }
         } else line += character;
       }
       result.push(line);
     }
     return result;
   };
-  const write = (value: string, x: number, top: number, size = 10, bold = false) => {
+  const write = (
+    value: string,
+    x: number,
+    top: number,
+    size = 10,
+    bold = false,
+    color = '#000000',
+  ) => {
     doc
       .font(bold ? 'bold' : 'regular')
       .fontSize(size)
-      .fillColor('#000000')
+      .fillColor(color)
       .text(value, x, top, { lineBreak: false });
   };
   type HeaderLine = {
@@ -216,22 +256,61 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       write(item.text, item.x, item.y, item.size, item.bold);
       if (item.href) {
         const ix = item.x - 14;
-        const iy = item.y + 5;
-        doc.save().strokeColor('#555555').lineWidth(0.8);
-        if (item.icon && /^mailto:/i.test(item.icon)) {
+        const cy = item.y + 5.5;
+        const kind = contactIconKind(item.icon ?? '');
+        doc.save().strokeColor('#555555').fillColor('#555555').lineWidth(0.8);
+        if (kind === 'mail') {
           doc
-            .rect(ix, iy - 3, 9, 7)
-            .moveTo(ix, iy - 3)
-            .lineTo(ix + 4.5, iy)
-            .lineTo(ix + 9, iy - 3)
+            .rect(ix, cy - 3.5, 9, 7)
+            .moveTo(ix, cy - 3.5)
+            .lineTo(ix + 4.5, cy)
+            .lineTo(ix + 9, cy - 3.5)
+            .stroke();
+        } else if (kind === 'github') {
+          // 코드 괄호 `<>`
+          doc
+            .moveTo(ix + 3, cy - 3.5)
+            .lineTo(ix, cy)
+            .lineTo(ix + 3, cy + 3.5)
+            .moveTo(ix + 6, cy - 3.5)
+            .lineTo(ix + 9, cy)
+            .lineTo(ix + 6, cy + 3.5)
+            .stroke();
+        } else if (kind === 'solvedac') {
+          // 오르는 막대
+          doc
+            .rect(ix, cy + 1, 2.2, 3)
+            .rect(ix + 3.4, cy - 1.5, 2.2, 5.5)
+            .rect(ix + 6.8, cy - 4, 2.2, 8)
+            .fill();
+        } else if (kind === 'steam') {
+          // 게임 패드
+          doc.roundedRect(ix, cy - 3, 9, 6.5, 2.5).stroke();
+          doc
+            .moveTo(ix + 2.6, cy - 1.2)
+            .lineTo(ix + 2.6, cy + 1.6)
+            .moveTo(ix + 1.2, cy + 0.2)
+            .lineTo(ix + 4, cy + 0.2)
+            .stroke();
+          doc.circle(ix + 6.6, cy + 0.2, 0.8).fill();
+        } else if (kind === 'blog') {
+          // 글 문서
+          doc
+            .rect(ix + 1, cy - 4, 7, 8)
+            .moveTo(ix + 2.8, cy - 1.8)
+            .lineTo(ix + 6.2, cy - 1.8)
+            .moveTo(ix + 2.8, cy + 0.2)
+            .lineTo(ix + 6.2, cy + 0.2)
+            .moveTo(ix + 2.8, cy + 2.2)
+            .lineTo(ix + 5, cy + 2.2)
             .stroke();
         } else {
           doc
-            .circle(ix + 4.5, iy, 4)
-            .moveTo(ix + 0.5, iy)
-            .lineTo(ix + 8.5, iy)
-            .moveTo(ix + 4.5, iy - 4)
-            .lineTo(ix + 4.5, iy + 4)
+            .circle(ix + 4.5, cy, 4)
+            .moveTo(ix + 0.5, cy)
+            .lineTo(ix + 8.5, cy)
+            .moveTo(ix + 4.5, cy - 4)
+            .lineTo(ix + 4.5, cy + 4)
             .stroke();
         }
         doc.restore();
@@ -266,9 +345,18 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       bullet?: boolean;
       gap?: number;
       parts?: { text: string; href?: string }[];
+      color?: string;
     } = {},
   ) => {
-    const { label, size = 10, bold = false, bullet = false, gap = 5, parts = [] } = options;
+    const {
+      label,
+      size = 10,
+      bold = false,
+      bullet = false,
+      gap = 5,
+      parts = [],
+      color = '#000000',
+    } = options;
     const rowHeight = size >= 14 ? 20 : lineHeight;
     const x = label === undefined ? content : field + 10;
     const textX = x + (bullet ? 10 : 0);
@@ -315,7 +403,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
         if (fieldLabel !== undefined) write(fieldLabel, content, y + i * rowHeight);
         if (text !== undefined) {
           const top = y + i * rowHeight;
-          write(text, textX, top, size, bold);
+          write(text, textX, top, size, bold, color);
           const start = positions[index + i] ?? -1;
           if (start >= 0) {
             for (const span of spans) {
@@ -367,11 +455,13 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     if (!entries.length) return;
     section(label);
     for (const { data } of entries) {
-      ensure(45);
+      ensure(60);
       row(data.organization, { size: 14, bold: true, gap: 2 });
-      row(`${data.role} | ${data.period}`, { size: 10, gap: 3 });
+      row(`${data.role} | ${data.period}`, { size: 10, gap: 3, color: '#555555' });
+      if (data.stack?.length)
+        row(`기술 스택: ${data.stack.join(', ')}`, { size: 10, gap: 3, color: '#555555' });
       for (const highlight of data.highlights) row(highlight, { bullet: true, gap: 2 });
-      y += 8;
+      y += 16;
     }
     endSection();
   };
@@ -380,13 +470,15 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   if (resume.projects.length) {
     section('프로젝트');
     for (const { data } of resume.projects) {
-      ensure(60);
-      row(data.title, { size: 12, bold: true, gap: 5 });
+      ensure(110);
+      row(data.title, { size: 15, bold: true, gap: 6 });
       const parts = publicPortfolioSummary(data.summary, resume.portfolioProjectIds);
       row(parts.map((part) => part.text).join(''), { label: '소개', parts });
-      if (data.period) row(data.period, { label: '진행 기간' });
+      if (data.period) row(formatPeriod(data.period), { label: '진행 기간' });
+      if (data.team) row(data.team, { label: '팀 형태' });
       row(data.stack.join(', '), { label: '기술 스택' });
       if (data.role) row(data.role, { label: '역할' });
+      if (data.achievement) row(data.achievement, { label: '대표 성과' });
       const caseLines = new Set(
         data.cases
           .flatMap((item) => [item.situation, item.task, item.action, item.result])
@@ -397,15 +489,21 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
         .forEach((highlight, index) =>
           row(highlight, { label: index === 0 ? '업무 내용' : '', bullet: true, gap: 2 }),
         );
-      for (const item of data.cases) {
-        ensure(75);
-        row(item.title, { size: 12, bold: true, gap: 3 });
+      for (const [index, item] of data.cases.entries()) {
+        // 사례 제목만 쪽 끝에 남지 않도록 제목과 상황의 첫 두 줄이 들어갈 자리를 확보한다.
+        const gapBefore = index === 0 ? 8 : 14;
+        const titleLines = lines(item.title, right - (field + 10), 11, true).length;
+        const firstLines = Math.min(lines(item.situation, right - (field + 10)).length, 2);
+        const before = y;
+        ensure(gapBefore + (titleLines + firstLines) * lineHeight + 3);
+        if (y >= before) y += gapBefore;
+        row(item.title, { label: `사례 ${index + 1}`, size: 11, bold: true, gap: 3 });
         row(item.situation, { label: '상황', gap: 2 });
         row(item.task, { label: '과제', gap: 2 });
         row(item.action, { label: '행동', gap: 2 });
         row(item.result, { label: '결과', gap: 5 });
       }
-      y += 12;
+      y += 28;
     }
   }
   doc.end();

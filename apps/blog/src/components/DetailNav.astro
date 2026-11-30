@@ -1,0 +1,46 @@
+---
+/** 이전·다음 항목으로 이동하는 카드와 목록으로 돌아가는 링크(NOR-259). */
+interface Item {
+  readonly href: string;
+  readonly title: string;
+  readonly hint?: string | undefined;
+}
+interface Props {
+  prev?: Item | undefined;
+  next?: Item | undefined;
+  navLabel: string;
+  prevLabel: string;
+  nextLabel: string;
+  backHref: string;
+  backLabel: string;
+}
+const { prev, next, navLabel, prevLabel, nextLabel, backHref, backLabel } = Astro.props;
+---
+
+<nav class="detail-nav" aria-label={navLabel}>
+  <div class="detail-nav__pair">
+    {
+      prev ? (
+        <a class="detail-nav__card" href={prev.href} rel="prev">
+          <span class="detail-nav__label">← {prevLabel}</span>
+          <span class="detail-nav__title">{prev.title}</span>
+          {prev.hint && <span class="detail-nav__hint">{prev.hint}</span>}
+        </a>
+      ) : (
+        <span class="detail-nav__spacer" aria-hidden="true" />
+      )
+    }
+    {
+      next ? (
+        <a class="detail-nav__card detail-nav__card--next" href={next.href} rel="next">
+          <span class="detail-nav__label">{nextLabel} →</span>
+          <span class="detail-nav__title">{next.title}</span>
+          {next.hint && <span class="detail-nav__hint">{next.hint}</span>}
+        </a>
+      ) : (
+        <span class="detail-nav__spacer" aria-hidden="true" />
+      )
+    }
+  </div>
+  <p class="detail-nav__back"><a class="home-text-link" href={backHref}>{backLabel}</a></p>
+</nav>

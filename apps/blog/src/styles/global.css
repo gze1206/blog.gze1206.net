@@ -512,7 +512,7 @@ summary:focus-visible {
   }
 
   .career-entry__period {
-    grid-row: span 2;
+    grid-row: span 3;
   }
 
   .career-entry__highlights {
@@ -919,6 +919,16 @@ summary:focus-visible {
   color: var(--theme-muted);
   margin: 0.5rem 0 1rem;
 }
+.portfolio-hero__body .portfolio-hero__tagline {
+  margin: 0.6rem 0 0.35rem;
+  color: var(--theme-muted-strong);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.portfolio-hero__body .portfolio-hero__meta {
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+}
 .portfolio-hero__controls {
   display: flex;
   align-items: center;
@@ -952,35 +962,6 @@ summary:focus-visible {
   }
 }
 
-.project-detail {
-  max-width: 52rem;
-  display: grid;
-  gap: 1.5rem;
-}
-
-.project-detail img {
-  max-width: 100%;
-  height: auto;
-}
-.project-detail section {
-  display: grid;
-  gap: 0.75rem;
-}
-.project-detail h2 {
-  font-size: 1.4rem;
-  font-weight: 700;
-}
-.project-detail ul {
-  padding-left: 1.25rem;
-}
-.project-detail dt {
-  font-weight: 700;
-  margin-top: 1rem;
-}
-.project-detail dd {
-  margin-top: 0.25rem;
-}
-
 .portfolio-card {
   overflow: hidden;
   border: 1px solid var(--theme-border);
@@ -1009,10 +990,44 @@ summary:focus-visible {
 .portfolio-card__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 0.85rem;
+  gap: 0.35rem 0.5rem;
   margin-top: 0.5rem;
   color: var(--theme-muted);
   font-size: 0.8125rem;
+}
+
+.portfolio-card__tagline {
+  margin-top: 0.55rem;
+  color: var(--theme-muted-strong);
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.portfolio-card__result {
+  margin-top: 1.1rem;
+  padding-left: 0.8rem;
+  border-left: 3px solid var(--theme-accent);
+  color: var(--theme-body);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.portfolio-card__result strong,
+.key-result strong,
+.case-card__result strong,
+.related-card__result strong {
+  color: var(--theme-accent);
+  font-weight: 800;
+}
+
+.portfolio-card__result-label {
+  display: block;
+  margin-bottom: 0.1rem;
+  color: var(--theme-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .portfolio-card__summary {
@@ -2601,5 +2616,416 @@ pre.astro-code:hover > .code-copy-btn {
     min-height: 0;
     aspect-ratio: auto;
     object-fit: cover;
+  }
+}
+
+/* --- 경력·프로젝트 상세 (NOR-259) ---
+   위에서부터 메타 패널 → 개요 → 담당 업무 → 사례 → 화면 순서다. 라벨-값은 표처럼 읽히게
+   하고, 사례는 상황·과제·행동을 한 묶음으로, 결과는 따로 강조한다. */
+.detail {
+  display: grid;
+  max-width: 52rem;
+  gap: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.detail__tagline {
+  color: var(--theme-muted-strong);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+.detail__cover {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.9rem;
+}
+
+.detail__section {
+  display: grid;
+  gap: 1rem;
+}
+
+.detail__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.detail__title::before {
+  width: 0.25rem;
+  height: 1.1em;
+  border-radius: 9999px;
+  background: var(--theme-accent);
+  content: '';
+}
+
+.detail__prose {
+  color: var(--theme-body);
+  line-height: 1.85;
+  word-break: keep-all;
+}
+
+.meta-panel {
+  border: 1px solid var(--theme-border);
+  border-radius: 0.9rem;
+  background: var(--theme-surface);
+}
+
+.meta-panel__row {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  padding: 0.85rem 1.1rem;
+}
+
+.meta-panel__row + .meta-panel__row {
+  border-top: 1px solid var(--theme-border);
+}
+
+.meta-panel__row dt {
+  color: var(--theme-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.meta-panel__row dd {
+  min-width: 0;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+.meta-panel__row .detail__stack {
+  margin: 0;
+  padding: 0;
+}
+
+.portfolio-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.portfolio-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.portfolio-card__actions {
+  margin-top: auto;
+  padding-top: 1.25rem;
+}
+
+.portfolio-card__actions .portfolio-card__links {
+  margin-top: 0;
+}
+
+.portfolio-card__actions .portfolio-card__links + .portfolio-card__links {
+  margin-top: 0.75rem;
+}
+
+.portfolio-card__meta span:not(:last-child)::after {
+  margin-left: 0.5rem;
+  content: '·';
+}
+
+.meta-panel__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.meta-panel__links a,
+.meta-panel__row dd a {
+  color: var(--theme-accent);
+  font-weight: 600;
+}
+
+.key-result {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--theme-border-strong);
+  border-left: 4px solid var(--theme-accent);
+  border-radius: 0.75rem;
+  background: var(--theme-surface);
+}
+
+.key-result__label,
+.case-card__result-label {
+  color: var(--theme-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.key-result__text {
+  margin-top: 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.task-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.task-list li {
+  position: relative;
+  padding: 0.7rem 1rem 0.7rem 2.4rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.65rem;
+  background: var(--theme-surface);
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+.task-list li::before {
+  position: absolute;
+  top: 1.15rem;
+  left: 1rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--theme-accent);
+  content: '';
+}
+
+.case-list {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.case-card {
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.9rem;
+  background: var(--theme-surface);
+}
+
+.case-card__head {
+  padding: 1.1rem 1.25rem 0.25rem;
+}
+
+.case-card__index {
+  color: var(--theme-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.case-card__title {
+  margin-top: 0.15rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+
+.case-card__steps {
+  display: grid;
+  gap: 1rem 1.5rem;
+  padding: 0.9rem 1.25rem 1.25rem;
+}
+
+.case-step dt {
+  margin-bottom: 0.2rem;
+  color: var(--theme-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.case-step dd {
+  color: var(--theme-body);
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  word-break: keep-all;
+}
+
+.case-card__result {
+  padding: 1rem 1.25rem 1.15rem;
+  border-top: 1px solid var(--theme-border);
+  border-left: 4px solid var(--theme-accent);
+  background: var(--theme-background);
+}
+
+.case-card__result-text {
+  margin-top: 0.25rem;
+  font-weight: 500;
+  line-height: 1.75;
+  word-break: keep-all;
+}
+
+@media (min-width: 40rem) {
+  .case-card__steps {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .case-step--wide {
+    grid-column: 1 / -1;
+  }
+
+  .meta-panel__row {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+}
+
+.media-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .media-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.media-grid__item img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.65rem;
+}
+
+.media-grid__item figcaption {
+  margin-top: 0.35rem;
+  color: var(--theme-muted);
+  font-size: 0.8125rem;
+}
+
+.related-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.related-card {
+  display: grid;
+  gap: 0.3rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.75rem;
+  background: var(--theme-surface);
+}
+
+.related-card:hover .related-card__title {
+  color: var(--theme-accent);
+}
+
+.related-card__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.related-card__tagline {
+  color: var(--theme-muted-strong);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.related-card__result {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.detail-nav {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--theme-border);
+}
+
+.detail-nav__pair {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+  .detail-nav__pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.detail-nav__card {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.75rem;
+  background: var(--theme-surface);
+}
+
+.detail-nav__card--next {
+  text-align: right;
+}
+
+.detail-nav__card:hover .detail-nav__title {
+  color: var(--theme-accent);
+}
+
+.detail-nav__label,
+.detail-nav__hint {
+  color: var(--theme-muted);
+  font-size: 0.8125rem;
+}
+
+.detail-nav__title {
+  font-weight: 700;
+}
+
+.detail-nav__spacer {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .detail-nav__spacer {
+    display: block;
+  }
+}
+
+/* 소개의 경력 목록: 한 줄 설명과 핵심 기술만 보인다. */
+.career-entry__summary-text {
+  grid-column: 2;
+  color: var(--theme-muted-strong);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+@media (max-width: 39.99rem) {
+  .career-entry__summary-text {
+    grid-column: auto;
+  }
+}
+
+.career-entry__body {
+  padding-bottom: 1.5rem;
+}
+
+.career-entry__stack {
+  margin-top: 0;
+  margin-bottom: 0.9rem;
+}
+
+.career-entry__body .career-entry__highlights {
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .career-entry__body {
+    margin-left: 9rem;
+  }
+
+  .career-entry__body .career-entry__highlights {
+    margin-left: 0;
   }
 }

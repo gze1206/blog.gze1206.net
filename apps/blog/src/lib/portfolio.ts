@@ -20,7 +20,9 @@ export function sortPortfolio<
   };
   return [...entries].sort(
     (a, b) =>
-      startMonth(b.data?.period) - startMonth(a.data?.period) || a.id.localeCompare(b.id, 'en'),
+      (a.data?.priority ?? Infinity) - (b.data?.priority ?? Infinity) ||
+      startMonth(b.data?.period) - startMonth(a.data?.period) ||
+      a.id.localeCompare(b.id, 'en'),
   );
 }
 export function portfolioForDisplay<

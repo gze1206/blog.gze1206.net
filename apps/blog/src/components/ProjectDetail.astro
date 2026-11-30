@@ -2,13 +2,22 @@
 import type { CollectionEntry } from 'astro:content';
 import ListLayout from '../layouts/ListLayout.astro';
 import YouTubeEmbed from '../islands/YouTubeEmbed.astro';
-import { localizePortfolio } from '../lib/site-i18n';
+import { localizePortfolio, localizeExperience } from '../lib/site-i18n';
 import { langFromPath, localizePath } from '../lib/i18n';
 import { portfolioCover } from '../lib/portfolio-cover';
 import { youtubeId } from '../lib/youtube-url';
 import PortfolioSummary from './PortfolioSummary.astro';
+import DetailNav from './DetailNav.astro';
 import { portfolioSummary } from '../lib/portfolio-summary';
 import { getPortfolio } from '../lib/portfolio';
+import { getVisibleExperiences } from '../lib/experience';
+import {
+  cardTagline,
+  formatPeriod,
+  highlightFigures,
+  linkLabels,
+  neighbors,
+} from '../lib/career-display';
 
 interface Props {
   project: CollectionEntry<'portfolio'>;
@@ -17,14 +26,43 @@ const { project } = Astro.props;
 const lang = langFromPath(Astro.url.pathname);
 const en = lang === 'en';
 const data = localizePortfolio(project.data, lang);
-const publicProjectIds = (await getPortfolio()).map(({ id }) => id);
 const cases = en && project.data.en?.cases?.length ? project.data.en.cases : project.data.cases;
 const cover = (await portfolioCover(data)) ?? data.media[0];
 const media = data.media.filter((image) => image.src !== cover?.src);
 const videos = data.links.flatMap((link) =>
   link.video ? [{ url: link.video, id: youtubeId(link.video) }] : [],
 );
+const links = data.links.flatMap((link) =>
+  Object.entries(link).filter(([kind]) => kind !== 'video'),
+);
+const labels = linkLabels(lang);
 const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
+const tagline = cardTagline(data);
+const period = data.period ? formatPeriod(data.period, lang) : undefined;
+
+// 이 프로젝트를 한 소속. 경력 쪽 `projects` 가 가리킨다.
+const employers = (await getVisibleExperiences())
+  .filter((entry) => entry.data.projects?.includes(project.id))
+  .map((entry) => ({ id: entry.id, name: localizeExperience(entry.data, lang).organization }));
+
+const all = await getPortfolio();
+const publicProjectIds = all.map(({ id }) => id);
+const around = neighbors(all, project.id);
+const toItem = (entry: CollectionEntry<'portfolio'> | undefined) => {
+  if (!entry) return undefined;
+  const item = localizePortfolio(entry.data, lang);
+  return {
+    href: localizePath(lang, `/portfolio/${entry.id}`),
+    title: item.title,
+    hint: item.period ? formatPeriod(item.period, lang) : undefined,
+  };
+};
+
+const metaRows = [
+  { label: en ? 'Period' : '기간', value: period },
+  { label: en ? 'Team' : '팀 형태', value: data.team },
+  { label: en ? 'Role' : '역할', value: data.role },
+].filter((row): row is { label: string; value: string } => Boolean(row.value));
 ---
 
 <ListLayout
@@ -38,66 +76,189 @@ const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
   languageSwitch={pair}
   image={en ? '/og/en/portfolio.png' : '/og/portfolio.png'}
 >
-  <article class="project-detail">
-    {cover && <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} />}
-    <p><PortfolioSummary text={data.summary} {publicProjectIds} /></p>
-    <p>{data.role} {data.period}</p>
-    <ul class="portfolio-card__stack">
-      {data.stack.map((item) => <li class="stack-token">{item}</li>)}
-    </ul>
+  <article class="detail project-detail">
+    <p class="detail__tagline">
+      {
+        portfolioSummary(tagline)
+          .map((part) => part.text)
+          .join('')
+      }
+    </p>
+
+    {
+      cover && (
+        <img
+          class="detail__cover"
+          src={cover.src}
+          alt={cover.alt}
+          width={cover.width}
+          height={cover.height}
+        />
+      )
+    }
+
+    <dl class="meta-panel">
+      {
+        metaRows.map((row) => (
+          <div class="meta-panel__row">
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))
+      }
+      {
+        employers.length > 0 && (
+          <div class="meta-panel__row">
+            <dt>{en ? 'Company' : '소속'}</dt>
+            <dd>
+              {employers.map((employer, index) => (
+                <>
+                  {index > 0 && ', '}
+                  <a href={localizePath(lang, `/experience/${employer.id}`)}>{employer.name}</a>
+                </>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      <div class="meta-panel__row">
+        <dt>{en ? 'Tech' : '기술 스택'}</dt>
+        <dd>
+          <ul
+            class="portfolio-card__stack detail__stack"
+            aria-label={en ? 'Tech stack' : '기술 스택'}
+          >
+            {data.stack.map((item) => <li class="stack-token">{item}</li>)}
+          </ul>
+        </dd>
+      </div>
+      {
+        links.length > 0 && (
+          <div class="meta-panel__row">
+            <dt>{en ? 'Links' : '링크'}</dt>
+            <dd>
+              <ul class="meta-panel__links">
+                {links.map(([kind, url]) => (
+                  <li>
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      {labels[kind] ?? kind}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    {
+      data.achievement && (
+        <aside class="key-result" aria-label={en ? 'Key result' : '대표 성과'}>
+          <p class="key-result__label">{en ? 'Key result' : '대표 성과'}</p>
+          <p class="key-result__text">
+            {highlightFigures(data.achievement).map((part) =>
+              part.strong ? <strong>{part.text}</strong> : part.text,
+            )}
+          </p>
+        </aside>
+      )
+    }
+
+    <section class="detail__section" aria-labelledby="overview-heading">
+      <h2 id="overview-heading" class="detail__title">{en ? 'Overview' : '개요'}</h2>
+      <p class="detail__prose"><PortfolioSummary text={data.summary} {publicProjectIds} /></p>
+    </section>
+
     {
       data.highlights.length > 0 && (
-        <section>
-          <>
-            <h2>{en ? 'My work' : '담당 업무'}</h2>
-            <ul>
-              {data.highlights.map((item) => (
-                <li>{item}</li>
-              ))}
-            </ul>
-          </>
+        <section class="detail__section" aria-labelledby="work-heading">
+          <h2 id="work-heading" class="detail__title">
+            {en ? 'My work' : '담당 업무'}
+          </h2>
+          <ul class="task-list">
+            {data.highlights.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
         </section>
       )
     }
+
     {
-      cases.map((item) => (
-        <section>
-          <>
-            <h2>{item.title}</h2>
-            <dl>
-              <>
-                <dt>{en ? 'Situation' : '상황'}</dt>
-                <dd>{item.situation}</dd>
-                <dt>{en ? 'Task' : '과제'}</dt>
-                <dd>{item.task}</dd>
-                <dt>{en ? 'Action' : '행동'}</dt>
-                <dd>{item.action}</dd>
-                <dt>{en ? 'Result' : '결과'}</dt>
-                <dd>{item.result}</dd>
-              </>
-            </dl>
-          </>
+      cases.length > 0 && (
+        <section class="detail__section" aria-labelledby="cases-heading">
+          <h2 id="cases-heading" class="detail__title">
+            {en ? 'Cases' : '해결 사례'}
+          </h2>
+          <ol class="case-list">
+            {cases.map((item, index) => (
+              <li class="case-card">
+                <header class="case-card__head">
+                  <span class="case-card__index">
+                    {en ? `Case ${index + 1}` : `사례 ${index + 1}`}
+                  </span>
+                  <h3 class="case-card__title">{item.title}</h3>
+                </header>
+                <dl class="case-card__steps">
+                  <div class="case-step">
+                    <dt>{en ? 'Situation' : '상황'}</dt>
+                    <dd>{item.situation}</dd>
+                  </div>
+                  <div class="case-step">
+                    <dt>{en ? 'Task' : '과제'}</dt>
+                    <dd>{item.task}</dd>
+                  </div>
+                  <div class="case-step case-step--wide">
+                    <dt>{en ? 'Action' : '행동'}</dt>
+                    <dd>{item.action}</dd>
+                  </div>
+                </dl>
+                <div class="case-card__result">
+                  <p class="case-card__result-label">{en ? 'Result' : '결과'}</p>
+                  <p class="case-card__result-text">
+                    {highlightFigures(item.result).map((part) =>
+                      part.strong ? <strong>{part.text}</strong> : part.text,
+                    )}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
-      ))
+      )
     }
+
     {
-      media.map((image) => (
-        <figure>
-          <img
-            src={image.src}
-            alt={image.alt}
-            width={image.width}
-            height={image.height}
-            loading="lazy"
-          />
-          {image.caption && <figcaption>{image.caption}</figcaption>}
-        </figure>
-      ))
+      media.length > 0 && (
+        <section class="detail__section" aria-labelledby="media-heading">
+          <h2 id="media-heading" class="detail__title">
+            {en ? 'Screens' : '화면'}
+          </h2>
+          <div class="media-grid">
+            {media.map((image) => (
+              <figure class="media-grid__item">
+                <img
+                  src={image.src}
+                  alt={image.alt}
+                  width={image.width}
+                  height={image.height}
+                  loading="lazy"
+                />
+                {image.caption && <figcaption>{image.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )
     }
+
     {
-      videos.map(({ url, id }) => (
-        <section>
-          <h2>{en ? 'Video' : '영상'}</h2>
+      videos.map(({ url, id }, index) => (
+        <section class="detail__section" aria-labelledby={`video-heading-${index}`}>
+          <h2 id={`video-heading-${index}`} class="detail__title">
+            {en ? 'Video' : '영상'}
+          </h2>
           {id && <YouTubeEmbed id={id} title={data.title} />}
           <p>
             <a href={url} target="_blank" rel="noopener noreferrer">
@@ -107,6 +268,15 @@ const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
         </section>
       ))
     }
-    <p><a href={localizePath(lang, '/portfolio')}>{en ? '← Portfolio' : '← 포트폴리오'}</a></p>
+
+    <DetailNav
+      prev={toItem(around.prev)}
+      next={toItem(around.next)}
+      navLabel={en ? 'Other projects' : '다른 프로젝트'}
+      prevLabel={en ? 'Previous project' : '이전 프로젝트'}
+      nextLabel={en ? 'Next project' : '다음 프로젝트'}
+      backHref={localizePath(lang, '/portfolio')}
+      backLabel={en ? '← Portfolio' : '← 포트폴리오'}
+    />
   </article>
 </ListLayout>

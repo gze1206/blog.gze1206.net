@@ -25,7 +25,13 @@ export type SiteField =
       readonly placeholder?: string;
       readonly number?: boolean;
     }
-  | { readonly key: string; readonly label: string; readonly type: 'lines' | 'paragraphs' }
+  | {
+      readonly key: string;
+      readonly label: string;
+      readonly type: 'lines' | 'paragraphs';
+      /** 비우면 빈 배열 대신 키를 지운다. 스키마가 빈 배열을 받지 않는 선택 목록에 쓴다. */
+      readonly optional?: boolean;
+    }
   | {
       readonly key: string;
       readonly label: string;
@@ -122,10 +128,17 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
       placeholder: '2025.05 – 2025.09 또는 2025.05 – 현재',
     },
     { key: 'endDate', label: '끝난 날짜', type: 'date' },
+    { key: 'summary', label: '한 줄 설명 (요약 화면)', type: 'text', optional: true },
+    { key: 'team', label: '팀 구성', type: 'text', optional: true },
+    { key: 'stack', label: '기술 스택(한 줄에 하나)', type: 'lines', optional: true },
+    { key: 'projects', label: '관련 프로젝트 id(한 줄에 하나)', type: 'lines', optional: true },
     { key: 'highlights', label: '한 일(한 줄에 하나)', type: 'lines' },
     { key: 'visible', label: '공개', type: 'boolean' },
     { key: 'en.organization', label: 'EN · Organization', type: 'text', optional: true },
     { key: 'en.role', label: 'EN · Role', type: 'text', optional: true },
+    { key: 'en.summary', label: 'EN · One-line summary', type: 'text', optional: true },
+    { key: 'en.team', label: 'EN · Team', type: 'text', optional: true },
+    { key: 'en.stack', label: 'EN · Stack (one per line)', type: 'lines' },
     { key: 'en.highlights', label: 'EN · Highlights (one per line)', type: 'lines' },
   ],
   portfolio: [
@@ -137,6 +150,9 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     },
     { key: 'showInResume', label: '경력기술서 PDF에 수록', type: 'boolean', defaultValue: true },
     { key: 'title', label: '제목', type: 'text' },
+    { key: 'tagline', label: '한 줄 설명 (요약 화면)', type: 'text', optional: true },
+    { key: 'team', label: '팀 형태 (예: 1인 개발)', type: 'text', optional: true },
+    { key: 'achievement', label: '대표 성과 한 줄', type: 'text', optional: true },
     {
       key: 'priority',
       label: '중요도 순서 (작은 수부터)',
@@ -208,6 +224,9 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     { key: 'en.title', label: 'EN · Title', type: 'text', optional: true },
     { key: 'en.summary', label: 'EN · Summary', type: 'textarea', optional: true },
     { key: 'en.role', label: 'EN · Role', type: 'text', optional: true },
+    { key: 'en.tagline', label: 'EN · One-line summary', type: 'text', optional: true },
+    { key: 'en.team', label: 'EN · Team', type: 'text', optional: true },
+    { key: 'en.achievement', label: 'EN · Key result', type: 'text', optional: true },
     { key: 'en.highlights', label: 'EN · Highlights (one per line)', type: 'lines' },
   ],
   series: [
@@ -305,12 +324,15 @@ export function applyFormValue(
     case 'boolean':
       next[field.key] = value === true;
       return next;
-    case 'lines':
-      next[field.key] = String(value)
+    case 'lines': {
+      const lines = String(value)
         .split('\n')
         .map((line) => line.trim())
         .filter((line) => line !== '');
+      if (field.optional && lines.length === 0) Reflect.deleteProperty(next, field.key);
+      else next[field.key] = lines;
       return next;
+    }
     case 'paragraphs':
       next[field.key] = String(value)
         .split(/\n\s*\n/u)

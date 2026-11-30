@@ -21,16 +21,22 @@ for (const path of ['/portfolio', '/en/portfolio']) {
     const entries = await cards.evaluateAll((items) =>
       items.map((item) => ({
         id: item.querySelector('h2 a')?.getAttribute('href')?.split('/').pop() ?? '',
-        period: item.querySelector('.portfolio-card__meta span:last-child')?.textContent ?? '',
+        period: item.querySelector('.portfolio-card')?.getAttribute('data-start') ?? '',
+        priority: Number(
+          item.querySelector('.portfolio-card')?.getAttribute('data-priority') ?? Infinity,
+        ),
       })),
     );
     const startMonth = (period: string) => {
-      const match = /^(\d{4})\.(0[1-9]|1[0-2])\s*[–-]/.exec(period);
+      const match = /^(\d{4})\.(0[1-9]|1[0-2])/.exec(period);
       return match ? Number(match[1]) * 12 + Number(match[2]) : -1;
     };
     expect(entries).toEqual(
       [...entries].sort(
-        (a, b) => startMonth(b.period) - startMonth(a.period) || a.id.localeCompare(b.id, 'en'),
+        (a, b) =>
+          a.priority - b.priority ||
+          startMonth(b.period) - startMonth(a.period) ||
+          a.id.localeCompare(b.id, 'en'),
       ),
     );
     if (count < 2) {

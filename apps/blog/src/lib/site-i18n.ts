@@ -57,11 +57,18 @@ interface ExperienceLike {
   readonly role: string;
   readonly period: string;
   readonly highlights: readonly string[];
+  readonly summary?: string | undefined;
+  readonly team?: string | undefined;
+  readonly stack?: readonly string[] | undefined;
+  readonly projects?: readonly string[] | undefined;
   readonly en?:
     | {
         readonly organization?: string | undefined;
         readonly role: string;
         readonly highlights: readonly string[];
+        readonly summary?: string | undefined;
+        readonly team?: string | undefined;
+        readonly stack?: readonly string[] | undefined;
       }
     | undefined;
 }
@@ -74,6 +81,11 @@ export function localizeExperience(experience: ExperienceLike, lang: Lang) {
     // 기간 형식(NOR-236)의 "현재" 만 영어로 바꾼다. 날짜는 그대로다.
     period: lang === 'en' ? experience.period.replace('현재', 'Present') : experience.period,
     highlights: en?.highlights ?? experience.highlights,
+    // 영어 화면에는 한국어 값을 대신 쓰지 않는다. 비면 그 칸을 보이지 않는다.
+    summary: lang === 'en' ? en?.summary : experience.summary,
+    team: lang === 'en' ? en?.team : experience.team,
+    stack: en?.stack ?? experience.stack,
+    projects: experience.projects ?? [],
   };
 }
 
@@ -81,6 +93,9 @@ interface PortfolioLike {
   readonly title: string;
   readonly summary: string;
   readonly role?: string | undefined;
+  readonly tagline?: string | undefined;
+  readonly team?: string | undefined;
+  readonly achievement?: string | undefined;
   readonly period?: string | undefined;
   readonly stack: readonly string[];
   readonly highlights: readonly string[];
@@ -96,6 +111,9 @@ interface PortfolioLike {
         readonly title?: string | undefined;
         readonly summary: string;
         readonly role?: string | undefined;
+        readonly tagline?: string | undefined;
+        readonly team?: string | undefined;
+        readonly achievement?: string | undefined;
         readonly stack?: readonly string[] | undefined;
         readonly highlights: readonly string[];
         readonly media: readonly { readonly alt: string; readonly caption?: string | undefined }[];
@@ -111,6 +129,9 @@ export function localizePortfolio<T extends PortfolioLike>(entry: T, lang: Lang)
     title: en.title ?? entry.title,
     summary: en.summary,
     role: en.role ?? entry.role,
+    tagline: en.tagline,
+    team: en.team,
+    achievement: en.achievement,
     period: entry.period?.replace('현재', 'Present'),
     stack: en.stack ?? entry.stack,
     highlights: en.highlights.length > 0 ? en.highlights : entry.highlights,

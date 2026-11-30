@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { seriesSchema } from './series.ts';
+import { SLUG_PATTERN } from './slug.ts';
 
 // 블로그 사이트 콘텐츠(프로필·경력·포트폴리오)의 계약. 워크벤치가 같은 스키마로 검사해 발행한다(NOR-208).
 /**
@@ -105,6 +106,12 @@ export const portfolioSchema = z
     /** 그 작업에서 맡은 일. 회사 프로젝트는 이것이 링크보다 중요한 정보다. */
     role: z.string().min(1).optional(),
     period: z.string().min(1).optional(),
+    /** 요약 화면의 한 줄 설명(NOR-259). 없으면 `summary` 의 첫 문장을 쓴다. */
+    tagline: z.string().min(1).optional(),
+    /** 팀 형태. 예: "1인 개발", "5인 팀"(NOR-259). */
+    team: z.string().min(1).optional(),
+    /** 대표 성과 한 줄(NOR-259). */
+    achievement: z.string().min(1).optional(),
     priority: z.number().int().nonnegative().optional(),
     cases: z.array(caseSchema).default([]),
     stack: z.array(z.string()).min(1),
@@ -122,6 +129,9 @@ export const portfolioSchema = z
         title: z.string().min(1).optional(),
         summary: z.string().min(1),
         role: z.string().min(1).optional(),
+        tagline: z.string().min(1).optional(),
+        team: z.string().min(1).optional(),
+        achievement: z.string().min(1).optional(),
         cases: z.array(caseSchema).optional(),
         stack: z.array(z.string().min(1)).min(1).optional(),
         highlights: z.array(z.string().min(1)).default([]),
@@ -199,6 +209,13 @@ export const experienceSchema = z
       .optional()
       .transform((value) => value ?? null),
     highlights: z.array(z.string().min(1)).min(1),
+    /** 요약 화면의 한 줄 설명(NOR-259). */
+    summary: z.string().min(1).optional(),
+    /** 팀 구성(NOR-259). */
+    team: z.string().min(1).optional(),
+    stack: z.array(z.string().min(1)).min(1).optional(),
+    /** 이 경력에서 한 프로젝트의 포트폴리오 id(NOR-259). 상세에서 해당 프로젝트로 잇는다. */
+    projects: z.array(z.string().regex(SLUG_PATTERN)).min(1).optional(),
     visible: z.boolean(),
     /** 영어판(NOR-251). 기간은 한국어판 값을 함께 쓴다. */
     en: z
@@ -206,6 +223,9 @@ export const experienceSchema = z
         organization: z.string().min(1).optional(),
         role: z.string().min(1),
         highlights: z.array(z.string().min(1)).min(1),
+        summary: z.string().min(1).optional(),
+        team: z.string().min(1).optional(),
+        stack: z.array(z.string().min(1)).min(1).optional(),
       })
       .optional(),
   })

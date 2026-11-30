@@ -20,7 +20,7 @@ for (const lang of ['', '/en']) {
       }
       const entry = page.locator('.about__career .career-entry').first();
       await entry.locator('summary').click();
-      const highlights = await entry.locator('.career-entry__highlights').boundingBox();
+      const highlights = await entry.locator('.career-entry__body').boundingBox();
       const link = await entry.locator('a').boundingBox();
       expect(link?.x ?? 0).toBeGreaterThanOrEqual((highlights?.x ?? 0) - 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

@@ -5,16 +5,16 @@ it('NOR-197 AC-10: 같은 날짜나 기간 누락은 ID 순서로 정렬한다',
   expect(sortPortfolio([{ id: 'b' }, { id: 'a' }]).map((entry) => entry.id)).toEqual(['a', 'b']);
 });
 
-it('NOR-255 AC-1: 시작월 최신순으로 정렬하고 기간 누락은 뒤로 보낸다', () => {
+it('NOR-259 AC-4: priority 가 작은 항목을 먼저 두고 같으면 시작월 최신순, 기간 누락은 뒤로 보낸다', () => {
   expect(
     sortPortfolio([
-      { id: 'missing', data: { priority: 0 } },
+      { id: 'missing', data: {} },
       { id: 'old', data: { period: '2022.01 – 2023.08' } },
       { id: 'new', data: { period: '2026.11 – 2026.11' } },
       { id: 'middle', data: { period: '2026.04 – 2026.12', priority: 0 } },
       { id: 'same', data: { period: '2026.11 – 현재' } },
     ]).map((entry) => entry.id),
-  ).toEqual(['new', 'same', 'middle', 'old', 'missing']);
+  ).toEqual(['middle', 'new', 'same', 'old', 'missing']);
 });
 
 it('NOR-255 AC-1: 잘못된 전체 기간은 시작월과 무관하게 뒤에 놓는다', () => {

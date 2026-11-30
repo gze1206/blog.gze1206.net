@@ -17,6 +17,13 @@ import { langFromPath, localizePath } from '../lib/i18n';
 import { localizePortfolio } from '../lib/site-i18n';
 import PortfolioSummary from '../components/PortfolioSummary.astro';
 import PortfolioHero from '../components/PortfolioHero.astro';
+import {
+  cardStack,
+  cardTagline,
+  formatPeriod,
+  highlightFigures,
+  linkLabels,
+} from '../lib/career-display';
 
 // `/en/portfolio` 도 이 페이지를 그린다. 언어는 경로에서 읽는다(NOR-251).
 const lang = langFromPath(Astro.url.pathname);
@@ -40,15 +47,7 @@ const covers = new Map(
 );
 const pair = localizePath(en ? 'ko' : 'en', '/portfolio');
 
-/** 링크 종류를 화면 문구로 바꾼다. 키 이름(`repo`)을 그대로 내보내면 방문자에게는 은어다. */
-const LINK_LABELS: Record<string, string> = en
-  ? { repo: 'Repository', demo: 'Demo', video: 'Video', article: 'Article' }
-  : {
-      repo: '저장소',
-      demo: '데모',
-      video: '영상',
-      article: '관련 글',
-    };
+const LINK_LABELS = linkLabels(lang);
 ---
 
 <ListLayout
@@ -73,7 +72,11 @@ const LINK_LABELS: Record<string, string> = en
         <ol class="portfolio-list">
           {entries.map((entry) => (
             <li>
-              <article class="portfolio-card">
+              <article
+                class="portfolio-card"
+                data-priority={entry.data.priority}
+                data-start={entry.data.period?.slice(0, 7)}
+              >
                 {covers.get(entry.id) && (
                   <img
                     class="portfolio-card__image"
@@ -105,25 +108,35 @@ const LINK_LABELS: Record<string, string> = en
                   <h2 class="portfolio-card__title">
                     <a href={localizePath(lang, `/portfolio/${entry.id}`)}>{entry.data.title}</a>
                   </h2>
-                  {(entry.data.role || entry.data.period) && (
+                  <p class="portfolio-card__tagline">
+                    <PortfolioSummary text={cardTagline(entry.data)} {publicProjectIds} />
+                  </p>
+                  {(entry.data.period || entry.data.team || entry.data.role) && (
                     <p class="portfolio-card__meta">
-                      {entry.data.role && <span>{entry.data.role}</span>}
-                      {entry.data.period && <span>{entry.data.period}</span>}
+                      {(entry.data.team ?? entry.data.role) && (
+                        <span>{entry.data.team ?? entry.data.role}</span>
+                      )}
+                      {entry.data.period && <span>{formatPeriod(entry.data.period, lang)}</span>}
                     </p>
                   )}
-                  <p class="portfolio-card__summary">
-                    <PortfolioSummary text={entry.data.summary} {publicProjectIds} />
-                  </p>
                   <ul
                     class="portfolio-card__stack"
                     aria-label={
                       en ? `${entry.data.title} tech stack` : `${entry.data.title} 기술 스택`
                     }
                   >
-                    {entry.data.stack.slice(0, 4).map((technology) => (
+                    {cardStack(entry.data.stack).map((technology) => (
                       <li class="stack-token">{technology}</li>
                     ))}
                   </ul>
+                  {entry.data.achievement && (
+                    <p class="portfolio-card__result">
+                      <span class="portfolio-card__result-label">{en ? 'Result' : '성과'}</span>
+                      {highlightFigures(entry.data.achievement).map((part) =>
+                        part.strong ? <strong>{part.text}</strong> : part.text,
+                      )}
+                    </p>
+                  )}
                   <div class="portfolio-card__actions">
                     <p class="portfolio-card__links">
                       <a class="home-text-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
