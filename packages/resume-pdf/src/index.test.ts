@@ -1,15 +1,12 @@
 import { expect, it, vi } from 'vitest';
 import PDFDocument from 'pdfkit';
-import { readFileSync } from 'node:fs';
 import { makeResume, renderResumePdf } from './index.ts';
 
 it('공개 프로젝트 소개의 안전한 링크를 표시명과 PDF 링크로 출력한다', async () => {
-  const project = JSON.parse(
-    readFileSync(
-      new URL('../../../apps/blog/src/content/portfolio/glitch-trick.json', import.meta.url),
-      'utf8',
-    ),
-  ) as { summary: string };
+  const project = {
+    title: '샘플 프로젝트',
+    summary: '[행사 링크](https://example.com/event)에 참여했습니다',
+  };
   const text = vi.spyOn(PDFDocument.prototype, 'text');
   try {
     const bytes = await renderResumePdf(
@@ -20,17 +17,82 @@ it('공개 프로젝트 소개의 안전한 링크를 표시명과 PDF 링크로
       }),
     );
     const rendered = text.mock.calls.map(([value]) => String(value)).join('');
-    expect(rendered).toContain('Bezi jam #15');
-    expect(rendered).not.toContain('[Bezi jam #15]');
-    expect(rendered).not.toContain('https://itch.io/jam/bezi-jam-15');
+    expect(rendered).toContain('행사 링크');
+    expect(rendered).not.toContain('[행사 링크]');
+    expect(rendered).not.toContain('https://example.com/event');
     expect(rendered).toContain('기술 스택');
     expect(
-      (bytes.toString('latin1').match(/\/URI \(https:\/\/itch\.io\/jam\/bezi-jam-15\)/g) ?? [])
-        .length,
+      (bytes.toString('latin1').match(/\/URI \(https:\/\/example\.com\/event\)/g) ?? []).length,
     ).toBe(1);
   } finally {
     text.mockRestore();
   }
+});
+
+it('기술 그룹과 여러 프로젝트의 모든 사례 내용을 표시한다', async () => {
+  const groups = Array.from({ length: 3 }, (_, i) => ({
+    title: `그룹${i}`,
+    items: [`기술설명${i}`],
+  }));
+  const projects = Array.from({ length: 5 }, (_, i) => ({
+    id: `project-${i}`,
+    data: {
+      title: `프로젝트${i}`,
+      summary: '[링크](https://example.com)',
+      stack: ['C#'],
+      cases: Array.from({ length: 3 }, (_, j) => ({
+        title: `사례${i}-${j}`,
+        situation: `상황${i}-${j}`,
+        task: `과제${i}-${j}`,
+        action: `행동${i}-${j}`,
+        result: `결과${i}-${j}`,
+      })),
+    },
+  }));
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const pdf = await renderResumePdf(
+      makeResume({
+        profile: {
+          name: '이름',
+          headline: '직함',
+          introduction: '소개',
+          skills: ['C#'],
+          skillGroups: groups,
+        },
+        experiences: [],
+        projects,
+      }),
+    );
+    const rendered = text.mock.calls.map(([value]) => String(value)).join('');
+    for (const group of groups) expect(rendered).toContain(group.title + group.items[0]);
+    for (const { data } of projects)
+      for (const item of data.cases)
+        for (const value of Object.values(item)) expect(rendered).toContain(value);
+    expect((pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(2);
+  } finally {
+    text.mockRestore();
+  }
+});
+
+it('빈 첫 줄 뒤의 링크에 유효한 주석을 넣는다', async () => {
+  const pdf = await renderResumePdf(
+    makeResume({
+      profile: {
+        name: '이름',
+        headline: '직함',
+        introduction: '소개',
+        skills: ['C#'],
+        links: [{ label: '\n링크', url: 'https://example.com/first' }],
+      },
+      experiences: [],
+      projects: [],
+    }),
+  );
+  const text = pdf.toString('latin1');
+  expect(text).toContain('/URI (https://example.com/first)');
+  const rect = /\/Rect \[([^\]]+)\]/.exec(text)?.[1]?.split(/\s+/).map(Number) ?? [];
+  expect((rect[2] ?? 0) - (rect[0] ?? 0)).toBeGreaterThan(0);
 });
 
 it('위험 링크와 코드 예시는 원문으로 표시하고 링크 주석을 만들지 않는다', async () => {

@@ -4,6 +4,29 @@ import { describe, expect, it } from 'vitest';
 import { localizeExperience, localizePortfolio, localizeProfile } from './site-i18n';
 
 describe('NOR-251 사이트 콘텐츠 지역화', () => {
+  it('기술 그룹은 영어 번역을 우선하고 없으면 한국어를 쓴다', () => {
+    const profile = {
+      name: '이름',
+      headline: '직함',
+      introduction: '소개',
+      about: [],
+      skills: ['C#'],
+      links: [],
+      skillGroups: [{ title: '게임', items: ['개발'] }],
+      en: {
+        headline: 'Dev',
+        introduction: 'Intro',
+        about: [],
+        linkLabels: {},
+        skillGroups: [{ title: 'Games', items: ['Development'] }],
+      },
+    };
+    expect(localizeProfile(profile, 'en').skillGroups).toEqual(profile.en.skillGroups);
+    expect(
+      localizeProfile({ ...profile, en: { ...profile.en, skillGroups: undefined } }, 'en')
+        .skillGroups,
+    ).toEqual(profile.skillGroups);
+  });
   it('NOR-251 AC-2: 프로필은 영어 값을 쓰고 비면 한국어 값, 링크 라벨을 바꾼다', () => {
     const profile = {
       name: '김개발',
