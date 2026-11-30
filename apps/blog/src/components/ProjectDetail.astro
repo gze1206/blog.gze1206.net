@@ -7,6 +7,7 @@ import { langFromPath, localizePath } from '../lib/i18n';
 import { portfolioCover } from '../lib/portfolio-cover';
 import { youtubeId } from '../lib/youtube-url';
 import PortfolioSummary from './PortfolioSummary.astro';
+import { portfolioSummary } from '../lib/portfolio-summary';
 
 interface Props {
   project: CollectionEntry<'portfolio'>;
@@ -27,7 +28,9 @@ const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
 <ListLayout
   title={data.title}
   heading={data.title}
-  description={data.summary}
+  description={portfolioSummary(data.summary)
+    .map((part) => part.text)
+    .join('')}
   eyebrow={en ? 'Portfolio' : '포트폴리오'}
   alternates={[{ lang: en ? 'ko' : 'en', path: pair }]}
   languageSwitch={pair}
