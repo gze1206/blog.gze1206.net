@@ -5,7 +5,7 @@
   "endDate": "2021-01-06",
   "highlights": [
     "교육 서비스와 피트니스 회사 관리자 페이지 등 여러 웹 프로젝트 참여",
-    "Unity 프로젝트 유지보수와 사물 인식 SNS 모바일 앱 개발",
+    "Unity 프로젝트 유지보수",
     "C# WinForms 바코드 리더기 제작",
     "서버 관리와 AWS·GCP 서비스 연동 업무"
   ],
@@ -15,7 +15,7 @@
     "role": "Programming Team 2",
     "highlights": [
       "Worked on web projects including an education service and a fitness company's admin interface",
-      "Maintained Unity projects and developed a mobile social app with object recognition",
+      "Maintained Unity projects",
       "Built a C# WinForms barcode reader",
       "Maintained servers and worked with AWS and GCP services"
     ]
