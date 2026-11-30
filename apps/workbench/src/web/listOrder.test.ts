@@ -20,9 +20,11 @@ it('NOR-221 AC-4: 발행 글의 재편집은 순서를 바꾸지 않고 한영 �
 });
 
 it('NOR-221 AC-4: 카테고리 목록에서는 시리즈 순번보다 날짜를 따른다', () => {
-  const docs: DocumentSummary[] = [
+  const docs: (DocumentSummary & { series: string; seriesOrder: number })[] = [
     {
       id: '1',
+      series: 'guide',
+      seriesOrder: 1,
       title: '첫 편',
       label: '',
       kind: 'public-draft',
@@ -31,6 +33,8 @@ it('NOR-221 AC-4: 카테고리 목록에서는 시리즈 순번보다 날짜를 
     },
     {
       id: '2',
+      series: 'guide',
+      seriesOrder: 2,
       title: '둘째 편',
       label: '',
       kind: 'public-draft',
