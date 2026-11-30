@@ -15,13 +15,16 @@ for (const path of ['/portfolio', '/en/portfolio']) {
     );
     await expect(slides.nth(0)).toBeVisible();
     await expect(slides.nth(1)).toBeHidden();
+    await expect(status).toHaveAttribute('aria-live', 'off');
     await page.clock.fastForward(7000);
     await expect(status).toHaveText('2 / 4');
+    await expect(status).toHaveAttribute('aria-live', 'off');
     await hero.hover();
     await page.clock.fastForward(14000);
     await expect(status).toHaveText('2 / 4');
     await hero.locator('[data-pause]').click();
     await hero.locator('[data-next]').click();
+    await expect(status).toHaveAttribute('aria-live', 'polite');
     await page.mouse.move(0, 0);
     await page.locator('h1').click();
     await page.clock.fastForward(14000);
@@ -42,11 +45,19 @@ test('NOR-255 AC-3 AC-5 동작 줄이기와 JavaScript 미실행 폴백', async 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
   await page.goto('/portfolio');
+  const pause = page.locator('[data-pause]');
+  await expect(pause).toHaveText('재생');
   await page.clock.fastForward(14000);
   await expect(page.locator('[data-status]')).toHaveText('1 / 4');
+  await pause.click();
+  await page.mouse.move(0, 0);
+  await page.locator('h1').click();
+  await page.clock.fastForward(7000);
+  await expect(page.locator('[data-status]')).toHaveText('2 / 4');
   const context = await browser.newContext({ javaScriptEnabled: false });
   const noJs = await context.newPage();
   await noJs.goto('/portfolio');
+  await expect(noJs.locator('[data-slide]:visible')).toHaveCount(1);
   await expect(noJs.locator('.portfolio-list h2')).toHaveCount(4);
   await expect(
     noJs.locator('.portfolio-list a[href="/portfolio/glitch-trick"]').first(),
