@@ -3,6 +3,10 @@
   "summary": "데브캣에서 개발에 참여한 모바일 MMORPG. 게임 로직과 최적화, UX 관련 작업을 맡았고 개발 환경을 개선하는 툴도 함께 만들었습니다.",
   "role": "게임 클라이언트 — 게임로직3팀",
   "period": "2022.01 – 2023.08",
+  "tagline": "모바일 MMORPG의 게임 로직·UI·UX, 클라이언트 최적화와 제작 도구 개발을 맡았습니다.",
+  "team": "게임로직3팀",
+  "achievement": "데이터 패키지 시스템을 구현해 성능 개선에 기여했고, 사전에 공유한 설계 문서는 팀에서 좋은 평가를 받았습니다.",
+  "priority": 1,
   "cases": [
     {
       "title": "맵·던전 저작과 데이터 검증 도구 개선",
@@ -59,6 +63,9 @@
       "Optimized the client",
       "Built tools and improved workflows for the development environment"
     ],
-    "media": [{ "alt": "Mabinogi Mobile key visual" }]
+    "media": [{ "alt": "Mabinogi Mobile key visual" }],
+    "tagline": "Handled game logic, UI and UX, client optimization and authoring tool development for a mobile MMORPG.",
+    "team": "Game Logic Team 3",
+    "achievement": "Implemented the data package system to improve performance; the design document shared beforehand was well received by the team."
   }
 }
