@@ -6,28 +6,42 @@ interface Part {
   href?: string;
 }
 
-/** 원본 후보를 식별자로 바꿔 Markdoc이 해당 위치를 코드로 보는지 확인한다. */
-function isTextContext(source: string, start: number, candidate: string): boolean {
-  if (candidate.includes('`')) return false;
+/** 후보를 충돌 없는 식별자로 바꾼 뒤 한 번의 파싱으로 텍스트 문맥을 찾는다. */
+function textContexts(source: string, candidates: RegExpExecArray[]): Set<number> {
+  const textIndices = new Set<number>();
+  if (candidates.length === 0) return textIndices;
   let marker = 'PORTFOLIOSUMMARYMARKER';
   while (source.includes(marker)) marker += 'X';
-  const probe = source.slice(0, start) + marker + source.slice(start + candidate.length);
-  const containsText = (node: Node, inCode = false): boolean => {
+  const chunks: string[] = [];
+  let end = 0;
+  for (const [index, candidate] of candidates.entries()) {
+    chunks.push(source.slice(end, candidate.index), `${marker}${index}Z`);
+    end = candidate.index + candidate[0].length;
+  }
+  chunks.push(source.slice(end));
+  const pattern = new RegExp(`${marker}(\\d+)Z`, 'gu');
+  const visit = (node: Node, inCode = false): void => {
     const code = inCode || node.type === 'code' || node.type === 'fence';
-    if (!code && node.type === 'text' && String(node.attributes['content']).includes(marker))
-      return true;
-    return node.children.some((child) => containsText(child, code));
+    if (!code && node.type === 'text' && typeof node.attributes['content'] === 'string') {
+      for (const match of node.attributes['content'].matchAll(pattern)) {
+        textIndices.add(Number(match[1]));
+      }
+    }
+    for (const child of node.children) visit(child, code);
   };
-  return containsText(Markdoc.parse(probe));
+  visit(Markdoc.parse(chunks.join('')));
+  return textIndices;
 }
 
 /** 소개는 원문을 보존하고, 단순 인라인 링크만 Markdoc과 콘텐츠 URL 계약으로 확인한다. */
 export function portfolioSummary(source: string): Part[] {
   const parts: Part[] = [];
   const pattern = /(?<!!)(?<!\\)\[([^\]\n[]+)\]\(((?:[^()\n]|\([^()\n]*\))+)\)/gu;
+  const candidates = [...source.matchAll(pattern)].filter((match) => !match[0].includes('`'));
+  const textIndices = textContexts(source, candidates);
   let end = 0;
-  for (const match of source.matchAll(pattern)) {
-    if (!isTextContext(source, match.index, match[0])) continue;
+  for (const [index, match] of candidates.entries()) {
+    if (!textIndices.has(index)) continue;
     const label = match[1] ?? '';
     const parsed = Markdoc.parse(match[0]);
     const inline = parsed.children[0]?.children[0];
