@@ -1,5 +1,6 @@
 import Markdoc, { type Node } from '@markdoc/markdoc';
 import { httpUrl } from './site.ts';
+import { SLUG_PATTERN } from './slug.ts';
 
 interface Part {
   text: string;
@@ -63,4 +64,39 @@ export function portfolioSummary(source: string): Part[] {
   }
   if (end < source.length || parts.length === 0) parts.push({ text: source.slice(end) });
   return parts;
+}
+
+/** 공개된 프로젝트 상세로 연결되지 않는 사이트 내부 링크는 텍스트로 둔다. */
+export function publicPortfolioSummary(
+  source: string,
+  publicProjectIds: readonly string[],
+): Part[] {
+  const publicIds = new Set(publicProjectIds);
+  return portfolioSummary(source).map((part) => {
+    if (!part.href) return part;
+    try {
+      const url = new URL(part.href);
+      if (
+        !['http:', 'https:'].includes(url.protocol) ||
+        url.port !== '' ||
+        !['gze1206.net', 'www.gze1206.net', 'blog.gze1206.net'].includes(url.hostname)
+      )
+        return part;
+      // 브라우저가 경로를 해석하는 단계를 한 번만 적용한다. 나머지 %xx는 다시 풀지 않는다.
+      const path = decodeURIComponent(url.pathname);
+      const normalized: string[] = [];
+      for (const segment of path.split('/')) {
+        if (segment === '.') continue;
+        if (segment === '..') {
+          if (normalized.length > 1) normalized.pop();
+        } else normalized.push(segment);
+      }
+      const match = /^\/(?:en\/)?portfolio\/([^/]+)\/?$/u.exec(normalized.join('/'));
+      if (match && SLUG_PATTERN.test(match[1] ?? '') && !publicIds.has(match[1] ?? ''))
+        return { text: part.text };
+    } catch {
+      // 주소나 퍼센트 인코딩을 해석할 수 없으면 원래의 안전 파서 결과를 보존한다.
+    }
+    return part;
+  });
 }

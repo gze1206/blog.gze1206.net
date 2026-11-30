@@ -98,3 +98,58 @@ describe('워크벤치 경력기술서 공개 범위', () => {
     expect(body).not.toContain('숨김 학력');
   });
 });
+
+it('NOR-257 AC-5: 제출 PDF는 main에서 읽은 프로젝트의 선택을 따르고 미확정 입력은 반영하지 않는다', async () => {
+  const profile = { name: '이름', headline: '개발자', introduction: '소개', skills: ['C#'] };
+  const entry = (id: string, showInPortfolio: boolean, showInResume: boolean) => ({
+    collection: 'portfolio' as const,
+    id,
+    hash: 'x',
+    data: { title: id, summary: '소개', stack: ['C#'], showInPortfolio, showInResume },
+  });
+  const routes = createSiteRoutes({
+    listSite: async () => ({
+      commit: 'main',
+      problems: [],
+      entries: [
+        { collection: 'profile', id: 'profile', hash: 'x', data: profile },
+        entry('both', true, true),
+        entry('portfolio-only', true, false),
+        entry('resume-only', false, true),
+        entry('neither', false, false),
+      ],
+    }),
+    reviewSite: async () => ({
+      reviewId: 'r'.repeat(43),
+      baseHead: 'main',
+      branch: 'review',
+      targetPath: 'project.json',
+      diff: 'pending',
+      kind: 'write',
+    }),
+    publishSite: async () => {
+      throw new Error('unused');
+    },
+  });
+  const pending = {
+    collection: 'portfolio',
+    id: 'resume-only',
+    data: {
+      title: '미확정',
+      summary: '소개',
+      stack: ['C#'],
+      showInPortfolio: false,
+      showInResume: false,
+    },
+  };
+  const review = await routes.request('/api/site/review', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(pending),
+  });
+  expect(review.status).toBe(200);
+  const response = await routes.request('/api/site/resume.pdf');
+  const body = (await response.json()) as { projects: { id: string }[] };
+  expect(response.status).toBe(200);
+  expect(body.projects.map(({ id }) => id).sort()).toEqual(['both', 'resume-only']);
+});

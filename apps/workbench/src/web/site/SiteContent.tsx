@@ -169,6 +169,11 @@ export function SiteForm({
 }) {
   return (
     <div className="space-y-4">
+      {collection === 'portfolio' && (
+        <p className="text-sm text-muted">
+          두 곳에서 제외해도 프로젝트 정보는 공개 저장소에 남습니다.
+        </p>
+      )}
       {SITE_FIELDS[collection].map((field) => (
         <FieldInput
           field={field}

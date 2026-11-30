@@ -25,6 +25,7 @@ const entries = (await getPortfolio()).map((entry) => ({
   id: entry.id,
   data: localizePortfolio(entry.data, lang),
 }));
+const publicProjectIds = entries.map(({ id }) => id);
 const covers = new Map(
   await Promise.all(
     entries.map(async (entry) => {
@@ -111,7 +112,7 @@ const LINK_LABELS: Record<string, string> = en
                     </p>
                   )}
                   <p class="portfolio-card__summary">
-                    <PortfolioSummary text={entry.data.summary} />
+                    <PortfolioSummary text={entry.data.summary} {publicProjectIds} />
                   </p>
                   <ul
                     class="portfolio-card__stack"

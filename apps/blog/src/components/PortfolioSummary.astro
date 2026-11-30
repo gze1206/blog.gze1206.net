@@ -1,14 +1,15 @@
 ---
-import { portfolioSummary } from '../lib/portfolio-summary';
+import { publicPortfolioSummary } from '@gze1206/content-contract/portfolio-summary';
 
 interface Props {
   text: string;
+  publicProjectIds: readonly string[];
 }
-const { text } = Astro.props;
+const { text, publicProjectIds } = Astro.props;
 ---
 
 {
-  portfolioSummary(text).map((part) =>
+  publicPortfolioSummary(text, publicProjectIds).map((part) =>
     part.href ? <a href={part.href}>{part.text}</a> : part.text,
   )
 }
