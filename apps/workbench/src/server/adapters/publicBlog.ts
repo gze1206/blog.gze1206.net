@@ -638,9 +638,9 @@ export class PublicBlogAdapter implements PublicBlogPublisher {
         for (const name of await readdir(directory).catch(() => [])) {
           if (!/\.(?:md|mdoc)$/u.test(name)) continue;
           const relativePath = [POSTS_DIRECTORY, subdir, name].filter(Boolean).join('/');
-          const source = await this.readOutput(clone.repositoryRoot, relativePath);
-          if (source === null) continue;
           try {
+            const source = await this.readOutput(clone.repositoryRoot, relativePath);
+            if (source === null) continue;
             const raw = parseFrontmatter(source).data;
             const parsed = postSchema.safeParse(raw);
             const date = raw['publishedAt'];
@@ -657,7 +657,7 @@ export class PublicBlogAdapter implements PublicBlogPublisher {
             if (previous === undefined || time > sortTimestamp(previous))
               seriesActivity[parsed.data.series] = date;
           } catch {
-            /* 깨진 글은 정렬 근거로 쓰지 않는다. */
+            /* 읽을 수 없거나 안전하지 않은 글은 정렬 근거로 쓰지 않는다. */
           }
         }
       }
