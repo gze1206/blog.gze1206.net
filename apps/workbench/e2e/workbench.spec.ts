@@ -16,10 +16,23 @@ test('NOR-228 AC-9: 첫 진입에서 발행 상태를 한 번 읽어 표시한�
 });
 
 test('NOR-228 AC-9: 첫 발행 상태 조회 실패 시 확인 중을 거둔다', async ({ page }) => {
-  await page.route('**/api/publish/status', (route) => route.fulfill({ status: 503 }));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/publish/status', async (route) => {
+    await gate;
+    await route.fulfill({ status: 503 });
+  });
+  const response = page.waitForResponse(
+    (result) => result.url().endsWith('/api/publish/status') && result.request().method() === 'GET',
+  );
   await page.goto('/');
   const post = page.getByRole('button', { name: /^Quote test/u });
   await expect(post).toBeVisible();
+  await expect(post).toContainText('확인 중');
+  release();
+  expect((await response).status()).toBe(503);
   await expect(post).not.toContainText('확인 중');
 });
 
