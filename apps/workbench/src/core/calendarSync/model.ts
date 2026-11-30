@@ -5,6 +5,12 @@ import { TransientError, CursorExpiredError } from './remote.js';
 /** Minimal payload for the isolated model; production mapping needs a complete ownership contract. */
 export interface Snapshot {
   readonly title: string;
+  readonly date?: string | undefined;
+  readonly endDate?: string | undefined;
+  readonly time?: string | undefined;
+  readonly endTime?: string | undefined;
+  readonly location?: string | undefined;
+  readonly notes?: string | undefined;
 }
 export type Change = { readonly id: string; readonly value: Snapshot | null };
 export interface Page {
@@ -79,7 +85,12 @@ export function timedToRemote(
   return { start, end };
 }
 function equal(a: Snapshot | null, b: Snapshot | null): boolean {
-  return a === null ? b === null : b !== null && a.title === b.title;
+  return a === null
+    ? b === null
+    : b !== null &&
+        (['title', 'date', 'endDate', 'time', 'endTime', 'location', 'notes'] as const).every(
+          (key) => a[key] === b[key],
+        );
 }
 export function planChange(base: Snapshot | null, local: Snapshot | null, remote: Snapshot | null) {
   if (equal(local, remote)) return { kind: 'unchanged' } as const;

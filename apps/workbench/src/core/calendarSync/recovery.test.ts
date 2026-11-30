@@ -65,6 +65,26 @@ describe('NOR-258 recovery', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+  it('NOR-258 AC-8: persisted create recovers after lost response with a new journal instance', async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'calendar-restart-'));
+    try {
+      const file = path.join(directory, 'journal.json');
+      const remote = new FakeVersionedRemote();
+      await new FileJournal(file).save({
+        id: 'event1',
+        value: original,
+        etag: null,
+        phase: 'pending',
+      });
+      remote.loseResponse = true;
+      await expect(runPending(new FileJournal(file), remote)).rejects.toThrow();
+      expect(await runPending(new FileJournal(file), remote)).toBe('done');
+      expect(remote.events.size).toBe(1);
+      expect((await new FileJournal(file).load())?.phase).toBe('done');
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
   it('NOR-258 AC-9: stale etag blocks updates and deletes without discarding intent', async () => {
     const journal = new MemoryJournal();
     const remote = new FakeVersionedRemote();
