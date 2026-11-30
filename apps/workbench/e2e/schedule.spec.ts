@@ -1,4 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './test.js';
+
+test.use({ baseURL: 'http://127.0.0.1:4176' });
 
 // 일정 화면(NOR-243). 픽스처의 오늘은 2026-08-12(수)다.
 async function openSchedule(page: Page) {

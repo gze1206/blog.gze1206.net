@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './test.js';
 
 async function expectViewportOwnedByPanels(page: Page) {
   const dimensions = await page.evaluate(() => {

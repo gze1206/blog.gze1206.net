@@ -148,6 +148,7 @@ Body
           title: 'Valid',
           kind: 'note',
           updatedAt: '2026-08-12',
+          createdAt: '2026-08-12',
         },
       ],
       problems: [],

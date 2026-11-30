@@ -196,3 +196,17 @@ it('NOR-252 AC-4: 공개 초안의 영어판을 만들고, 이미 있으면 409 
     409,
   );
 });
+
+it('NOR-221 AC-4: 문서 목록은 발행일과 언어를 정렬용 메타데이터로 전한다', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'workbench-order-'));
+  await mkdir(path.join(root, 'drafts'));
+  await writeFile(
+    path.join(root, 'drafts', 'post.md'),
+    `---\ntitle: Post\nkind: public-draft\npublicEligible: true\ncreatedAt: 2026-01-01\nupdatedAt: 2026-03-01\npublishedAt: 2026-02-01\nlang: en\n---\nbody\n`,
+  );
+  const app = createApp(new ServerFileStore(root));
+  const result = (await (await app.request('/api/documents')).json()) as {
+    documents: Array<Record<string, unknown>>;
+  };
+  expect(result.documents[0]).toMatchObject({ publishedAt: '2026-02-01', lang: 'en' });
+});

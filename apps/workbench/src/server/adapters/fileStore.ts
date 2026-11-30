@@ -271,6 +271,11 @@ export class ServerFileStore implements FileStore, DocumentTrash {
             title: document.document.title,
             kind: document.document.kind,
             updatedAt: document.document.updatedAt,
+            createdAt: document.document.createdAt,
+            ...(document.document.publishedAt === undefined
+              ? {}
+              : { publishedAt: document.document.publishedAt }),
+            ...(document.document.lang === undefined ? {} : { lang: document.document.lang }),
             // 목록에서 표지를 보이려면 여기서 실어 보내야 한다. 파일을 다시 열게 하지 않는다.
             ...(document.document.cover === undefined ? {} : { cover: document.document.cover }),
             // 블로그 글은 목록에서 카테고리별로 묶는다(NOR-221).

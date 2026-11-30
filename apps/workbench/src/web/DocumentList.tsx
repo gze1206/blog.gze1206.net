@@ -4,6 +4,7 @@ import {
   type DocumentSummary,
   type PublishState,
 } from './api.js';
+import { sortDocuments } from './listOrder.js';
 
 /** 공개 초안의 발행 상태 표시(NOR-209 AC-4). */
 const STATE_LABEL: Record<PublishState, { text: string; className: string }> = {
@@ -75,7 +76,7 @@ function Group({
           nested ? 'text-[11px] text-muted' : 'text-xs font-semibold text-muted-strong'
         }`}
       >
-        <span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">
           <span
             aria-hidden="true"
             className="mr-1 inline-block -rotate-90 transition-transform group-open:rotate-0"
@@ -84,9 +85,9 @@ function Group({
           </span>
           {label}
         </span>
-        <span className="font-normal text-muted">{count}</span>
+        <span className="shrink-0 font-normal text-muted">{count}</span>
       </summary>
-      <div className="mt-1 grid gap-1">{children}</div>
+      <div className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1">{children}</div>
     </details>
   );
 }
@@ -134,16 +135,17 @@ export function DocumentList({
   */
   const hasBooks = documents.some((document) => document.kind === 'book');
   // 문서 유형별로 묶고, 블로그 글은 카테고리별로 한 번 더 묶는다(NOR-221 AC-2).
+  const orderedDocuments = sortDocuments(documents, statuses);
   const groups = TYPE_GROUPS.map((group) => ({
     ...group,
-    items: documents.filter((document) => group.kinds.includes(document.kind)),
+    items: orderedDocuments.filter((document) => group.kinds.includes(document.kind)),
   }))
     .concat([
       {
         key: 'other',
         label: '기타',
         kinds: [],
-        items: documents.filter(
+        items: orderedDocuments.filter(
           (document) => !TYPE_GROUPS.some((group) => group.kinds.includes(document.kind)),
         ),
       },
@@ -196,7 +198,7 @@ export function DocumentList({
       {documents.length === 0 ? (
         <p className="py-3 text-sm text-muted">아직 문서가 없습니다.</p>
       ) : (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {groups.map((group) => (
             <Group key={group.key} label={group.label} count={group.items.length}>
               {group.key === 'blog'

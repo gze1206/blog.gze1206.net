@@ -121,3 +121,74 @@ it('NOR-257 AC-3: 수록 선택은 공개 저장소 보관을 바꾸지 않는�
   );
   expect(html).toContain('두 곳에서 제외해도 프로젝트 정보는 공개 저장소에 남습니다.');
 });
+
+it('NOR-208 AC-10: 사이트 목록은 날짜와 제목으로 정렬하고 누락을 뒤에 둔다', async () => {
+  const { SiteList } = await import('./SiteContent.js');
+  const entries = [
+    {
+      collection: 'experience' as const,
+      id: 'z',
+      data: {
+        organization: '옛 회사',
+        period: '2020.01 – 2021.01',
+        endDate: '2021-01-01',
+        visible: false,
+      },
+    },
+    {
+      collection: 'experience' as const,
+      id: 'a',
+      data: { organization: '진행 회사', period: '2024.01 – 현재', endDate: null, visible: true },
+    },
+    { collection: 'experience' as const, id: 'm', data: { organization: '날짜 미상 회사' } },
+    {
+      collection: 'portfolio' as const,
+      id: 'z',
+      data: { title: '오래된 포트폴리오', period: '2020.01 – 2025.01' },
+    },
+    {
+      collection: 'portfolio' as const,
+      id: 'a',
+      data: { title: '새 포트폴리오', period: '2024.01 – 2024.02' },
+    },
+    { collection: 'portfolio' as const, id: 'm', data: { title: '날짜 미상 포트폴리오' } },
+    { collection: 'series' as const, id: 'a', data: { name: 'Zebra' } },
+    { collection: 'series' as const, id: 'z', data: { name: 'Alpha' } },
+  ];
+  const html = renderToStaticMarkup(
+    <SiteList
+      entries={entries}
+      onCreate={() => undefined}
+      onSelect={() => undefined}
+      selected={null}
+    />,
+  );
+  for (const [first, second] of [
+    ['진행 회사', '옛 회사'],
+    ['옛 회사', '날짜 미상 회사'],
+    ['새 포트폴리오', '오래된 포트폴리오'],
+    ['오래된 포트폴리오', '날짜 미상 포트폴리오'],
+    ['Alpha', 'Zebra'],
+  ] as const) {
+    expect(html.indexOf(first)).toBeGreaterThan(-1);
+    expect(html.indexOf(first)).toBeLessThan(html.indexOf(second));
+  }
+});
+
+it('NOR-208 AC-11: 사이트 시리즈 목록에 공개 활동일 정렬을 적용한다', async () => {
+  const { SiteList } = await import('./SiteContent.js');
+  const html = renderToStaticMarkup(
+    <SiteList
+      entries={[
+        { collection: 'series', id: 'old', data: { name: 'Alpha' } },
+        { collection: 'series', id: 'new', data: { name: 'Zulu' } },
+      ]}
+      seriesActivity={{ old: '2024-01-01', new: '2026-01-01' }}
+      onCreate={() => undefined}
+      onSelect={() => undefined}
+      selected={null}
+    />,
+  );
+  expect(html.indexOf('Zulu')).toBeGreaterThan(-1);
+  expect(html.indexOf('Zulu')).toBeLessThan(html.indexOf('Alpha'));
+});
