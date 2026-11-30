@@ -1,3 +1,5 @@
+import { postSchema } from '@gze1206/content-contract';
+import { sortTimestamp } from '../../core/document/sortDate.js';
 import { createHash } from 'node:crypto';
 import { chmod, lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -115,6 +117,7 @@ const MAX_SITE_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export interface SiteListing {
   readonly commit: string;
+  readonly seriesActivity?: Readonly<Record<string, string>>;
   readonly entries: readonly (SiteEntry & { readonly hash: string })[];
   readonly problems: readonly { readonly path: string; readonly message: string }[];
 }
@@ -629,7 +632,36 @@ export class PublicBlogAdapter implements PublicBlogPublisher {
           }
         }
       }
-      return { commit, entries, problems };
+      const seriesActivity: Record<string, string> = Object.create(null) as Record<string, string>;
+      for (const subdir of ['', 'en']) {
+        const directory = path.join(clone.repositoryRoot, POSTS_DIRECTORY, subdir);
+        for (const name of await readdir(directory).catch(() => [])) {
+          if (!/\.(?:md|mdoc)$/u.test(name)) continue;
+          const relativePath = [POSTS_DIRECTORY, subdir, name].filter(Boolean).join('/');
+          const source = await this.readOutput(clone.repositoryRoot, relativePath);
+          if (source === null) continue;
+          try {
+            const raw = parseFrontmatter(source).data;
+            const parsed = postSchema.safeParse(raw);
+            const date = raw['publishedAt'];
+            const time = sortTimestamp(date);
+            if (
+              !parsed.success ||
+              parsed.data.draft ||
+              !parsed.data.series ||
+              typeof date !== 'string' ||
+              !Number.isFinite(time)
+            )
+              continue;
+            const previous = seriesActivity[parsed.data.series];
+            if (previous === undefined || time > sortTimestamp(previous))
+              seriesActivity[parsed.data.series] = date;
+          } catch {
+            /* 깨진 글은 정렬 근거로 쓰지 않는다. */
+          }
+        }
+      }
+      return { commit, entries, problems, seriesActivity };
     } finally {
       await this.cloneManager.remove(clone.sessionDir);
     }

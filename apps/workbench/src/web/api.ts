@@ -533,6 +533,7 @@ export interface SiteReviewData {
   readonly diff: string;
 }
 export async function listSite(): Promise<{
+  readonly seriesActivity?: Readonly<Record<string, string>>;
   readonly entries: readonly SiteEntryData[];
   readonly problems: readonly { readonly path: string; readonly message: string }[];
 }> {

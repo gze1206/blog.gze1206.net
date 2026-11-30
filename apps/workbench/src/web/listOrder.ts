@@ -1,18 +1,10 @@
 import { portfolioSchema } from '@gze1206/content-contract';
+import { sortTimestamp } from '../core/document/sortDate.js';
 import type { DocumentSummary, PublishState, SiteEntryData } from './api.js';
 
 // 표시 기준이 모두 같을 때만 고유 키로 동률을 푼다.
 function compareText(left: string, right: string): number {
   return left.localeCompare(right, 'ko') || (left < right ? -1 : left > right ? 1 : 0);
-}
-
-function timestamp(value: string | undefined): number {
-  if (!value) return -Infinity;
-  const date = Date.parse(value);
-  if (!Number.isFinite(date)) return -Infinity;
-  if (/^\d{4}-\d{2}-\d{2}$/u.test(value) && new Date(date).toISOString().slice(0, 10) !== value)
-    return -Infinity;
-  return date;
 }
 
 export function sortDocuments(
@@ -21,7 +13,7 @@ export function sortDocuments(
 ): DocumentSummary[] {
   const date = (document: DocumentSummary) => {
     const state = statuses[document.id];
-    return timestamp(
+    return sortTimestamp(
       document.kind === 'public-draft' && (state === 'published' || state === 'differs')
         ? document.publishedAt
         : document.updatedAt,
@@ -77,15 +69,18 @@ function siteDate(entry: SiteEntryData): number {
       /^\d{4}\.(?:0[1-9]|1[0-2]) – 현재$/u.test(period)
     )
       return Infinity;
-    return typeof endDate === 'string' ? timestamp(endDate) : -Infinity;
+    return typeof endDate === 'string' ? sortTimestamp(endDate) : -Infinity;
   }
   return -Infinity;
 }
 
-export function sortSiteEntries(entries: readonly SiteEntryData[]): SiteEntryData[] {
+export function sortSiteEntries(
+  entries: readonly SiteEntryData[],
+  seriesActivity: Readonly<Record<string, string>> = {},
+): SiteEntryData[] {
   return [...entries].sort((a, b) => {
-    const aDate = siteDate(a);
-    const bDate = siteDate(b);
+    const aDate = a.collection === 'series' ? sortTimestamp(seriesActivity[a.id]) : siteDate(a);
+    const bDate = b.collection === 'series' ? sortTimestamp(seriesActivity[b.id]) : siteDate(b);
     return (
       (aDate === bDate ? 0 : aDate > bDate ? -1 : 1) ||
       (a.collection === 'experience' && b.collection === 'experience' && aDate !== -Infinity

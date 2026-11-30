@@ -174,3 +174,21 @@ it('NOR-208 AC-10: 사이트 목록은 날짜와 제목으로 정렬하고 누�
     expect(html.indexOf(first)).toBeLessThan(html.indexOf(second));
   }
 });
+
+it('NOR-208 AC-11: 사이트 시리즈 목록에 공개 활동일 정렬을 적용한다', async () => {
+  const { SiteList } = await import('./SiteContent.js');
+  const html = renderToStaticMarkup(
+    <SiteList
+      entries={[
+        { collection: 'series', id: 'old', data: { name: 'Alpha' } },
+        { collection: 'series', id: 'new', data: { name: 'Zulu' } },
+      ]}
+      seriesActivity={{ old: '2024-01-01', new: '2026-01-01' }}
+      onCreate={() => undefined}
+      onSelect={() => undefined}
+      selected={null}
+    />,
+  );
+  expect(html.indexOf('Zulu')).toBeGreaterThan(-1);
+  expect(html.indexOf('Zulu')).toBeLessThan(html.indexOf('Alpha'));
+});

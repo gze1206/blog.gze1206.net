@@ -90,8 +90,10 @@ export function SiteList({
   onSelect,
   onCreate,
   pending = new Set(),
+  seriesActivity = {},
 }: {
   readonly entries: readonly SiteEntryData[];
+  readonly seriesActivity?: Readonly<Record<string, string>>;
   /** 발행했지만 아직 main 에 반영되지 않은 항목(`컬렉션/id`). */
   readonly pending?: ReadonlySet<string>;
   readonly selected: { readonly collection: SiteCollection; readonly id: string } | null;
@@ -118,27 +120,28 @@ export function SiteList({
             )}
           </div>
           <ul className="mt-2 space-y-1">
-            {sortSiteEntries(entries.filter((entry) => entry.collection === collection.id)).map(
-              (entry) => (
-                <li key={entry.id}>
-                  <button
-                    aria-current={
-                      selected?.collection === entry.collection && selected.id === entry.id
-                        ? 'true'
-                        : undefined
-                    }
-                    className="w-full rounded-md px-3 py-1.5 text-left text-sm [overflow-wrap:anywhere] aria-[current=true]:bg-surface"
-                    onClick={() => onSelect(entry)}
-                    type="button"
-                  >
-                    {entryTitle(entry)}
-                    {pending.has(entryKey(entry)) ? (
-                      <span className="ml-2 text-xs text-notice-foreground">반영 대기</span>
-                    ) : null}
-                  </button>
-                </li>
-              ),
-            )}
+            {sortSiteEntries(
+              entries.filter((entry) => entry.collection === collection.id),
+              seriesActivity,
+            ).map((entry) => (
+              <li key={entry.id}>
+                <button
+                  aria-current={
+                    selected?.collection === entry.collection && selected.id === entry.id
+                      ? 'true'
+                      : undefined
+                  }
+                  className="w-full rounded-md px-3 py-1.5 text-left text-sm [overflow-wrap:anywhere] aria-[current=true]:bg-surface"
+                  onClick={() => onSelect(entry)}
+                  type="button"
+                >
+                  {entryTitle(entry)}
+                  {pending.has(entryKey(entry)) ? (
+                    <span className="ml-2 text-xs text-notice-foreground">반영 대기</span>
+                  ) : null}
+                </button>
+              </li>
+            ))}
           </ul>
         </div>
       ))}
@@ -483,6 +486,7 @@ function mergePending(
 export function SiteContent() {
   const [entries, setEntries] = useState<readonly SiteEntryData[]>([]);
   const [problems, setProblems] = useState<readonly { path: string; message: string }[]>([]);
+  const [seriesActivity, setSeriesActivity] = useState<Readonly<Record<string, string>>>({});
   const [loading, setLoading] = useState(true);
   const [current, setCurrent] = useState<Current | null>(null);
   const [review, setReview] = useState<{ change: SiteChangeInput; data: SiteReviewData } | null>(
@@ -499,6 +503,7 @@ export function SiteContent() {
   const reload = useCallback(async (waiting: readonly PendingChange[]) => {
     try {
       const listing = await listSite();
+      setSeriesActivity(listing.seriesActivity ?? {});
       const merged = mergePending(listing.entries, waiting);
       setEntries(merged.entries);
       setPending(merged.pending);
@@ -516,6 +521,7 @@ export function SiteContent() {
       .then((listing) => {
         if (!alive) return;
         setEntries(listing.entries);
+        setSeriesActivity(listing.seriesActivity ?? {});
         setProblems(listing.problems);
       })
       .catch((cause: unknown) => alive && setError(message(cause)))
@@ -612,6 +618,7 @@ export function SiteContent() {
         </button>
         <SiteList
           entries={entries}
+          seriesActivity={seriesActivity}
           pending={pendingKeys}
           onCreate={(collection) =>
             open({
