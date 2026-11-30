@@ -95,6 +95,36 @@ it('제출용 PDF는 캐시하지 않고 실제 PDF 파일로 반환한다', asy
 });
 
 describe('/api/site', () => {
+  it('사례의 미등록 중첩 필드는 공개 검토와 발행에서 거부한다', async () => {
+    const work = { title: 't', summary: 's', stack: ['C#'] };
+    const item = {
+      title: 't',
+      situation: 's',
+      task: 't',
+      action: 'a',
+      result: 'r',
+      extra: 'must not publish',
+    };
+    for (const data of [
+      { ...work, cases: [item] },
+      { ...work, en: { summary: 's', cases: [item] } },
+    ]) {
+      for (const endpoint of ['/api/site/review', '/api/site/confirm']) {
+        const change = { collection: 'portfolio', id: 'work', data };
+        const response = await (
+          await app()
+        ).request(
+          endpoint,
+          post(
+            endpoint.endsWith('/confirm')
+              ? { ...change, confirmPublish: true, reviewId: 'r'.repeat(43) }
+              : change,
+          ),
+        );
+        expect(response.status).toBe(400);
+      }
+    }
+  });
   it('NOR-208 AC-3: 사이트 콘텐츠 목록을 돌려준다', async () => {
     const response = await (await app()).request('/api/site');
     expect(response.status).toBe(200);
