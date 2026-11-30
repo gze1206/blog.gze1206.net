@@ -861,24 +861,74 @@ summary:focus-visible {
   .portfolio-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .portfolio-list__featured {
-    grid-column: 1 / -1;
-  }
-  .portfolio-list__featured .portfolio-card {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .portfolio-list__featured .portfolio-card__image {
-    height: 100%;
-    object-fit: cover;
-    border-bottom: 0;
-  }
 }
 
-.portfolio-card__featured {
+.portfolio-hero {
+  margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.9rem;
+  background: var(--theme-surface);
+}
+.portfolio-hero[data-ready] .portfolio-hero__slides {
+  display: grid;
+}
+.portfolio-hero[data-ready] .portfolio-hero__slide {
+  grid-area: 1 / 1;
+}
+.portfolio-hero[data-ready] .portfolio-hero__slide[aria-hidden='true'] {
+  display: grid;
+  visibility: hidden;
+}
+.portfolio-hero__slide {
+  display: grid;
+}
+.portfolio-hero__image,
+.portfolio-card__image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--theme-background);
+}
+.portfolio-hero__body {
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+.portfolio-hero__body h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+}
+.portfolio-hero__body p {
   color: var(--theme-muted);
-  font-size: 0.8125rem;
-  margin-bottom: 0.5rem;
+  margin: 0.5rem 0 1rem;
+}
+.portfolio-hero__controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0 1.25rem 1.25rem;
+}
+.portfolio-hero__controls[hidden] {
+  display: none;
+}
+.portfolio-hero__controls button {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.45rem;
+}
+.portfolio-hero__controls button:hover {
+  background: var(--theme-background);
+}
+.portfolio-hero__controls button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (min-width: 48rem) {
+  .portfolio-hero__slide,
+  .portfolio-hero[data-ready] .portfolio-hero__slide[aria-hidden='true'] {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
 }
 
 .project-detail {

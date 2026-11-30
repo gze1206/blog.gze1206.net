@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 
 test('프로젝트와 공개 경력 상세를 양쪽 언어로 탐색한다', async ({ page }) => {
   await page.goto('/portfolio');
-  await expect(page.getByText('대표 프로젝트')).toBeVisible();
   await page.getByRole('link', { name: 'Boss Toss', exact: true }).click();
   await expect(page).toHaveURL(/\/portfolio\/boss-toss$/u);
   await expect(page.getByRole('link', { name: '원본 영상 보기' })).toHaveAttribute(

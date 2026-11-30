@@ -1,0 +1,73 @@
+// NOR-255 AC-2 NOR-255 AC-3 NOR-255 AC-4 NOR-255 AC-5 NOR-255 AC-6
+import { expect, test } from '@playwright/test';
+
+for (const path of ['/portfolio', '/en/portfolio']) {
+  test(`${path}: NOR-255 AC-2 AC-3 AC-4 최신순 목록과 자동 순환 및 정지`, async ({ page }) => {
+    await page.clock.install();
+    await page.goto(path);
+    const hero = page.locator('[data-portfolio-hero]');
+    const slides = hero.locator('[data-slide]');
+    const status = hero.locator('[data-status]');
+    await expect(page.locator('.portfolio-list h2')).toHaveText(
+      path.startsWith('/en')
+        ? ['Glitch Trick', 'Boss Toss', 'Mabinogi Mobile', 'TERA Origin']
+        : ['Glitch Trick', 'Boss Toss', '마비노기 모바일', '테라 오리진'],
+    );
+    await expect(slides.nth(0)).toBeVisible();
+    await expect(slides.nth(1)).toBeHidden();
+    await page.clock.fastForward(7000);
+    await expect(status).toHaveText('2 / 4');
+    await hero.hover();
+    await page.clock.fastForward(14000);
+    await expect(status).toHaveText('2 / 4');
+    await hero.locator('[data-pause]').click();
+    await hero.locator('[data-next]').click();
+    await page.mouse.move(0, 0);
+    await page.locator('h1').click();
+    await page.clock.fastForward(14000);
+    await expect(status).toHaveText('3 / 4');
+    await hero.locator('[data-pause]').click();
+    await page.mouse.move(0, 0);
+    await page.clock.fastForward(14000);
+    await expect(status).toHaveText('3 / 4');
+    await page.locator('h1').click();
+    await page.clock.fastForward(7000);
+    await expect(status).toHaveText('4 / 4');
+    await expect(slides.locator('a')).toHaveCount(4);
+    await expect(hero.getByRole('link')).toHaveCount(1);
+  });
+}
+
+test('NOR-255 AC-3 AC-5 동작 줄이기와 JavaScript 미실행 폴백', async ({ browser, page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await page.goto('/portfolio');
+  await page.clock.fastForward(14000);
+  await expect(page.locator('[data-status]')).toHaveText('1 / 4');
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const noJs = await context.newPage();
+  await noJs.goto('/portfolio');
+  await expect(noJs.locator('.portfolio-list h2')).toHaveCount(4);
+  await expect(
+    noJs.locator('.portfolio-list a[href="/portfolio/glitch-trick"]').first(),
+  ).toBeVisible();
+  await context.close();
+});
+
+test('NOR-255 AC-4 AC-6 키보드 포커스와 작은 화면에서 레이아웃 유지', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.clock.install();
+  await page.goto('/portfolio');
+  const hero = page.locator('[data-portfolio-hero]');
+  const before = await hero.boundingBox();
+  await hero.locator('[data-next]').focus();
+  await page.clock.fastForward(14000);
+  await expect(hero.locator('[data-status]')).toHaveText('1 / 4');
+  await page.keyboard.press('Enter');
+  await expect(hero.locator('[data-status]')).toHaveText('2 / 4');
+  expect((await hero.boundingBox())?.height).toBe(before?.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(hero.getByRole('link')).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(hero.locator('[data-pause]')).toBeFocused();
+});
