@@ -127,7 +127,7 @@ export function SiteList({
                         ? 'true'
                         : undefined
                     }
-                    className="w-full rounded-md px-3 py-1.5 text-left text-sm aria-[current=true]:bg-surface"
+                    className="w-full rounded-md px-3 py-1.5 text-left text-sm [overflow-wrap:anywhere] aria-[current=true]:bg-surface"
                     onClick={() => onSelect(entry)}
                     type="button"
                   >

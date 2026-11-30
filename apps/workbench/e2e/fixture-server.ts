@@ -156,6 +156,21 @@ publishedAt: 2026-08-12T09:00:00.000Z
 const seededAsset = path.join(workspaceRoot, 'assets/public', seededDraftId, 'images/flow.png');
 await mkdir(path.dirname(seededAsset), { recursive: true });
 await writeFile(seededAsset, 'approved-image');
+// 진단 전용 긴 제목과 중첩 그룹 fixture.
+for (let i = 0; i < 22; i++) {
+  const title =
+    i === 0
+      ? '아주 긴 한국어 문서 제목으로 사이드바의 줄임 처리와 버튼 접근성을 확인하기 위한 재현 데이터입니다'
+      : i === 1
+        ? 'AnExtremelyLongUnbrokenEnglishDocumentTitleForTestingSidebarHorizontalOverflowAndTruncation'
+        : `스크롤 검사용 문서 ${i}`;
+  const category =
+    i < 2 ? 'ExtremelyLongUnbrokenEnglishCategoryNameForSidebarOverflowDiagnosis' : 'engineering';
+  await writeFile(
+    path.join(workspaceRoot, `drafts/overflow-${i}.md`),
+    `---\ntitle: ${title}\nkind: public-draft\ncreatedAt: 2026-08-12\nupdatedAt: 2026-08-12\npublicEligible: true\ndescription: fixture\nslug: overflow-${i}\ncategory: ${category}\ntags: [git]\npublishedAt: 2026-08-12\n---\n본문\n`,
+  );
+}
 await writeFile(path.join(publicBlogRoot, 'README.md'), 'public blog fixture\n');
 // 사이트 콘텐츠(NOR-208). 워크벤치는 이 main 을 읽고 고친다.
 const siteContent = path.join(publicBlogRoot, 'apps/blog/src/content');
@@ -183,6 +198,14 @@ await writeFile(
 await writeFile(
   path.join(siteContent, 'series/e2e-series.json'),
   '{\n  "name": "E2E 시리즈",\n  "slug": "e2e-series",\n  "description": "설명"\n}\n',
+);
+await writeFile(
+  path.join(siteContent, 'series/overflow-series.json'),
+  JSON.stringify({
+    name: 'AnExtremelyLongUnbrokenEnglishSiteSeriesTitleForTestingSidebarHorizontalOverflowAndButtons',
+    slug: 'overflow-series',
+    description: 'fixture',
+  }),
 );
 for (const args of [
   ['init', '-b', BLOG_LAYOUT.publishBranch],
