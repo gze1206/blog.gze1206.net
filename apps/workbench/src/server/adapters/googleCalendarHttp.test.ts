@@ -228,6 +228,12 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
     });
     expect(result.items[1]).toMatchObject({ kind: 'unsupported' });
   });
+  it('NOR-258 AC-17: unsupported tentative status is never flattened to a normal event', async () => {
+    const test = setup([
+      json({ items: [{ ...item, status: 'tentative' }], nextSyncToken: 'done' }),
+    ]);
+    expect((await test.adapter.list(null, null)).items[0]).toMatchObject({ kind: 'unsupported' });
+  });
   it('NOR-258 AC-17: handles explicit matching Google time zones and quarantines different zones', async () => {
     const endpoints = {
       start: { dateTime: '2026-12-01T09:00:00+09:00', timeZone: 'Asia/Seoul' },
