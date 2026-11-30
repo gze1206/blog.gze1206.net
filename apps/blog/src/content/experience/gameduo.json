@@ -4,10 +4,12 @@
   "period": "2025.05 – 2025.09",
   "endDate": "2025-09-01",
   "highlights": ["플레이어블 광고 제작"],
+  "summary": "플레이어블 광고를 제작했습니다.",
   "visible": true,
   "en": {
     "organization": "GameDuo",
     "role": "GL Team",
-    "highlights": ["Built playable ads"]
+    "highlights": ["Built playable ads"],
+    "summary": "Built playable ads."
   }
 }
