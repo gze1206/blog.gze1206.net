@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import Markdoc from '@markdoc/markdoc';
 import { portfolioSummary } from './portfolio-summary';
 import { localizePortfolio } from './site-i18n';
 
@@ -38,6 +39,34 @@ describe('portfolio summary links', () => {
       { text: '밖', href: 'https://example.com' },
       { text: '\n\n```md\n[펜스](https://example.com)\n```' },
     ]);
+  });
+
+  it('parses the full summary once and preserves many links and code contexts', () => {
+    const source =
+      'PORTFOLIOSUMMARYMARKER ' +
+      '일반 텍스트 '.repeat(100) +
+      ' [첫째](https://example.com/1) `[코드](https://example.com/c)` ' +
+      '[둘째](https://example.com/2)\n\n```md\n[펜스](https://example.com/f)\n```\n' +
+      '[셋째](https://example.com/3) [위험](javascript:alert(1))';
+    const parse = vi.spyOn(Markdoc, 'parse');
+    try {
+      const parts = portfolioSummary(source);
+      expect(parts.filter((part) => part.href)).toEqual([
+        { text: '첫째', href: 'https://example.com/1' },
+        { text: '둘째', href: 'https://example.com/2' },
+        { text: '셋째', href: 'https://example.com/3' },
+      ]);
+      expect(parts.map((part) => part.text).join('')).toContain('`[코드](https://example.com/c)`');
+      expect(parts.map((part) => part.text).join('')).toContain('[펜스](https://example.com/f)');
+      expect(parts.map((part) => part.text).join('')).toContain('[위험](javascript:alert(1))');
+      expect(
+        parse.mock.calls.filter(
+          ([value]) => typeof value === 'string' && value.length > source.length / 2,
+        ),
+      ).toHaveLength(1);
+    } finally {
+      parse.mockRestore();
+    }
   });
 
   it('keeps unsafe and malformed links as text', () => {
