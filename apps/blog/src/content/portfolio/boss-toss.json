@@ -4,6 +4,9 @@
   "summary": "AI·SW 마에스트로 17기 '광기의 폭풍'팀에서 개발한 파티 스타일 협력 탄막 레이드 게임입니다. 제로베이스부터 기술스택을 선정하고 구조를 설계하고 인프라를 쌓아올려 인플루언서 마케팅 및 Steam Next Fest 출품 등을 진행했습니다.",
   "role": "PM / 인프라&아키텍처 담당 / 서버 개발 보조 / 클라 개발 보조",
   "period": "2026.04 – 2026.12",
+  "tagline": "협력 탄막 레이드 게임의 기술 스택을 정하고 아키텍처와 개발·운영 인프라를 설계했습니다.",
+  "team": "AI·SW 마에스트로 17기 '광기의 폭풍' 팀",
+  "achievement": "클라이언트·서버를 함께 검증하는 공용 개발 환경을 구축해 팀이 Steam Next Fest 출품 빌드를 준비할 기반을 마련했습니다.",
   "priority": 0,
   "cases": [
     {
@@ -69,6 +72,9 @@
       "Built internal development infrastructure (CI/CD, Tailscale, OCI and mini PCs for development)",
       "Designed operations infrastructure (OpenTelemetry into Aspire Dashboard for development and Grafana Cloud for production)",
       "Designed the core system architecture"
-    ]
+    ],
+    "tagline": "Chose the tech stack and designed the architecture and dev/ops infrastructure of a co-op bullet-hell raid game.",
+    "team": "AI·SW Maestro 17th cohort, team “Storm of Madness”",
+    "achievement": "Built the shared environment for testing client and server together, so the team could prepare its Steam Next Fest build."
   }
 }
