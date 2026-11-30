@@ -72,22 +72,32 @@ export function createSiteRoutes(publisher: SitePublisher): Hono {
 
   routes.get('/api/site', async (context) => context.json(await publisher.listSite()));
 
-  routes.get('/api/site/resume.pdf', async (context) => {
+  // 기존 listSite와 마찬가지로 매번 main을 읽는다. 동시 요청만 하나로 합치고 완료 결과는 보관하지 않는다.
+  async function createResumePdf(): Promise<{ bytes: Buffer } | { error: string }> {
     const listing = await publisher.listSite();
-    if (listing.problems.length > 0)
-      return context.json(errorBody('invalid_content', '사이트 콘텐츠를 읽을 수 없습니다.'), 422);
+    if (listing.problems.length > 0) return { error: '사이트 콘텐츠를 읽을 수 없습니다.' };
     const profile = listing.entries.find((entry) => entry.collection === 'profile');
-    if (!profile) return context.json(errorBody('invalid_content', '프로필이 없습니다.'), 422);
-    const resume = makeResume(
-      {
-        profile: profile.data,
-        experiences: listing.entries.filter((entry) => entry.collection === 'experience'),
-        projects: listing.entries.filter((entry) => entry.collection === 'portfolio'),
-      },
-      'private',
-    );
-    const bytes = await renderResumePdf(resume);
-    return context.body(new Uint8Array(bytes), 200, {
+    if (!profile) return { error: '프로필이 없습니다.' };
+    const resume = makeResume({
+      profile: profile.data,
+      experiences: listing.entries.filter((entry) => entry.collection === 'experience'),
+      projects: listing.entries.filter((entry) => entry.collection === 'portfolio'),
+    });
+    return { bytes: await renderResumePdf(resume) };
+  }
+  let inFlight: ReturnType<typeof createResumePdf> | undefined;
+  routes.get('/api/site/resume.pdf', async (context) => {
+    if (!inFlight) {
+      const request = createResumePdf();
+      inFlight = request;
+      const clear = () => {
+        if (inFlight === request) inFlight = undefined;
+      };
+      void request.then(clear, clear);
+    }
+    const result = await inFlight;
+    if ('error' in result) return context.json(errorBody('invalid_content', result.error), 422);
+    return context.body(new Uint8Array(result.bytes), 200, {
       'content-type': 'application/pdf',
       'content-disposition': `${context.req.query('download') === '1' ? 'attachment' : 'inline'}; filename="resume.pdf"`,
       'cache-control': 'private, no-store',

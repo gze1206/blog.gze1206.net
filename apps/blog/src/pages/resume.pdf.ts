@@ -10,7 +10,7 @@ export const GET: APIRoute = async () => {
     getVisibleExperiences(),
     getPortfolio(),
   ]);
-  const resume = makeResume({ profile: profile.data, experiences, projects }, 'public');
+  const resume = makeResume({ profile: profile.data, experiences, projects });
   const bytes = await renderResumePdf(resume);
   return new Response(new Uint8Array(bytes), { headers: { 'Content-Type': 'application/pdf' } });
 };

@@ -57,7 +57,7 @@ const portfolioMediaSchema = z.object({
   caption: z.string().min(1).optional(),
 });
 
-const caseSchema = z.object({
+const caseSchema = z.strictObject({
   title: z.string().min(1),
   situation: z.string().min(1),
   task: z.string().min(1),

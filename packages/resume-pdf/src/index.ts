@@ -22,14 +22,12 @@ export interface Resume {
   projects: { id: string; data: z.output<typeof portfolioSchema> }[];
 }
 
-export function makeResume(source: ResumeSource, audience: 'public' | 'private'): Resume {
+export function makeResume(source: ResumeSource): Resume {
   const experiences = source.experiences.map(({ id, data }) => ({
     id,
     data: experienceSchema.parse(data),
   }));
-  const sortable = experiences
-    .filter(({ data }) => audience === 'private' || data.visible)
-    .map((entry) => ({ id: entry.id, data: { ...entry.data, visible: true }, entry }));
+  const sortable = experiences.map((entry) => ({ id: entry.id, data: entry.data, entry }));
   const ordered = sortExperiences(sortable).map(({ entry }) => entry);
   return {
     profile: profileSchema.parse(source.profile),
