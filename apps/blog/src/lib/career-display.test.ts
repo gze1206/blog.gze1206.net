@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import {
+  cardStack,
+  cardTagline,
+  formatPeriod,
+  highlightFigures,
+  neighbors,
+} from './career-display';
+
+describe('NOR-259 경력·포트폴리오 표시 도우미', () => {
+  it('NOR-259 AC-3: 같은 달이면 기간을 한 번만 쓰고 영어는 현재를 Present 로 바꾼다', () => {
+    expect(formatPeriod('2026.11 – 2026.11', 'ko')).toBe('2026.11');
+    expect(formatPeriod('2022.01 – 2023.08', 'ko')).toBe('2022.01 – 2023.08');
+    expect(formatPeriod('2025.05 – 현재', 'ko')).toBe('2025.05 – 현재');
+    expect(formatPeriod('2025.05 – 현재', 'en')).toBe('2025.05 – Present');
+    expect(formatPeriod('2026.11 – 2026.11', 'en')).toBe('2026.11');
+  });
+
+  it('NOR-259 AC-5: tagline 이 없으면 소개의 첫 문장을 쓰고 기술은 4개까지 담는다', () => {
+    expect(cardTagline({ tagline: '직접 쓴 한 줄', summary: '다른 문장입니다.' })).toBe(
+      '직접 쓴 한 줄',
+    );
+    expect(
+      cardTagline({ summary: '[Bezi jam](https://itch.io/jam/x)에 낸 게임입니다. 둘째 문장입니다.' }),
+    ).toBe('Bezi jam에 낸 게임입니다.');
+    expect(cardTagline({ summary: '마침표 없는 소개' })).toBe('마침표 없는 소개');
+    expect(cardStack(['a', 'b', 'c', 'd', 'e'])).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('NOR-259 AC-6: 결과 문장의 숫자와 단위를 강조 조각으로 나눈다', () => {
+    expect(highlightFigures('봇 3명과 최대 4인 온라인, 수천 판 시뮬레이션')).toEqual([
+      { text: '봇 ' },
+      { text: '3명', strong: true },
+      { text: '과 최대 ' },
+      { text: '4인', strong: true },
+      { text: ' 온라인, ' },
+      { text: '수천 판', strong: true },
+      { text: ' 시뮬레이션' },
+    ]);
+    expect(highlightFigures('숫자 없는 문장')).toEqual([{ text: '숫자 없는 문장' }]);
+    expect(highlightFigures('up to 4 people, 30% faster')).toEqual([
+      { text: 'up to ' },
+      { text: '4 people', strong: true },
+      { text: ', ' },
+      { text: '30%', strong: true },
+      { text: ' faster' },
+    ]);
+  });
+
+  it('NOR-259 AC-7: 이전·다음 항목을 돌려주고 끝에서는 비운다', () => {
+    const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(neighbors(list, 'b')).toEqual({ prev: list[0], next: list[2] });
+    expect(neighbors(list, 'a')).toEqual({ prev: undefined, next: list[1] });
+    expect(neighbors(list, 'c')).toEqual({ prev: list[1], next: undefined });
+    expect(neighbors(list, 'x')).toEqual({ prev: undefined, next: undefined });
+  });
+});
