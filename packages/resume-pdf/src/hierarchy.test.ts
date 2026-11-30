@@ -19,7 +19,7 @@ async function render(
   const text = vi.spyOn(PDFDocument.prototype, 'text');
   const addPage = vi.spyOn(PDFDocument.prototype, 'addPage');
   text.mockImplementation(function (
-    this: PDFDocument & { _fontSize: number },
+    this: InstanceType<typeof PDFDocument> & { _fontSize: number },
     value: unknown,
     ...rest: unknown[]
   ) {
@@ -27,7 +27,7 @@ async function render(
     events.push({ text: String(value), y, size: this._fontSize });
     return originalText.call(this, value as string, ...(rest as [number, number]));
   } as never);
-  addPage.mockImplementation(function (this: PDFDocument) {
+  addPage.mockImplementation(function (this: InstanceType<typeof PDFDocument>) {
     events.push({ page: true });
     return originalAddPage.call(this);
   } as never);
