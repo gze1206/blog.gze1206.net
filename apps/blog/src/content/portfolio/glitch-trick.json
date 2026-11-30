@@ -1,8 +1,12 @@
 {
   "title": "Glitch Trick",
-  "summary": "[Bezi jam #15](https://itch.io/jam/bezi-jam-15)에 출품하기 위해 제작한 웹 게임으로, UNREAL과 BLUEPRINT라는 테마에 맞춰, 모든 플레이어가 공통적으로 지급받은 노드를 매 라운드마다 연결해 자신의 핸드를 변조하는 것으로, 일반적인 트릭테이킹에 블러핑과 심리전/디덕션 요소를 접목한 게임입니다.",
-  "role": "AI를 활용한 1인 개발",
+  "summary": "[Bezi jam #15](https://itch.io/jam/bezi-jam-15)에 출품하려고 만든 웹 게임입니다. 테마인 UNREAL과 BLUEPRINT에 맞춰, 플레이어는 모두 똑같이 받은 노드를 매 라운드 연결해 자신의 손패를 변조합니다. 일반적인 트릭테이킹에 블러핑과 심리전, 추리 요소를 더했습니다.",
+  "role": "기획·개발·플레이테스트 (구현에 Claude·Codex 활용)",
   "period": "2026.11 – 2026.11",
+  "tagline": "[Bezi jam #15](https://itch.io/jam/bezi-jam-15) 출품작으로, 노드로 손패를 변조하는 트릭테이킹 웹 게임을 혼자 기획·개발했습니다.",
+  "team": "1인 개발",
+  "achievement": "봇 3명과 혼자 연습하거나 친구와 최대 4인이 온라인으로 플레이할 수 있는 공개판을 itch.io에 게시했습니다.",
+  "priority": 3,
   "cases": [
     {
       "title": "트릭테이킹에 비밀 조합과 블러핑을 결합",
@@ -41,14 +45,22 @@
       "height": 675
     }
   ],
-  "highlights": ["기획 및 Claude & Codex를 활용한 개발 이후 플레이테스트를 통한 검수 진행"],
+  "highlights": [
+    "트릭테이킹 규칙과 노드로 카드를 변조·검사하는 시스템 기획",
+    "시드 기반 규칙 엔진과 봇 시뮬레이션으로 규칙 조정",
+    "Claude·Codex를 활용한 구현",
+    "플레이테스트로 검수"
+  ],
   "thumbnail": "/img/portfolio/desktop-en-compiler-26541cc2b2ea3e0a.webp",
   "en": {
     "title": "Glitch Trick",
-    "summary": "[Bezi jam #15](https://itch.io/jam/bezi-jam-15) is a web game created to submit to the event, themed around UNREAL and BLUEPRINT. In it, players connect nodes they receive as a common reward each round to alter their hands, blending traditional trick-taking with elements of bluffing, psychology, and deduction.",
-    "role": "Solo Development Using AI",
+    "summary": "A web game made for [Bezi jam #15](https://itch.io/jam/bezi-jam-15). Themed around UNREAL and BLUEPRINT, every player receives the same nodes and connects them each round to alter their own hand. It adds bluffing, psychology and deduction to classic trick-taking.",
+    "role": "Design, development and playtesting (with Claude & Codex)",
     "highlights": [
-      "After planning and development using Claude & Codex, conduct review through playtesting"
+      "Designed the trick-taking rules and the node alteration and scan system",
+      "Tuned the rules with a seeded rules engine and bot simulations",
+      "Implemented the game with Claude and Codex",
+      "Reviewed the result through playtesting"
     ],
     "cases": [
       {
@@ -65,6 +77,9 @@
         "action": "I made the rules engine a seeded, pure module and used thousands of simulated bot games to tune the rules. I used Claude and Codex during implementation and led design decisions and playtesting. In online rooms, bots fill empty seats, and the final recap shows the programs and scan outcomes from the match.",
         "result": "The released build supports solo play against three bots or online games with up to four people. The recap helps players understand programs and scans that were hidden during play."
       }
-    ]
+    ],
+    "tagline": "An entry for [Bezi jam #15](https://itch.io/jam/bezi-jam-15), a browser trick-taking game where you alter your hand with nodes. Designed and built solo.",
+    "team": "Solo",
+    "achievement": "Published a build on itch.io for solo practice against 3 bots or online play with up to 4 people."
   }
 }
