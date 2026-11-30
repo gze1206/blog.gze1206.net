@@ -6,6 +6,7 @@ import { localizePortfolio } from '../lib/site-i18n';
 import { langFromPath, localizePath } from '../lib/i18n';
 import { portfolioCover } from '../lib/portfolio-cover';
 import { youtubeId } from '../lib/youtube-url';
+import PortfolioSummary from './PortfolioSummary.astro';
 
 interface Props {
   project: CollectionEntry<'portfolio'>;
@@ -34,7 +35,7 @@ const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
 >
   <article class="project-detail">
     {cover && <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} />}
-    <p>{data.summary}</p>
+    <p><PortfolioSummary text={data.summary} /></p>
     <p>{data.role} {data.period}</p>
     <ul class="portfolio-card__stack">
       {data.stack.map((item) => <li class="stack-token">{item}</li>)}

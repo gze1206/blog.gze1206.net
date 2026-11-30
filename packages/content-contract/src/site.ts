@@ -22,7 +22,7 @@ function safeUrl(protocols: readonly string[]) {
   );
 }
 
-const httpUrl = safeUrl(['http:', 'https:']);
+export const httpUrl = safeUrl(['http:', 'https:']);
 
 /** 사이트 안의 경로(`/img/...`). 다른 출처(`//host`)나 상위 경로(`..`)는 받지 않는다. */
 const sitePathSchema = z
