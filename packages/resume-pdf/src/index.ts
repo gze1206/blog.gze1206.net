@@ -133,6 +133,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     size: number;
     bold: boolean;
     href?: string;
+    icon?: string;
   };
   const pages: HeaderLine[][] = [[]];
   const used: number[] = [41];
@@ -157,10 +158,24 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   addLeft(resume.profile.headline, 10, false, lineHeight);
   let linkPage = 0;
   let linkY = 41;
-  for (const link of resume.profile.links) {
+  const blogUrl = new URL('https://gze1206.net/');
+  const links = [...resume.profile.links];
+  if (
+    !links.some(({ url }) => {
+      const parsed = new URL(url);
+      return (
+        parsed.origin === blogUrl.origin &&
+        (parsed.pathname === '/' || parsed.pathname === '') &&
+        !parsed.search &&
+        !parsed.hash
+      );
+    })
+  )
+    links.push({ label: 'Blog', url: blogUrl.href, handle: 'gze1206.net' });
+  for (const link of links) {
     const display = link.label.trim() ? link.label : link.url;
     const label = link.handle ? `${display}: ${link.handle}` : display;
-    const parts = lines(label, 245);
+    const parts = lines(label, 230);
     let linked = false;
     for (const text of parts) {
       if (linkY + lineHeight > bottom) {
@@ -173,7 +188,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       if (href) linked = true;
       addHeader(
         linkPage,
-        { text, x, y: linkY, size: 10, bold: false, ...(href ? { href } : {}) },
+        { text, x, y: linkY, size: 10, bold: false, ...(href ? { href, icon: link.url } : {}) },
         lineHeight,
       );
       linkY += lineHeight;
@@ -184,6 +199,26 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     for (const item of items) {
       write(item.text, item.x, item.y, item.size, item.bold);
       if (item.href) {
+        const ix = item.x - 14;
+        const iy = item.y + 5;
+        doc.save().strokeColor('#555555').lineWidth(0.8);
+        if (item.icon?.startsWith('mailto:')) {
+          doc
+            .rect(ix, iy - 3, 9, 7)
+            .moveTo(ix, iy - 3)
+            .lineTo(ix + 4.5, iy)
+            .lineTo(ix + 9, iy - 3)
+            .stroke();
+        } else {
+          doc
+            .circle(ix + 4.5, iy, 4)
+            .moveTo(ix + 0.5, iy)
+            .lineTo(ix + 8.5, iy)
+            .moveTo(ix + 4.5, iy - 4)
+            .lineTo(ix + 4.5, iy + 4)
+            .stroke();
+        }
+        doc.restore();
         const width = doc.widthOfString(item.text);
         doc.link(item.x, item.y, width, doc.currentLineHeight(), item.href);
         rule(item.x, item.y + 12, item.x + width, item.y + 12);
@@ -191,7 +226,15 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     }
   }
   y = Math.max(pages.length === 1 ? 180 : 41, (used.at(-1) ?? 41) + 20);
+  let dividerEnd: number | undefined;
+  let fieldEnd: number | undefined;
+  doc.on('pageAdded', () => {
+    dividerEnd = undefined;
+    fieldEnd = undefined;
+  });
   const section = (label: string) => {
+    dividerEnd = undefined;
+    fieldEnd = undefined;
     // 섹션 제목과 첫 항목이 서로 다른 페이지에 남지 않도록 공간을 확보한다.
     ensure(100);
     rule(left, y, right, y);
@@ -245,6 +288,9 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       }
       if (remaining - n === 1 && n > 2) n--;
       const height = n * rowHeight;
+      if (dividerEnd !== undefined && dividerEnd < y) rule(divider, dividerEnd, divider, y);
+      if (label !== undefined && fieldEnd !== undefined && fieldEnd < y)
+        rule(field, fieldEnd, field, y);
       rule(divider, y, divider, y + height);
       if (label !== undefined) rule(field, y, field, y + height);
       for (let i = 0; i < n; i++) {
@@ -278,11 +324,15 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
           .fill()
           .restore();
       y += height;
+      dividerEnd = y;
+      fieldEnd = label === undefined ? undefined : y;
       index += n;
     }
     y += gap;
   };
   const endSection = () => {
+    dividerEnd = undefined;
+    fieldEnd = undefined;
     y += 12;
   };
   section('자기 소개');
