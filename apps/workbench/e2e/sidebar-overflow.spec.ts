@@ -1,4 +1,6 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from './test.js';
+
+test.use({ baseURL: 'http://127.0.0.1:4175' });
 
 const korean =
   '아주 긴 한국어 문서 제목으로 사이드바의 줄임 처리와 버튼 접근성을 확인하기 위한 재현 데이터입니다';
@@ -75,3 +77,48 @@ for (const { name, width, height, mobile } of [
     await noHorizontalScroll(sidebar);
   });
 }
+
+test('NOR-221 AC-5: 발행 상태가 늦게 오면 날짜순으로 재정렬해도 선택과 카테고리를 유지한다', async ({
+  page,
+}) => {
+  let releaseStatus = () => {};
+  const gate = new Promise<void>((resolve) => {
+    releaseStatus = resolve;
+  });
+  let targetId = '';
+  await page.route('**/api/documents', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as {
+      documents: Array<{ id: string; title: string; updatedAt: string; publishedAt?: string }>;
+    };
+    const target = body.documents.find((document) => document.title === 'Asset publish');
+    if (target) {
+      targetId = target.id;
+      target.updatedAt = '2030-01-01';
+      target.publishedAt = '2020-01-01';
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.route('**/api/publish/status', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as {
+      documents: Array<{ documentId: string; status: string }>;
+    };
+    await gate;
+    const target = body.documents.find((document) => document.documentId === targetId);
+    if (target) target.status = 'published';
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto('/');
+  const categoryGroup = page.getByRole('group', { name: /^engineering \d+개$/u });
+  const target = categoryGroup.getByRole('button', { name: /^Asset publish/u });
+  await expect(categoryGroup.getByRole('button').first()).toHaveText(/Asset publish/u);
+  await target.click();
+  await expect(target).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Markdown 문서')).toBeVisible();
+  releaseStatus();
+  await expect(target).toContainText('발행됨');
+  await expect(categoryGroup.getByRole('button').last()).toHaveText(/Asset publish/u);
+  await expect(target).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Markdown 문서')).toBeVisible();
+});

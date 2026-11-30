@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './test.js';
 
 test('NOR-228 AC-9: 첫 진입에서 발행 상태를 한 번 읽어 표시한다', async ({ page }) => {
   let requests = 0;

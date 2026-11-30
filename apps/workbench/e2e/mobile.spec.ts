@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './test.js';
 
 // 휴대폰 화면(NOR-233). Desktop Chrome 프로젝트 안에서 화면 크기와 터치만 바꾼다.
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
