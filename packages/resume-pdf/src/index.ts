@@ -140,18 +140,22 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   let linkPage = 0;
   let linkY = 41;
   for (const link of resume.profile.links) {
-    const label = link.handle ? `${link.label}: ${link.handle}` : link.label;
+    const display = link.label.trim() ? link.label : link.url;
+    const label = link.handle ? `${display}: ${link.handle}` : display;
     const parts = lines(label, 245);
-    for (const [index, text] of parts.entries()) {
+    let linked = false;
+    for (const text of parts) {
       if (linkY + lineHeight > bottom) {
         linkPage++;
         linkY = 41;
       }
       doc.font('regular').fontSize(10);
       const x = right - doc.widthOfString(text);
+      const href = !linked && doc.widthOfString(text.trim()) > 0 ? link.url : undefined;
+      if (href) linked = true;
       addHeader(
         linkPage,
-        { text, x, y: linkY, size: 10, bold: false, ...(index === 0 ? { href: link.url } : {}) },
+        { text, x, y: linkY, size: 10, bold: false, ...(href ? { href } : {}) },
         lineHeight,
       );
       linkY += lineHeight;
@@ -188,6 +192,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     } = {},
   ) => {
     const { label, size = 10, bold = false, bullet = false, gap = 5, parts = [] } = options;
+    const rowHeight = size >= 14 ? 20 : lineHeight;
     const x = label === undefined ? content : field + 10;
     const textX = x + (bullet ? 10 : 0);
     const body = lines(value, right - textX, size, bold);
@@ -212,24 +217,24 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     const count = Math.max(body.length, labels.length);
     let index = 0;
     while (index < count) {
-      ensure(lineHeight);
+      ensure(rowHeight);
       const remaining = count - index;
-      let n = Math.min(remaining, Math.floor((bottom - y) / lineHeight));
+      let n = Math.min(remaining, Math.floor((bottom - y) / rowHeight));
       if (remaining > 1 && n === 1) {
         doc.addPage();
         y = 41;
         continue;
       }
       if (remaining - n === 1 && n > 2) n--;
-      const height = n * lineHeight;
+      const height = n * rowHeight;
       rule(divider, y, divider, y + height);
       if (label !== undefined) rule(field, y, field, y + height);
       for (let i = 0; i < n; i++) {
         const fieldLabel = labels[index + i];
         const text = body[index + i];
-        if (fieldLabel !== undefined) write(fieldLabel, content, y + i * lineHeight);
+        if (fieldLabel !== undefined) write(fieldLabel, content, y + i * rowHeight);
         if (text !== undefined) {
-          const top = y + i * lineHeight;
+          const top = y + i * rowHeight;
           write(text, textX, top, size, bold);
           const start = positions[index + i] ?? -1;
           if (start >= 0) {
@@ -237,7 +242,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
               if (!span.href || span.linked) continue;
               const from = Math.max(span.start, start) - start;
               const to = Math.min(span.end, start + text.length) - start;
-              if (from >= to) continue;
+              if (from >= to || doc.widthOfString(text.slice(from, to).trim()) <= 0) continue;
               const x = textX + doc.widthOfString(text.slice(0, from));
               const width = doc.widthOfString(text.slice(from, to));
               doc.link(x, top, width, doc.currentLineHeight(), span.href);
@@ -266,7 +271,13 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   row(resume.profile.introduction);
   endSection();
   section('보유 기술');
-  row(resume.profile.skills.join(' · '));
+  if (resume.profile.skillGroups?.length) {
+    for (const group of resume.profile.skillGroups) {
+      row(group.title, { size: 12, bold: true, gap: 3 });
+      for (const item of group.items) row(item, { bullet: true, gap: 2 });
+      y += 4;
+    }
+  } else row(resume.profile.skills.join(' · '));
   endSection();
   const history = (label: string, entries: Resume['experiences']) => {
     if (!entries.length) return;
@@ -292,16 +303,24 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       if (data.period) row(data.period, { label: '진행 기간' });
       row(data.stack.join(', '), { label: '기술 스택' });
       if (data.role) row(data.role, { label: '역할' });
-      data.highlights.forEach((highlight, index) =>
-        row(highlight, { label: index === 0 ? '업무 내용' : '', bullet: true, gap: 2 }),
+      const caseLines = new Set(
+        data.cases
+          .flatMap((item) => [item.situation, item.task, item.action, item.result])
+          .map((text) => text.trim()),
       );
-      data.cases.forEach((item, index) =>
-        row(`${item.title}: ${item.result}`, {
-          label: index === 0 ? '진행 결과' : '',
-          bullet: true,
-          gap: 2,
-        }),
-      );
+      data.highlights
+        .filter((text) => !caseLines.has(text.trim()))
+        .forEach((highlight, index) =>
+          row(highlight, { label: index === 0 ? '업무 내용' : '', bullet: true, gap: 2 }),
+        );
+      for (const item of data.cases) {
+        ensure(75);
+        row(item.title, { size: 12, bold: true, gap: 3 });
+        row(item.situation, { label: '상황', gap: 2 });
+        row(item.task, { label: '과제', gap: 2 });
+        row(item.action, { label: '행동', gap: 2 });
+        row(item.result, { label: '결과', gap: 5 });
+      }
       y += 12;
     }
   }

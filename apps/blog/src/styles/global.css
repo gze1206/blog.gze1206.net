@@ -568,6 +568,24 @@ summary:focus-visible {
   margin-top: 1rem;
 }
 
+.about__skill-group {
+  margin-top: 1rem;
+}
+
+.about__skill-group h3 {
+  font-weight: 700;
+}
+
+.about__skill-group ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+
+.about__skill-group li + li {
+  margin-top: 0.4rem;
+}
+
 /* 소개 옆의 "요즘 읽는 것" (NOR-188). 책장으로 가는 입구이므로 표지는 작게, 제목이 먼저 읽히게. */
 .about__reading {
   display: grid;

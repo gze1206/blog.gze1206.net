@@ -35,6 +35,25 @@ it('NOR-208 AC-7: 항목 폼은 칸과 검토 버튼을 보인다', async () => 
   expect(html).toContain('C#');
 });
 
+it('기술 그룹의 항목은 여러 줄로 편집한다', async () => {
+  const { SiteForm } = await import('./SiteContent.js');
+  const html = renderToStaticMarkup(
+    <SiteForm
+      collection="profile"
+      data={{
+        name: '이름',
+        headline: '직함',
+        introduction: '소개',
+        skills: ['C#'],
+        skillGroups: [{ title: '게임', items: ['첫째', '둘째'] }],
+      }}
+      onChange={() => undefined}
+    />,
+  );
+  expect(html).toContain('aria-label="기술 그룹 1 설명(한 줄에 하나)"');
+  expect(html).toContain('>첫째\n둘째</textarea>');
+});
+
 it('NOR-219 AC-1: 칸은 입력한 글(빈 줄·끝 공백)을 그대로 보인다', async () => {
   const mod = await import('./SiteContent.js');
   const html = renderToStaticMarkup(

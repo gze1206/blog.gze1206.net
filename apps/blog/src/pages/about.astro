@@ -80,9 +80,26 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
         <h2 id="about-skills-heading" class="about__side-heading">
           {en ? 'Tools I use' : '주로 쓰는 것'}
         </h2>
-        <ul class="portfolio-card__stack">
-          {profile.data.skills.map((skill) => <li class="stack-token">{skill}</li>)}
-        </ul>
+        {
+          profile.data.skillGroups?.length ? (
+            profile.data.skillGroups.map((group) => (
+              <div class="about__skill-group">
+                <h3>{group.title}</h3>
+                <ul>
+                  {group.items.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          ) : (
+            <ul class="portfolio-card__stack">
+              {profile.data.skills.map((skill) => (
+                <li class="stack-token">{skill}</li>
+              ))}
+            </ul>
+          )
+        }
       </section>
 
       {

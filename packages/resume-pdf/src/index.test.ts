@@ -95,6 +95,41 @@ it('빈 첫 줄 뒤의 링크에 유효한 주석을 넣는다', async () => {
   expect((rect[2] ?? 0) - (rect[0] ?? 0)).toBeGreaterThan(0);
 });
 
+it('긴 회사 이름의 줄은 서로 겹치지 않는다', async () => {
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [
+          {
+            id: 'long',
+            data: {
+              organization: '기관'.repeat(100),
+              role: '개발',
+              period: '2020.01 – 현재',
+              visible: true,
+              highlights: ['업무'],
+            },
+          },
+        ],
+        projects: [],
+      }),
+    );
+    const positions = text.mock.calls
+      .filter(([value]) => String(value).startsWith('기관'))
+      .map(([, , y]) => Number(y));
+    expect(positions.length).toBeGreaterThan(1);
+    for (let i = 1; i < positions.length; i++) {
+      const previous = positions[i - 1] ?? 0;
+      const current = positions[i] ?? 0;
+      expect(current === 41 || current - previous >= 20).toBe(true);
+    }
+  } finally {
+    text.mockRestore();
+  }
+});
+
 it('위험 링크와 코드 예시는 원문으로 표시하고 링크 주석을 만들지 않는다', async () => {
   const summary = '[위험](javascript:alert(1)) `[코드](https://example.com/code)`';
   const text = vi.spyOn(PDFDocument.prototype, 'text');
