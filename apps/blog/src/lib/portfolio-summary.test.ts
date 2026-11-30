@@ -30,6 +30,16 @@ describe('portfolio summary links', () => {
     ]);
   });
 
+  it('leaves code spans and fenced code untouched while rendering links outside them', () => {
+    const source =
+      '`[코드](https://example.com)` [밖](https://example.com)\n\n```md\n[펜스](https://example.com)\n```';
+    expect(portfolioSummary(source)).toEqual([
+      { text: '`[코드](https://example.com)` ' },
+      { text: '밖', href: 'https://example.com' },
+      { text: '\n\n```md\n[펜스](https://example.com)\n```' },
+    ]);
+  });
+
   it('keeps unsafe and malformed links as text', () => {
     for (const input of [
       '[x](javascript:alert(1))',

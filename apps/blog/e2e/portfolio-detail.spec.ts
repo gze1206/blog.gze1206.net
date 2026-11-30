@@ -39,6 +39,13 @@ test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 �
     await page.goto(path);
     const link = page.getByRole('link', { name: 'Bezi jam #15', exact: true });
     await expect(link).toHaveAttribute('href', 'https://itch.io/jam/bezi-jam-15');
+    if (path.endsWith('/glitch-trick')) {
+      const description = page.locator('meta[name=description]');
+      const og = page.locator('meta[property=\"og:description\"]');
+      await expect(description).toHaveAttribute('content', /Bezi jam #15/u);
+      await expect(description).not.toHaveAttribute('content', /\[Bezi jam #15\]/u);
+      await expect(og).not.toHaveAttribute('content', /\[Bezi jam #15\]/u);
+    }
     if (path.endsWith('/portfolio')) {
       await expect(page.getByRole('link', { name: /Glitch Trick (데모|Demo)/u })).toHaveAttribute(
         'href',
