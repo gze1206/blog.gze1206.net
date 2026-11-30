@@ -2,7 +2,7 @@
   "name": "김명식",
   "headline": "게임 클라이언트·서버 개발자",
   "tagline": "게임을 사랑하는 게임 개발자",
-  "introduction": "게임 클라이언트와 서버를 오가며 오래 쓰이는 시스템을 만듭니다. 만드는 과정을 편하게 하는 도구와 웹도 함께 만들고, 그 과정에서 배운 것을 기록합니다.",
+  "introduction": "게임 클라이언트와 서버, 그 외에도 웹이나 앱 개발 활동을 하는 4년 경력 개발자이자,\n스팀에 800개 이상의 게임을 보유하고, 지인 중심의 보드게임 모임을 운영하는 게이머입니다.",
   "skills": ["C#", "Unity", "TypeScript", "Vue", "React"],
   "about": [
     "게임 클라이언트와 서버를 오가며 일했습니다. 마비노기 모바일에서는 게임 로직과 최적화, UX 작업을 맡았고, 테라 오리진에서는 서버와 DB, 전투 로직을 다뤘습니다.",
@@ -34,7 +34,7 @@
   "en": {
     "headline": "Game client & server developer",
     "tagline": "Game developer who loves games",
-    "introduction": "I work across game clients and servers, building systems meant to last. I also build tools and web services that make development easier, and write down what I learn along the way.",
+    "introduction": "A developer with 4 years of experience working on game clients and servers, as well as web and app development,\nI own over 800 games on Steam and run a board game community centered around friends.",
     "about": [
       "I worked back and forth between the game client and the server. In Mabinogi Mobile, I was responsible for game logic, optimization, and UX, while in TERA Origin, I handled servers, the database, and combat logic.",
       "I am as interested in the process of making as in the act of making. I have created tools to improve the development environment and automated testing tools, and that habit has now evolved into my personal toolkit and this blog.",
