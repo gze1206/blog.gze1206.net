@@ -69,6 +69,45 @@ it('긴 프로젝트 행을 여러 A4 페이지로 넘기고 링크를 보존한
   expect(pdf).toMatch(/\/MediaBox \[0 0 595\.28 841\.89\]/);
 });
 
+it('긴 이름과 직함은 페이지를 넘기며 다음 내용과 겹치지 않는다', async () => {
+  const resume = makeResume({
+    profile: {
+      name: '긴이름'.repeat(500),
+      headline: '긴직함'.repeat(500),
+      introduction: '소개',
+      skills: ['C#'],
+    },
+    experiences: [],
+    projects: [],
+  });
+  const pdf = (await renderResumePdf(resume)).toString('latin1');
+  expect((pdf.match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(2);
+});
+
+it('긴 라벨은 한 링크 주석만 만들고 많은 링크의 주석은 페이지 안에 둔다', async () => {
+  const links = Array.from({ length: 65 }, (_, i) => ({
+    label: i === 0 ? '긴라벨'.repeat(70) : `link-${i}`,
+    url: `https://example.com/${i}`,
+  }));
+  const resume = makeResume({
+    profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'], links },
+    experiences: [],
+    projects: [],
+  });
+  const pdf = (await renderResumePdf(resume)).toString('latin1');
+  expect((pdf.match(/\/URI \(https:\/\/example\.com\/0\)/g) ?? []).length).toBe(1);
+  const rectangles = [...pdf.matchAll(/\/Rect \[([^\]]+)\]/g)].map((match) =>
+    (match[1] ?? '').trim().split(/\s+/).map(Number),
+  );
+  expect(rectangles).toHaveLength(links.length);
+  for (const [x1, y1, x2, y2] of rectangles) {
+    expect(x1).toBeGreaterThanOrEqual(41);
+    expect(x2).toBeLessThanOrEqual(554);
+    expect(y1).toBeGreaterThanOrEqual(41);
+    expect(y2).toBeLessThanOrEqual(801);
+  }
+});
+
 it('학력을 경력과 분리하되 순서를 유지한다', () => {
   const data = makeResume({
     profile: { name: '이름', headline: '개발자', introduction: '소개', skills: ['C#'] },
