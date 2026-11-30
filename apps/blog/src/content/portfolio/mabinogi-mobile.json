@@ -3,21 +3,24 @@
   "summary": "데브캣에서 개발에 참여한 모바일 MMORPG. 게임 로직과 최적화, UX 관련 작업을 맡았고 개발 환경을 개선하는 툴도 함께 만들었습니다.",
   "role": "게임 클라이언트 — 게임로직3팀",
   "period": "2022.01 – 2023.08",
-  "stack": ["C#", "Unity"],
   "cases": [
     {
-      "title": "개발 환경과 작업 공정 개선",
-      "situation": "모바일 MMORPG 개발에 참여했습니다.",
-      "task": "게임 기능을 구현하는 한편 개발 환경과 작업 공정을 개선했습니다.",
-      "action": "개발 환경 개선을 위한 도구를 제작하고 작업 공정을 개선했습니다.",
-      "result": "개발 도구 제작과 작업 공정 개선을 수행했습니다. 공개된 정량 성과는 없습니다."
+      "title": "맵·던전 저작과 데이터 검증 도구 개선",
+      "situation": "Unity 클라이언트와 C# 서버를 사용하는 모바일 MMORPG에서 게임 기능을 개발하는 동시에, 맵·던전 저작과 그 결과를 검증하는 도구도 유지해야 했습니다.",
+      "task": "게임로직3팀에서 게임 로직과 UI 작업을 맡는 한편, 제작자가 맵·던전을 만들고 데이터를 확인하는 작업 흐름을 개선했습니다.",
+      "action": "맵·던전 저작과 데이터 검증 단계에서 필요한 기능을 C# WinForms 기반 도구로 구현했습니다. 콘텐츠를 만드는 작업과 제작한 데이터를 확인하는 작업을 각각 도구에 반영했습니다.",
+      "result": "콘텐츠 제작자가 맵과 던전을 저작할 때 쓰는 도구를 개선했고, 저작한 데이터를 확인하는 검증 기능도 제공했습니다."
+    },
+    {
+      "title": "데이터 패키지 시스템 설계와 성능 개선",
+      "situation": "모바일 클라이언트의 성능을 개선하기 위해 기존 동작을 분석하고 데이터 패키지를 처리하는 시스템을 구현하는 작업을 맡았습니다.",
+      "task": "구현 전에 데이터 패키지의 API와 구현 방안을 정리해 팀과 공유하고, 설계를 실제 코드로 구현해야 했습니다.",
+      "action": "성능 문제의 원인을 분석하고 API 명세와 구현 방안을 문서로 작성해 동료에게 공유했습니다. 그 설계를 바탕으로 데이터 패키지 시스템을 구현했습니다.",
+      "result": "데이터 패키지 시스템을 구현해 성능 개선에 기여했습니다. API 명세와 구현 방안을 먼저 공유한 문서는 팀 내에서 좋은 평가를 받았습니다."
     }
   ],
-  "highlights": [
-    "게임 로직과 UX 관련 기능 구현",
-    "클라이언트 최적화 작업",
-    "개발 환경 개선을 위한 툴 제작과 작업 공정 개선"
-  ],
+  "stack": ["C#", "Unity"],
+  "links": [],
   "media": [
     {
       "src": "/img/portfolio/mabinogi-mobile.webp",
@@ -26,15 +29,26 @@
       "height": 720
     }
   ],
-  "links": [],
+  "highlights": [
+    "게임 로직과 UX 관련 기능 구현",
+    "클라이언트 최적화 작업",
+    "개발 환경 개선을 위한 툴 제작과 작업 공정 개선"
+  ],
   "en": {
     "cases": [
       {
-        "title": "Development environment and workflow",
-        "situation": "I participated in developing a mobile MMORPG.",
-        "task": "Implement game features and improve the development environment and workflow.",
-        "action": "Built development tools and improved the workflow.",
-        "result": "Completed tool and workflow improvements. No quantitative outcomes are public."
+        "title": "Improving map and dungeon authoring and data validation tools",
+        "situation": "On a mobile MMORPG with a Unity client and a C# server, the team needed to maintain the tools used to author and validate maps and dungeons alongside gameplay development.",
+        "task": "On Gameplay Logic Team 3, I worked on gameplay logic and UI and improved the workflows for authoring content and checking its data.",
+        "action": "I implemented C# WinForms tooling features for map and dungeon authoring and for data validation. The tool changes supported both creating content and checking the resulting data.",
+        "result": "Content creators gained improvements to the tools they used to author maps and dungeons, along with features for checking the resulting data."
+      },
+      {
+        "title": "Designing a data package system for client performance",
+        "situation": "As part of improving mobile client performance, I investigated existing behavior and worked on a system to handle data packages.",
+        "task": "I needed to document the proposed API and implementation for the team and then implement the system.",
+        "action": "I investigated performance causes, wrote an API specification and implementation proposal, and shared them with teammates before coding the data package system.",
+        "result": "The new data package system contributed to performance improvements. The team also responded positively to the design document I had shared before implementation."
       }
     ],
     "title": "Mabinogi Mobile",
