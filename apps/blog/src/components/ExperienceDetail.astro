@@ -2,7 +2,12 @@
 import type { CollectionEntry } from 'astro:content';
 import ListLayout from '../layouts/ListLayout.astro';
 import { langFromPath, localizePath } from '../lib/i18n';
-import { localizeExperience } from '../lib/site-i18n';
+import { localizeExperience, localizePortfolio } from '../lib/site-i18n';
+import { getPortfolio } from '../lib/portfolio';
+import { getVisibleExperiences } from '../lib/experience';
+import { cardTagline, formatPeriod, highlightFigures, neighbors } from '../lib/career-display';
+import { portfolioSummary } from '../lib/portfolio-summary';
+import DetailNav from './DetailNav.astro';
 interface Props {
   experience: CollectionEntry<'experience'>;
 }
@@ -10,21 +15,125 @@ const { experience } = Astro.props;
 const lang = langFromPath(Astro.url.pathname);
 const en = lang === 'en';
 const data = localizeExperience(experience.data, lang);
+const education = experience.data.kind === 'education';
 const pair = localizePath(en ? 'ko' : 'en', `/experience/${experience.id}`);
+const period = formatPeriod(experience.data.period, lang);
+
+const portfolio = await getPortfolio();
+const projects = data.projects.flatMap((id) => {
+  const entry = portfolio.find((item) => item.id === id);
+  return entry ? [{ id, data: localizePortfolio(entry.data, lang) }] : [];
+});
+
+// 이전·다음은 같은 종류(경력끼리, 학력끼리)에서 최신 순으로 오간다.
+const sameKind = (await getVisibleExperiences()).filter(
+  (entry) => (entry.data.kind === 'education') === education,
+);
+const around = neighbors(sameKind, experience.id);
+const toItem = (entry: CollectionEntry<'experience'> | undefined) => {
+  if (!entry) return undefined;
+  const item = localizeExperience(entry.data, lang);
+  return {
+    href: localizePath(lang, `/experience/${entry.id}`),
+    title: item.organization,
+    hint: formatPeriod(entry.data.period, lang),
+  };
+};
+const metaRows = [
+  { label: en ? 'Organization' : '소속', value: data.organization },
+  { label: en ? (education ? 'Major' : 'Role') : education ? '전공' : '역할', value: data.role },
+  { label: en ? 'Period' : '기간', value: period },
+  { label: en ? 'Team' : '팀 구성', value: data.team },
+].filter((row): row is { label: string; value: string } => Boolean(row.value));
 ---
 
 <ListLayout
   title={data.organization}
   heading={data.organization}
-  description={`${data.role} · ${data.period}`}
-  eyebrow={en ? 'Experience' : '경력'}
+  description={data.summary ?? `${data.role} · ${data.period}`}
+  eyebrow={education ? (en ? 'Education' : '학력') : en ? 'Experience' : '경력'}
   alternates={[{ lang: en ? 'ko' : 'en', path: pair }]}
   languageSwitch={pair}
   image={en ? '/og/en/about.png' : '/og/about.png'}
 >
-  <article class="project-detail">
-    <p>{data.role} · {data.period}</p><h2>{en ? 'My work' : '담당 업무'}</h2><ul>
-      {data.highlights.map((item) => <li>{item}</li>)}
-    </ul><p><a href={localizePath(lang, '/about')}>{en ? '← About' : '← 소개'}</a></p>
+  <article class="detail experience-detail">
+    {data.summary && <p class="detail__tagline">{data.summary}</p>}
+
+    <dl class="meta-panel">
+      {
+        metaRows.map((row) => (
+          <div class="meta-panel__row">
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))
+      }
+      {
+        data.stack && data.stack.length > 0 && (
+          <div class="meta-panel__row">
+            <dt>{en ? 'Tech' : '기술 스택'}</dt>
+            <dd>
+              <ul
+                class="portfolio-card__stack detail__stack"
+                aria-label={en ? 'Tech stack' : '기술 스택'}
+              >
+                {data.stack.map((item) => (
+                  <li class="stack-token">{item}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    <section class="detail__section" aria-labelledby="work-heading">
+      <h2 id="work-heading" class="detail__title">
+        {en ? (education ? 'Activities' : 'My work') : education ? '활동' : '담당 업무'}
+      </h2>
+      <ul class="task-list">
+        {data.highlights.map((item) => <li>{item}</li>)}
+      </ul>
+    </section>
+
+    {
+      projects.length > 0 && (
+        <section class="detail__section" aria-labelledby="projects-heading">
+          <h2 id="projects-heading" class="detail__title">
+            {en ? 'Projects' : '참여 프로젝트'}
+          </h2>
+          <ul class="related-list">
+            {projects.map((project) => (
+              <li>
+                <a class="related-card" href={localizePath(lang, `/portfolio/${project.id}`)}>
+                  <span class="related-card__title">{project.data.title}</span>
+                  <span class="related-card__tagline">
+                    {portfolioSummary(cardTagline(project.data))
+                      .map((part) => part.text)
+                      .join('')}
+                  </span>
+                  {project.data.achievement && (
+                    <span class="related-card__result">
+                      {highlightFigures(project.data.achievement).map((part) =>
+                        part.strong ? <strong>{part.text}</strong> : part.text,
+                      )}
+                    </span>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <DetailNav
+      prev={toItem(around.prev)}
+      next={toItem(around.next)}
+      prevLabel={en ? 'Newer' : '더 최근'}
+      nextLabel={en ? 'Earlier' : '이전 경력'}
+      backHref={localizePath(lang, '/about')}
+      backLabel={en ? '← About' : '← 소개'}
+    />
   </article>
 </ListLayout>

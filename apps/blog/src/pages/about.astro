@@ -23,6 +23,7 @@ import { coverImage } from '../lib/book-cover';
 import { booksPath, portfolioPath } from '../lib/routes';
 import { langFromPath, localizePath } from '../lib/i18n';
 import { localizeExperience, localizeProfile } from '../lib/site-i18n';
+import { formatPeriod } from '../lib/career-display';
 
 // `/en/about` 도 이 페이지를 그린다. 언어는 경로에서 읽는다(NOR-251).
 const lang = langFromPath(Astro.url.pathname);
@@ -197,29 +198,48 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
                   <li>
                     <details class="career-entry">
                       <summary class="career-entry__summary">
-                        <span class="career-entry__period">{experience.data.period}</span>
+                        <span class="career-entry__period">
+                          {formatPeriod(experience.data.period, lang)}
+                        </span>
                         <span class="career-entry__organization">
                           {experience.data.organization}
                         </span>
                         <span class="career-entry__role">{experience.data.role}</span>
+                        {experience.data.summary && (
+                          <span class="career-entry__summary-text">{experience.data.summary}</span>
+                        )}
                       </summary>
-                      <ul class="career-entry__highlights">
-                        {experience.data.highlights.map((highlight) => (
-                          <li>{highlight}</li>
-                        ))}
-                      </ul>
-                      <a
-                        class="home-text-link career-entry__link"
-                        href={localizePath(lang, `/experience/${experience.id}`)}
-                      >
-                        {experience.kind === 'education'
-                          ? en
-                            ? 'Details →'
-                            : '자세히 보기 →'
-                          : en
-                            ? 'Experience details →'
-                            : '경력 자세히 보기 →'}
-                      </a>
+                      <div class="career-entry__body">
+                        {experience.data.stack && experience.data.stack.length > 0 && (
+                          <ul
+                            class="portfolio-card__stack career-entry__stack"
+                            aria-label={en ? 'Tech stack' : '기술 스택'}
+                          >
+                            {experience.data.stack.slice(0, 4).map((item) => (
+                              <li class="stack-token">{item}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {!experience.data.summary && (
+                          <ul class="career-entry__highlights">
+                            {experience.data.highlights.slice(0, 2).map((highlight) => (
+                              <li>{highlight}</li>
+                            ))}
+                          </ul>
+                        )}
+                        <a
+                          class="home-text-link career-entry__link"
+                          href={localizePath(lang, `/experience/${experience.id}`)}
+                        >
+                          {experience.kind === 'education'
+                            ? en
+                              ? 'Details →'
+                              : '자세히 보기 →'
+                            : en
+                              ? 'Experience details →'
+                              : '경력 자세히 보기 →'}
+                        </a>
+                      </div>
                     </details>
                   </li>
                 ))}

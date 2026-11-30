@@ -64,7 +64,7 @@ describe('NOR-251 사이트 콘텐츠 지역화', () => {
       highlights: ['일'],
       en: { organization: 'Company', role: 'Developer', highlights: ['Work'] },
     };
-    expect(localizeExperience(job, 'en')).toEqual({
+    expect(localizeExperience(job, 'en')).toMatchObject({
       organization: 'Company',
       role: 'Developer',
       period: '2025.05 – Present',

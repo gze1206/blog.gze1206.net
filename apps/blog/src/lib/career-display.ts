@@ -64,3 +64,10 @@ export function neighbors<T extends { readonly id: string }>(
   if (index < 0) return { prev: undefined, next: undefined };
   return { prev: list[index - 1], next: list[index + 1] };
 }
+
+/** 링크 종류를 화면 문구로 바꾼다. 키 이름(`repo`)을 그대로 내보내면 방문자에게는 은어다. */
+export function linkLabels(lang: Lang): Record<string, string> {
+  return lang === 'en'
+    ? { repo: 'Repository', demo: 'Demo', video: 'Video', article: 'Article' }
+    : { repo: '저장소', demo: '데모', video: '영상', article: '관련 글' };
+}
