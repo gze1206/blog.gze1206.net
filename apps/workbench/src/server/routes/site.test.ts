@@ -64,6 +64,36 @@ const post = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
+it('제출용 PDF는 캐시하지 않고 실제 PDF 파일로 반환한다', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'site-pdf-'));
+  const app = createApp(new ServerFileStore(root), {
+    ...publisher,
+    async listSite() {
+      return {
+        commit: 'a'.repeat(40),
+        problems: [],
+        entries: [
+          {
+            collection: 'profile' as const,
+            id: 'profile',
+            data: { name: '테스트', headline: '개발자', introduction: '소개', skills: ['C#'] },
+            hash: 'a',
+          },
+        ],
+      };
+    },
+  });
+  const response = await app.request('/api/site/resume.pdf?download=1');
+  expect(response.status).toBe(200);
+  expect(response.headers.get('cache-control')).toBe('private, no-store');
+  expect(response.headers.get('content-disposition')).toContain('attachment');
+  expect(
+    Buffer.from(await response.arrayBuffer())
+      .subarray(0, 5)
+      .toString(),
+  ).toBe('%PDF-');
+});
+
 describe('/api/site', () => {
   it('NOR-208 AC-3: 사이트 콘텐츠 목록을 돌려준다', async () => {
     const response = await (await app()).request('/api/site');
