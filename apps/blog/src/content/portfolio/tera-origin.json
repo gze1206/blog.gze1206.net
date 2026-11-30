@@ -3,6 +3,10 @@
   "summary": "크래프톤 스콜에서 개발에 참여한 MMORPG의 일본 서비스. 서버와 DB를 관리하고 전투 관련 로직을 다뤘으며, 자동화 테스트 도구를 만들어 검증을 자동화했습니다.",
   "role": "서버 — 프로그램실 플랫폼개발팀",
   "period": "2018.10 – 2020.03",
+  "tagline": "MMORPG 일본 서비스의 서버·DB 관리, 전투 로직, 자동화 테스트 도구 개발을 맡았습니다.",
+  "team": "프로그램실 플랫폼개발팀",
+  "achievement": "대형 이미지가 첨부된 글 기준, 테라그램 본문이 먼저 표시되기까지의 시간을 623ms에서 25ms로 줄였습니다.",
+  "priority": 2,
   "cases": [
     {
       "title": "테라그램 글을 이미지보다 먼저 표시",
@@ -74,6 +78,9 @@
       "Worked on combat logic",
       "Built automated testing tools and developer utilities"
     ],
-    "media": [{ "alt": "TERA Origin key visual" }]
+    "media": [{ "alt": "TERA Origin key visual" }],
+    "tagline": "Handled servers, databases, combat logic and automated test tools for the Japanese service of an MMORPG.",
+    "team": "Platform Development Team",
+    "achievement": "For posts with large images, cut the time until Teragram post text first appears from 623ms to 25ms."
   }
 }
