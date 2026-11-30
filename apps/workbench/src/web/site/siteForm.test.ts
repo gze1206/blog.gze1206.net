@@ -213,4 +213,18 @@ describe('NOR-259 요약 필드 칸', () => {
       ]),
     );
   });
+
+  it('NOR-259 AC-14: 선택 목록 칸을 비우면 키를 지운다', async () => {
+    const { SITE_FIELDS, applyFormValue } = await form();
+    for (const key of ['stack', 'projects']) {
+      const field = SITE_FIELDS.experience.find((item) => item.key === key);
+      if (!field) throw new Error(`missing ${key}`);
+      const data = { organization: '회사', [key]: ['값'] };
+      expect(applyFormValue(data, field, '')).toEqual({ organization: '회사' });
+      expect(applyFormValue(data, field, '하나\n둘')).toEqual({
+        organization: '회사',
+        [key]: ['하나', '둘'],
+      });
+    }
+  });
 });

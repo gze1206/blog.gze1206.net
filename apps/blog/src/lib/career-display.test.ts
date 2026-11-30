@@ -39,6 +39,12 @@ describe('NOR-259 경력·포트폴리오 표시 도우미', () => {
       { text: '수천 판', strong: true },
       { text: ' 시뮬레이션' },
     ]);
+    const strong = (text: string) =>
+      highlightFigures(text)
+        .filter((part) => part.strong)
+        .map((part) => part.text);
+    expect(strong('출시 2024. 이후, 3분기, x86 빌드, H264, 4 xbox')).toEqual([]);
+    expect(strong('3만 명이 썼고 1 player 와 30% 개선')).toEqual(['3만 명', '1 player', '30%']);
     expect(highlightFigures('숫자 없는 문장')).toEqual([{ text: '숫자 없는 문장' }]);
     expect(highlightFigures('up to 4 people, 30% faster')).toEqual([
       { text: 'up to ' },

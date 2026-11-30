@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { cardTagline } from './career-display';
 import { localizeExperience, localizePortfolio, localizeProfile } from './site-i18n';
 
 describe('NOR-251 사이트 콘텐츠 지역화', () => {
@@ -112,4 +113,36 @@ it('NOR-251 AC-3: 저장소의 사이트 콘텐츠는 영어 값을 갖는다', 
     }
   }
   expect(missing).toEqual([]);
+});
+
+it('NOR-259 AC-15: 영어 화면은 영어 값이 없는 한 줄 설명·팀·성과에 한국어를 쓰지 않는다', () => {
+  const entry = {
+    title: '작업',
+    summary: '요약',
+    tagline: '한국어 한 줄',
+    team: '1인 개발',
+    achievement: '한국어 성과',
+    stack: ['C#'],
+    highlights: [],
+    media: [],
+    en: { summary: 'English summary. Second.', highlights: [], media: [] },
+  };
+  const english = localizePortfolio(entry, 'en');
+  expect(english.tagline).toBeUndefined();
+  expect(english.team).toBeUndefined();
+  expect(english.achievement).toBeUndefined();
+  expect(cardTagline(english)).toBe('English summary.');
+  expect(localizePortfolio(entry, 'ko').tagline).toBe('한국어 한 줄');
+  const job = {
+    organization: '회사',
+    role: '개발',
+    period: '2025.05 – 2025.09',
+    highlights: ['일'],
+    summary: '한국어 요약',
+    team: '3인',
+    en: { role: 'Dev', highlights: ['Work'] },
+  };
+  expect(localizeExperience(job, 'en').summary).toBeUndefined();
+  expect(localizeExperience(job, 'en').team).toBeUndefined();
+  expect(localizeExperience(job, 'ko').summary).toBe('한국어 요약');
 });
