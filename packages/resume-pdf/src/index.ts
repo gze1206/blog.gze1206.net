@@ -100,33 +100,79 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     }
     return result;
   };
-  const write = (value: string, x: number, top: number, width: number, size = 10, bold = false) => {
+  const write = (value: string, x: number, top: number, size = 10, bold = false) => {
     doc
       .font(bold ? 'bold' : 'regular')
       .fontSize(size)
       .fillColor('#000000')
-      .text(value, x, top, { width, lineBreak: false });
+      .text(value, x, top, { lineBreak: false });
   };
-  write(resume.profile.name, left, y, 250, 24, true);
-  write(resume.profile.headline, left, y + 37, 250);
+  type HeaderLine = {
+    text: string;
+    x: number;
+    y: number;
+    size: number;
+    bold: boolean;
+    href?: string;
+  };
+  const pages: HeaderLine[][] = [[]];
+  const used: number[] = [41];
+  const addHeader = (page: number, item: HeaderLine, height: number) => {
+    (pages[page] ??= []).push(item);
+    used[page] = Math.max(used[page] ?? 41, item.y + height);
+  };
+  let leftPage = 0;
+  let leftY = 41;
+  const addLeft = (value: string, size: number, bold: boolean, height: number) => {
+    for (const text of lines(value, 250, size, bold)) {
+      if (leftY + height > bottom) {
+        leftPage++;
+        leftY = 41;
+      }
+      addHeader(leftPage, { text, x: left, y: leftY, size, bold }, height);
+      leftY += height;
+    }
+  };
+  addLeft(resume.profile.name, 24, true, 29);
+  leftY += 8;
+  addLeft(resume.profile.headline, 10, false, lineHeight);
+  let linkPage = 0;
   let linkY = 41;
   for (const link of resume.profile.links) {
     const label = link.handle ? `${link.label}: ${link.handle}` : link.label;
-    for (const line of lines(label, 245)) {
-      doc
-        .font('regular')
-        .fontSize(10)
-        .fillColor('#000000')
-        .text(line, 309, linkY, { width: 245, lineBreak: false, align: 'right', link: link.url });
+    const parts = lines(label, 245);
+    for (const [index, text] of parts.entries()) {
+      if (linkY + lineHeight > bottom) {
+        linkPage++;
+        linkY = 41;
+      }
+      doc.font('regular').fontSize(10);
+      const x = right - doc.widthOfString(text);
+      addHeader(
+        linkPage,
+        { text, x, y: linkY, size: 10, bold: false, ...(index === 0 ? { href: link.url } : {}) },
+        lineHeight,
+      );
       linkY += lineHeight;
     }
   }
-  y = Math.max(180, linkY + 20);
+  for (const [page, items] of pages.entries()) {
+    if (page > 0) doc.addPage();
+    for (const item of items) {
+      write(item.text, item.x, item.y, item.size, item.bold);
+      if (item.href) {
+        const width = doc.widthOfString(item.text);
+        doc.link(item.x, item.y, width, doc.currentLineHeight(), item.href);
+        rule(item.x, item.y + 12, item.x + width, item.y + 12);
+      }
+    }
+  }
+  y = Math.max(pages.length === 1 ? 180 : 41, (used.at(-1) ?? 41) + 20);
   const section = (label: string) => {
     // 섹션 제목과 첫 항목이 서로 다른 페이지에 남지 않도록 공간을 확보한다.
     ensure(100);
     rule(left, y, right, y);
-    write(label, left, y + 10, 69, 14, true);
+    write(label, left, y + 10, 14, true);
     y += 10;
   };
   const row = (
@@ -156,9 +202,8 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       for (let i = 0; i < n; i++) {
         const fieldLabel = labels[index + i];
         const text = body[index + i];
-        if (fieldLabel !== undefined)
-          write(fieldLabel, content, y + i * lineHeight, field - content - 6);
-        if (text !== undefined) write(text, textX, y + i * lineHeight, right - textX, size, bold);
+        if (fieldLabel !== undefined) write(fieldLabel, content, y + i * lineHeight);
+        if (text !== undefined) write(text, textX, y + i * lineHeight, size, bold);
       }
       if (bullet && index === 0)
         doc
