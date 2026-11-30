@@ -217,3 +217,15 @@ it('NOR-221 AC-5: 표준 UTC·Date 문자열은 유지하되 잘못된 날짜는
   ];
   expect(sortDocuments(docs, {}).map((item) => item.id)).toEqual(['date', 'rfc', 'old', 'bad']);
 });
+
+it('NOR-208 AC-11: 시리즈 활동일 동률과 날짜 없는 항목은 제목순이다', () => {
+  const entries: SiteEntryData[] = [
+    { collection: 'series', id: 'z', data: { name: 'Zulu' } },
+    { collection: 'series', id: 'a', data: { name: 'Alpha' } },
+    { collection: 'series', id: 'y', data: { name: 'Yankee' } },
+    { collection: 'series', id: 'b', data: { name: 'Beta' } },
+  ];
+  expect(
+    sortSiteEntries(entries, { z: '2025-01-01', a: '2025-01-01' }).map((item) => item.id),
+  ).toEqual(['a', 'z', 'b', 'y']);
+});

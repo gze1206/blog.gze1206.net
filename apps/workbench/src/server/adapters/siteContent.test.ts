@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 
 import { PublicBlogAdapter } from './publicBlog.js';
+import { createSiteRoutes } from '../routes/site.js';
 import { startHttpsGitServer } from '../../../test/fixtures/httpsGitServer.js';
 import { LoopbackTestRemotePolicy } from '../../../test/fixtures/loopbackRemotePolicy.js';
 
@@ -20,7 +21,10 @@ async function git(root: string, ...args: string[]) {
   return (await exec('git', ['-C', root, ...args])).stdout.trim();
 }
 
-async function fixture(extra: Readonly<Record<string, string>> = {}) {
+async function fixture(
+  extra: Readonly<Record<string, string>> = {},
+  options: { unsafePost?: boolean; omitBroken?: boolean } = {},
+) {
   const root = await mkdtemp(path.join(tmpdir(), 'site-content-'));
   const source = path.join(root, 'source');
   const outbox = path.join(root, 'outbox');
@@ -31,10 +35,15 @@ async function fixture(extra: Readonly<Record<string, string>> = {}) {
   await mkdir(outbox);
   await writeFile(path.join(source, CONTENT, 'profile.json'), PROFILE);
   await writeFile(path.join(source, CONTENT, 'series/a.json'), SERIES);
-  await writeFile(path.join(source, CONTENT, 'experience/broken.json'), '{ not json');
+  if (!options.omitBroken)
+    await writeFile(path.join(source, CONTENT, 'experience/broken.json'), '{ not json');
   for (const [relativePath, content] of Object.entries(extra)) {
     await mkdir(path.dirname(path.join(source, CONTENT, relativePath)), { recursive: true });
     await writeFile(path.join(source, CONTENT, relativePath), content);
+  }
+  if (options.unsafePost) {
+    await mkdir(path.join(source, CONTENT, 'posts'), { recursive: true });
+    await symlink('../profile.json', path.join(source, CONTENT, 'posts/unsafe.md'));
   }
   await git(source, 'init', '-b', 'main');
   await git(source, 'config', 'user.name', 'Fixture');
@@ -354,6 +363,37 @@ it(
         seriesActivity: Record<string, string>;
       };
       expect(listed.seriesActivity).toEqual({ a: '2025-01-01T12:00:00Z', b: '2026-02-01' });
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+it(
+  'NOR-208 AC-11: 안전 정책이 거부한 글은 건너뛰고 사이트와 두 PDF를 제공한다',
+  { timeout: 60000 },
+  async () => {
+    const post = `---\ntitle: Normal\ndescription: Example\nslug: normal\ncategory: tech\ntags: [test]\nseries: a\nseriesOrder: 1\npublishedAt: 2025-01-01\nupdatedAt: 2025-01-01\n---\nbody\n`;
+    const f = await fixture({ 'posts/normal.md': post }, { unsafePost: true, omitBroken: true });
+    try {
+      const routes = createSiteRoutes(
+        f.adapter as unknown as Parameters<typeof createSiteRoutes>[0],
+      );
+      const listing = await routes.request('/api/site');
+      expect(listing.status).toBe(200);
+      expect(await listing.json()).toMatchObject({
+        seriesActivity: { a: '2025-01-01' },
+        problems: [],
+      });
+      for (const [suffix, disposition] of [
+        ['', 'inline'],
+        ['?download=1', 'attachment'],
+      ] as const) {
+        const pdf = await routes.request(`/api/site/resume.pdf${suffix}`);
+        expect(pdf.status).toBe(200);
+        expect(pdf.headers.get('content-disposition')).toContain(disposition);
+        expect(pdf.headers.get('content-type')).toContain('application/pdf');
+      }
     } finally {
       await f.close();
     }
