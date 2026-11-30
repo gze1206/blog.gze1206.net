@@ -75,6 +75,14 @@ describe('NOR-258 recovery', () => {
     expect((await journal.load())?.value).toBeNull();
     expect(remote.events.get('event1')?.value.title).toBe('remote');
   });
+  it('NOR-258 AC-9: equal remote content without a matching operation receipt is a conflict', async () => {
+    const journal = new MemoryJournal();
+    const remote = new FakeVersionedRemote();
+    await remote.create('event1', original);
+    await journal.save({ id: 'event1', value: original, etag: null, phase: 'pending' });
+    expect(await runPending(journal, remote)).toBe('conflict');
+    expect((await journal.load())?.phase).toBe('pending');
+  });
   it('NOR-258 AC-10: retry waits with bounded exponential backoff', async () => {
     const delays: number[] = [];
     let attempts = 0;
