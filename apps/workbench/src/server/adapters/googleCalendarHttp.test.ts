@@ -96,6 +96,28 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
     expect(body.extendedProperties.private.workbenchId).toBe(localId);
     expect(body.start).toEqual({ dateTime: '2026-12-01T00:00:00.000Z', timeZone: 'Asia/Seoul' });
   });
+  it('NOR-258 AC-15: successful create confirms the returned marker, id and contents', async () => {
+    const eventId = '303141525a334e44454b54535634525246465136394735464156';
+    const wrong = {
+      ...item,
+      id: eventId,
+      summary: 'changed elsewhere',
+      extendedProperties: { private: { workbenchId: localId } },
+    };
+    const test = setup([json(wrong)]);
+    await expect(test.adapter.insert(localId, event)).rejects.toMatchObject({
+      kind: 'invalid_response',
+    });
+  });
+  it('NOR-258 AC-14: full-list 410 is not an expired cursor', async () => {
+    const test = setup([new Response(null, { status: 410 })]);
+    await expect(test.adapter.list(null, null)).rejects.toMatchObject({ kind: 'gone' });
+  });
+  it('NOR-258 AC-18: server errors are retryable without automatic write replay', async () => {
+    const test = setup([new Response(null, { status: 503 })]);
+    await expect(test.adapter.insert(localId, event)).rejects.toMatchObject({ kind: 'transient' });
+    expect(test.fetch).toHaveBeenCalledTimes(1);
+  });
   it('NOR-258 AC-16: patch and delete require etags and keep 412/410 distinct', async () => {
     const test = setup([
       json({ error: { message: 'private' } }, 412),
