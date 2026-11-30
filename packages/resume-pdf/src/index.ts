@@ -45,6 +45,8 @@ export function makeResume(source: ResumeSource): Resume {
 export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   const doc = new PDFDocument({
     size: 'A4',
+    // 줄 너비를 잴 때 생기는 수많은 부분 문자열이 글꼴 캐시에 쌓이지 않도록 한다.
+    fontLayoutCache: false,
     margins: { top: 41, bottom: 41, left: 41, right: 41 },
     info: { Title: '경력기술서' },
   });
@@ -86,13 +88,29 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       y = 41;
     }
   };
+  // PDFKit의 무제한 글꼴 캐시 대신 현재 PDF에서 최근 폭 계산만 제한해 재사용한다.
+  const widths = new Map<string, number>();
+  const measuredWidth = (value: string, size: number, bold: boolean) => {
+    // 폭이 없는 문자로 긴 줄이 만들어져도 캐시 키가 계속 커지지 않게 한다.
+    if (value.length > 512) return doc.widthOfString(value);
+    const key = `${size}:${bold ? 1 : 0}:${value}`;
+    const cached = widths.get(key);
+    if (cached !== undefined) return cached;
+    const result = doc.widthOfString(value);
+    if (widths.size >= 2048) {
+      const oldest = widths.keys().next().value;
+      if (oldest !== undefined) widths.delete(oldest);
+    }
+    widths.set(key, result);
+    return result;
+  };
   const lines = (value: string, width: number, size = 10, bold = false): string[] => {
     doc.font(bold ? 'bold' : 'regular').fontSize(size);
     const result: string[] = [];
     for (const paragraph of value.split('\n')) {
       let line = '';
       for (const character of paragraph) {
-        if (line && doc.widthOfString(line + character) > width) {
+        if (line && measuredWidth(line + character, size, bold) > width) {
           result.push(line.trimEnd());
           line = character.trimStart();
         } else line += character;

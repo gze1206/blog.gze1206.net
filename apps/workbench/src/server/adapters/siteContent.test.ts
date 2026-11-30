@@ -63,12 +63,59 @@ async function fixture(extra: Readonly<Record<string, string>> = {}) {
 }
 
 it(
+  'NOR-256 AC-1: 실제 프로필 검토와 발행은 잘못된 기술 그룹을 거부한다',
+  { timeout: 30000 },
+  async () => {
+    const f = await fixture();
+    try {
+      const base = { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] };
+      const invalid = { title: '게임', items: ['개발'], extra: '잘못된 필드' };
+      await expect(
+        f.adapter['reviewSite']?.({
+          collection: 'profile',
+          id: 'profile',
+          data: { ...base, skillGroups: [invalid] },
+        }),
+      ).rejects.toThrow();
+      const change = {
+        collection: 'profile',
+        id: 'profile',
+        data: { ...base, skillGroups: [{ title: '게임', items: ['개발'] }] },
+      };
+      const review = (await f.adapter['reviewSite']?.(change)) as { reviewId: string };
+      const unsafe = {
+        ...change,
+        data: {
+          ...change.data,
+          en: { headline: 'Developer', introduction: 'Intro', skillGroups: [invalid] },
+        },
+      };
+      await expect(
+        f.adapter['publishSite']?.(unsafe, { confirmPublish: true, reviewId: review.reviewId }),
+      ).rejects.toThrow();
+      expect(await readdir(f.outbox)).toEqual([]);
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+it(
   'NOR-256 AC-2: 기술 그룹과 기존 공개 메타데이터를 발행 산출물에 보존한다',
   { timeout: 30000 },
   async () => {
     const metadata = { source: '기존 공개 메타데이터', revision: 3 };
+    const existingEnglish = {
+      headline: 'Developer',
+      introduction: 'Intro',
+      publicNote: '기존 공개 설명',
+    };
     const f = await fixture({
-      'profile.json': JSON.stringify({ ...JSON.parse(PROFILE), publicMetadata: metadata }),
+      'profile.json': JSON.stringify({
+        ...JSON.parse(PROFILE),
+        publicMetadata: metadata,
+        en: existingEnglish,
+      }),
     });
     try {
       const change = {
@@ -82,8 +129,7 @@ it(
           publicMetadata: metadata,
           skillGroups: [{ title: '게임', items: ['클라이언트 개발'] }],
           en: {
-            headline: 'Developer',
-            introduction: 'Intro',
+            ...existingEnglish,
             skillGroups: [{ title: 'Games', items: ['Client development'] }],
           },
         },
@@ -103,10 +149,11 @@ it(
       ) as {
         skillGroups: unknown;
         publicMetadata: unknown;
-        en: { skillGroups: unknown };
+        en: { skillGroups: unknown; publicNote: unknown };
       };
       expect(exported.skillGroups).toEqual(change.data.skillGroups);
       expect(exported.publicMetadata).toEqual(metadata);
+      expect(exported.en.publicNote).toEqual(existingEnglish.publicNote);
       expect(exported.en.skillGroups).toEqual(change.data.en.skillGroups);
     } finally {
       await f.close();

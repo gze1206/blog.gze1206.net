@@ -134,10 +134,12 @@ export const portfolioSchema = z
     if (value.period !== undefined) checkPeriod(value.period, context);
   });
 
-const skillGroupSchema = z.object({
-  title: z.string().min(1),
-  items: z.array(z.string().min(1)).min(1),
-});
+const skillGroupSchema = z
+  .object({
+    title: z.string().min(1),
+    items: z.array(z.string().min(1)).min(1),
+  })
+  .strict();
 
 export const profileSchema = z.object({
   name: z.string().min(1),
