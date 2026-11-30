@@ -1,5 +1,5 @@
 import type { CollectionEntry } from 'astro:content';
-import { portfolioSchema } from '@gze1206/content-contract';
+import { portfolioSchema, selectProjects } from '@gze1206/content-contract';
 
 export function sortPortfolio<
   T extends {
@@ -23,7 +23,24 @@ export function sortPortfolio<
       startMonth(b.data?.period) - startMonth(a.data?.period) || a.id.localeCompare(b.id, 'en'),
   );
 }
-export async function getPortfolio(): Promise<CollectionEntry<'portfolio'>[]> {
+export function portfolioForDisplay<
+  T extends {
+    readonly id: string;
+    readonly data: {
+      readonly showInPortfolio?: boolean | undefined;
+      readonly showInResume?: boolean | undefined;
+      readonly period?: string | undefined;
+    };
+  },
+>(entries: readonly T[]): T[] {
+  return sortPortfolio(selectProjects(entries, 'portfolio'));
+}
+
+export async function getAllPortfolio(): Promise<CollectionEntry<'portfolio'>[]> {
   const { getCollection } = await import('astro:content');
-  return sortPortfolio(await getCollection('portfolio'));
+  return await getCollection('portfolio');
+}
+
+export async function getPortfolio(): Promise<CollectionEntry<'portfolio'>[]> {
+  return portfolioForDisplay(await getAllPortfolio());
 }

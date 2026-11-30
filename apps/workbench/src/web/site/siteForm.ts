@@ -26,7 +26,12 @@ export type SiteField =
       readonly number?: boolean;
     }
   | { readonly key: string; readonly label: string; readonly type: 'lines' | 'paragraphs' }
-  | { readonly key: string; readonly label: string; readonly type: 'boolean' }
+  | {
+      readonly key: string;
+      readonly label: string;
+      readonly type: 'boolean';
+      readonly defaultValue?: boolean;
+    }
   | { readonly key: string; readonly label: string; readonly type: 'date' }
   /** 사이트 경로를 적거나 이미지를 올려 채운다(NOR-219). */
   | {
@@ -124,6 +129,13 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     { key: 'en.highlights', label: 'EN · Highlights (one per line)', type: 'lines' },
   ],
   portfolio: [
+    {
+      key: 'showInPortfolio',
+      label: '공개 포트폴리오에 수록',
+      type: 'boolean',
+      defaultValue: true,
+    },
+    { key: 'showInResume', label: '경력기술서 PDF에 수록', type: 'boolean', defaultValue: true },
     { key: 'title', label: '제목', type: 'text' },
     {
       key: 'priority',
@@ -236,7 +248,7 @@ export function toFormValue(field: SiteField, data: Data): FormValue {
   const value = data[field.key];
   switch (field.type) {
     case 'boolean':
-      return value === true;
+      return value === undefined ? (field.defaultValue ?? false) : value === true;
     case 'lines':
       return Array.isArray(value) ? value.map(String).join('\n') : '';
     case 'paragraphs':

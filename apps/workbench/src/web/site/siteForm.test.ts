@@ -169,17 +169,19 @@ it('NOR-257 AC-3: 기존 수록 설정을 표시하고 두 설정을 독립적�
     if (!field || field.type !== 'boolean') throw new Error(`missing ${key}`);
     return field;
   });
+  const [portfolio, resume] = fields;
+  if (!portfolio || !resume) throw new Error('missing selection fields');
   for (const field of fields) expect(toFormValue(field, {})).toBe(true);
   let data: Record<string, unknown> = { title: '기존', extra: '보존' };
-  data = applyFormValue(data, fields[0]!, false);
-  data = applyFormValue(data, fields[1]!, true);
+  data = applyFormValue(data, portfolio, false);
+  data = applyFormValue(data, resume, true);
   expect(data).toEqual({
     title: '기존',
     extra: '보존',
     showInPortfolio: false,
     showInResume: true,
   });
-  expect(toFormValue(fields[0]!, data)).toBe(false);
-  expect(toFormValue(fields[1]!, data)).toBe(true);
-  expect(toFormValue(fields[0]!, newSiteData('portfolio'))).toBe(true);
+  expect(toFormValue(portfolio, data)).toBe(false);
+  expect(toFormValue(resume, data)).toBe(true);
+  expect(toFormValue(portfolio, newSiteData('portfolio'))).toBe(true);
 });

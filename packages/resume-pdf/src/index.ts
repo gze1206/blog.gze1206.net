@@ -4,6 +4,7 @@ import {
   profileSchema,
   sortExperiences,
   sortProjects,
+  selectProjects,
 } from '@gze1206/content-contract';
 import type { z } from 'zod';
 import PDFDocument from 'pdfkit';
@@ -21,6 +22,7 @@ export interface Resume {
   experiences: { id: string; data: z.output<typeof experienceSchema> }[];
   education: { id: string; data: z.output<typeof experienceSchema> }[];
   projects: { id: string; data: z.output<typeof portfolioSchema> }[];
+  portfolioProjectIds: string[];
 }
 
 export function makeResume(source: ResumeSource): Resume {
@@ -31,13 +33,16 @@ export function makeResume(source: ResumeSource): Resume {
   const ordered = sortExperiences(experiences.map((entry) => ({ ...entry, entry }))).map(
     ({ entry }) => entry,
   );
+  const projects = source.projects.map(({ id, data }) => ({
+    id,
+    data: portfolioSchema.parse(data),
+  }));
   return {
     profile: profileSchema.parse(source.profile),
     experiences: ordered.filter(({ data }) => data.kind !== 'education'),
     education: ordered.filter(({ data }) => data.kind === 'education'),
-    projects: sortProjects(
-      source.projects.map(({ id, data }) => ({ id, data: portfolioSchema.parse(data) })),
-    ),
+    projects: sortProjects(selectProjects(projects, 'resume')),
+    portfolioProjectIds: selectProjects(projects, 'portfolio').map(({ id }) => id),
   };
 }
 
@@ -377,7 +382,16 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     for (const { data } of resume.projects) {
       ensure(60);
       row(data.title, { size: 12, bold: true, gap: 5 });
-      const parts = portfolioSummary(data.summary);
+      const parts = portfolioSummary(data.summary).map((part) => {
+        if (!part.href) return part;
+        const url = new URL(part.href);
+        const match =
+          url.hostname === 'gze1206.net' &&
+          /^\/(?:en\/)?portfolio\/([^/]+)\/?$/u.exec(url.pathname);
+        if (match && !resume.portfolioProjectIds.includes(match[1] ?? ''))
+          return { text: part.text };
+        return part;
+      });
       row(parts.map((part) => part.text).join(''), { label: '소개', parts });
       if (data.period) row(data.period, { label: '진행 기간' });
       row(data.stack.join(', '), { label: '기술 스택' });
