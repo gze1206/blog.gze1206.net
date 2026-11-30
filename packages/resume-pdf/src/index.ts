@@ -27,8 +27,9 @@ export function makeResume(source: ResumeSource): Resume {
     id,
     data: experienceSchema.parse(data),
   }));
-  const sortable = experiences.map((entry) => ({ id: entry.id, data: entry.data, entry }));
-  const ordered = sortExperiences(sortable).map(({ entry }) => entry);
+  const ordered = sortExperiences(experiences.map((entry) => ({ ...entry, entry }))).map(
+    ({ entry }) => entry,
+  );
   return {
     profile: profileSchema.parse(source.profile),
     experiences: ordered.filter(({ data }) => data.kind !== 'education'),
@@ -39,11 +40,11 @@ export function makeResume(source: ResumeSource): Resume {
   };
 }
 
-/** A4 파일을 메모리에서 생성한다. 입력은 호출자가 선택한 공개 범위만 포함한다. */
+/** 공개 범위는 호출자가 정한다. 각 행은 페이지를 넘어도 열을 유지한다. */
 export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   const doc = new PDFDocument({
     size: 'A4',
-    margins: { top: 48, bottom: 48, left: 160, right: 48 },
+    margins: { top: 41, bottom: 41, left: 41, right: 41 },
     info: { Title: '경력기술서' },
   });
   const chunks: Buffer[] = [];
@@ -53,51 +54,169 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     doc.on('error', reject);
   });
   const require = createRequire(import.meta.url);
-  doc.font(require.resolve('pretendard/dist/public/static/alternative/Pretendard-Regular.ttf'));
-  doc.fontSize(22).text(resume.profile.name, 48, 48, { width: 499 });
-  doc.fontSize(10).text(resume.profile.headline, 48, doc.y + 5, { width: 499 });
-  for (const link of resume.profile.links) {
-    doc.fillColor('#315c91').text(link.label, 48, doc.y + 3, { link: link.url, width: 499 });
-  }
-  doc.fillColor('#111111');
-  const section = (label: string, render: () => void) => {
-    if (doc.y > 700) doc.addPage();
-    const y = doc.y + 18;
-    doc.moveTo(48, y).lineTo(547, y).lineWidth(0.5).strokeColor('#bbbbbb').stroke();
-    doc.fontSize(10).text(label, 48, y + 10, { width: 100 });
-    doc.y = y + 10;
-    render();
-    doc.y += 8;
+  doc.registerFont(
+    'regular',
+    require.resolve('pretendard/dist/public/static/alternative/Pretendard-Regular.ttf'),
+  );
+  doc.registerFont(
+    'bold',
+    require.resolve('pretendard/dist/public/static/alternative/Pretendard-Bold.ttf'),
+  );
+  const left = 41,
+    divider = 118,
+    content = 140,
+    field = 200,
+    right = 554,
+    bottom = 800;
+  const lineHeight = 15;
+  let y = 41;
+  const rule = (x1: number, y1: number, x2: number, y2: number) =>
+    doc
+      .save()
+      .lineWidth(0.5)
+      .strokeColor('#bbbbbb')
+      .moveTo(x1, y1)
+      .lineTo(x2, y2)
+      .stroke()
+      .restore();
+  const ensure = (height: number) => {
+    if (y + height > bottom) {
+      doc.addPage();
+      y = 41;
+    }
   };
-  const text = (value: string) =>
-    doc.fontSize(10).text(value, 160, doc.y, { width: 387, lineGap: 3 });
-  section('자기소개', () => text(resume.profile.introduction));
-  section('기술', () => text(resume.profile.skills.join(' · ')));
-  section('경력', () => {
-    for (const { data } of resume.experiences) {
-      text(`${data.organization} | ${data.role} | ${data.period}`);
-      for (const line of data.highlights) text(`• ${line}`);
-      doc.y += 6;
-    }
-  });
-  if (resume.education.length > 0)
-    section('학력', () => {
-      for (const { data } of resume.education) {
-        text(`${data.organization} | ${data.role} | ${data.period}`);
-        for (const line of data.highlights) text(`• ${line}`);
+  const lines = (value: string, width: number, size = 10, bold = false): string[] => {
+    doc.font(bold ? 'bold' : 'regular').fontSize(size);
+    const result: string[] = [];
+    for (const paragraph of value.split('\n')) {
+      let line = '';
+      for (const character of paragraph) {
+        if (line && doc.widthOfString(line + character) > width) {
+          result.push(line.trimEnd());
+          line = character.trimStart();
+        } else line += character;
       }
-    });
-  section('프로젝트', () => {
-    for (const { data } of resume.projects) {
-      text(`${data.title} | ${data.period ?? ''}`);
-      text(data.summary);
-      if (data.role) text(`역할: ${data.role}`);
-      text(`환경/언어: ${data.stack.join(', ')}`);
-      for (const line of data.highlights) text(`• ${line}`);
-      for (const item of data.cases) text(`${item.title}: ${item.result}`);
-      doc.y += 6;
+      result.push(line);
     }
-  });
+    return result;
+  };
+  const write = (value: string, x: number, top: number, width: number, size = 10, bold = false) => {
+    doc
+      .font(bold ? 'bold' : 'regular')
+      .fontSize(size)
+      .fillColor('#000000')
+      .text(value, x, top, { width, lineBreak: false });
+  };
+  write(resume.profile.name, left, y, 250, 24, true);
+  write(resume.profile.headline, left, y + 37, 250);
+  let linkY = 41;
+  for (const link of resume.profile.links) {
+    const label = link.handle ? `${link.label}: ${link.handle}` : link.label;
+    for (const line of lines(label, 245)) {
+      doc
+        .font('regular')
+        .fontSize(10)
+        .fillColor('#000000')
+        .text(line, 309, linkY, { width: 245, lineBreak: false, align: 'right', link: link.url });
+      linkY += lineHeight;
+    }
+  }
+  y = Math.max(180, linkY + 20);
+  const section = (label: string) => {
+    // 섹션 제목과 첫 항목이 서로 다른 페이지에 남지 않도록 공간을 확보한다.
+    ensure(100);
+    rule(left, y, right, y);
+    write(label, left, y + 10, 69, 14, true);
+    y += 10;
+  };
+  const row = (
+    value: string,
+    options: { label?: string; size?: number; bold?: boolean; bullet?: boolean; gap?: number } = {},
+  ) => {
+    const { label, size = 10, bold = false, bullet = false, gap = 5 } = options;
+    const x = label === undefined ? content : field + 10;
+    const textX = x + (bullet ? 10 : 0);
+    const body = lines(value, right - textX, size, bold);
+    const labels = label === undefined ? [] : lines(label, field - content - 6);
+    const count = Math.max(body.length, labels.length);
+    let index = 0;
+    while (index < count) {
+      ensure(lineHeight);
+      const remaining = count - index;
+      let n = Math.min(remaining, Math.floor((bottom - y) / lineHeight));
+      if (remaining > 1 && n === 1) {
+        doc.addPage();
+        y = 41;
+        continue;
+      }
+      if (remaining - n === 1 && n > 2) n--;
+      const height = n * lineHeight;
+      rule(divider, y, divider, y + height);
+      if (label !== undefined) rule(field, y, field, y + height);
+      for (let i = 0; i < n; i++) {
+        const fieldLabel = labels[index + i];
+        const text = body[index + i];
+        if (fieldLabel !== undefined)
+          write(fieldLabel, content, y + i * lineHeight, field - content - 6);
+        if (text !== undefined) write(text, textX, y + i * lineHeight, right - textX, size, bold);
+      }
+      if (bullet && index === 0)
+        doc
+          .save()
+          .fillColor('#000000')
+          .circle(x + 3, y + 5, 1.8)
+          .fill()
+          .restore();
+      y += height;
+      index += n;
+    }
+    y += gap;
+  };
+  const endSection = () => {
+    y += 12;
+  };
+  section('자기 소개');
+  row(resume.profile.introduction);
+  endSection();
+  section('보유 기술');
+  row(resume.profile.skills.join(' · '));
+  endSection();
+  const history = (label: string, entries: Resume['experiences']) => {
+    if (!entries.length) return;
+    section(label);
+    for (const { data } of entries) {
+      ensure(45);
+      row(data.organization, { size: 14, bold: true, gap: 2 });
+      row(`${data.role} | ${data.period}`, { size: 10, gap: 3 });
+      for (const highlight of data.highlights) row(highlight, { bullet: true, gap: 2 });
+      y += 8;
+    }
+    endSection();
+  };
+  history('경력', resume.experiences);
+  history('학력', resume.education);
+  if (resume.projects.length) {
+    section('프로젝트');
+    for (const { data } of resume.projects) {
+      ensure(60);
+      row(data.title, { size: 12, bold: true, gap: 5 });
+      row(data.summary, { label: '소개' });
+      if (data.period) row(data.period, { label: '진행 기간' });
+      row(data.stack.join(', '), { label: '개발 환경/언어' });
+      if (data.role) row(data.role, { label: '역할' });
+      data.highlights.forEach((highlight, index) =>
+        row(highlight, { label: index === 0 ? '업무 내용' : '', bullet: true, gap: 2 }),
+      );
+      data.cases.forEach((item, index) =>
+        row(`${item.title}: ${item.result}`, {
+          label: index === 0 ? '진행 결과' : '',
+          bullet: true,
+          gap: 2,
+        }),
+      );
+      y += 12;
+    }
+  }
   doc.end();
   return completed;
 }

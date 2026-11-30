@@ -46,6 +46,29 @@ it('A4 PDF를 생성한다', async () => {
   expect(bytes.length).toBeGreaterThan(1000);
 });
 
+it('긴 프로젝트 행을 여러 A4 페이지로 넘기고 링크를 보존한다', async () => {
+  const data = makeResume({
+    profile: {
+      name: '김개발',
+      headline: '개발자',
+      introduction: '소개',
+      skills: ['C#'],
+      links: [{ label: '사이트', url: 'https://example.com' }],
+    },
+    experiences: [],
+    projects: [
+      {
+        id: 'long',
+        data: { title: '긴 프로젝트', summary: '긴 설명입니다. '.repeat(500), stack: ['C#'] },
+      },
+    ],
+  });
+  const pdf = (await renderResumePdf(data)).toString('latin1');
+  expect((pdf.match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(1);
+  expect(pdf).toContain('https://example.com');
+  expect(pdf).toMatch(/\/MediaBox \[0 0 595\.28 841\.89\]/);
+});
+
 it('학력을 경력과 분리하되 순서를 유지한다', () => {
   const data = makeResume({
     profile: { name: '이름', headline: '개발자', introduction: '소개', skills: ['C#'] },
