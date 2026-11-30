@@ -79,6 +79,11 @@ export function sortSiteEntries(
   seriesActivity: Readonly<Record<string, string>> = {},
 ): SiteEntryData[] {
   return [...entries].sort((a, b) => {
+    if (a.collection === 'portfolio' && b.collection === 'portfolio') {
+      const aPriority = typeof a.data['priority'] === 'number' ? a.data['priority'] : Infinity;
+      const bPriority = typeof b.data['priority'] === 'number' ? b.data['priority'] : Infinity;
+      return aPriority - bPriority || siteDate(b) - siteDate(a) || a.id.localeCompare(b.id, 'en');
+    }
     const aDate = a.collection === 'series' ? sortTimestamp(seriesActivity[a.id]) : siteDate(a);
     const bDate = b.collection === 'series' ? sortTimestamp(seriesActivity[b.id]) : siteDate(b);
     return (
