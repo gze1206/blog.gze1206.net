@@ -159,19 +159,30 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   let linkPage = 0;
   let linkY = 41;
   const blogUrl = new URL('https://gze1206.net/');
-  const links = [...resume.profile.links];
-  if (
-    !links.some(({ url }) => {
+  const links: typeof resume.profile.links = [];
+  let hasHomepage = false;
+  for (const link of resume.profile.links) {
+    const { url } = link;
+    if ([...url].some((char) => char.charCodeAt(0) <= 0x20 || char.charCodeAt(0) === 0x7f))
+      continue;
+    try {
       const parsed = new URL(url);
-      return (
-        parsed.origin === blogUrl.origin &&
-        (parsed.pathname === '/' || parsed.pathname === '') &&
-        !parsed.search &&
-        !parsed.hash
-      );
-    })
-  )
-    links.push({ label: 'Blog', url: blogUrl.href, handle: 'gze1206.net' });
+      if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) continue;
+      const homepage =
+        ['http:', 'https:'].includes(parsed.protocol) &&
+        parsed.hostname === blogUrl.hostname &&
+        !parsed.port &&
+        !parsed.username &&
+        !parsed.password &&
+        parsed.pathname === '/';
+      if (homepage && hasHomepage) continue;
+      if (homepage) hasHomepage = true;
+      links.push(link);
+    } catch {
+      continue;
+    }
+  }
+  if (!hasHomepage) links.push({ label: '블로그', url: blogUrl.href, handle: 'gze1206.net' });
   for (const link of links) {
     const display = link.label.trim() ? link.label : link.url;
     const label = link.handle ? `${display}: ${link.handle}` : display;
@@ -202,7 +213,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
         const ix = item.x - 14;
         const iy = item.y + 5;
         doc.save().strokeColor('#555555').lineWidth(0.8);
-        if (item.icon?.startsWith('mailto:')) {
+        if (item.icon && /^mailto:/i.test(item.icon)) {
           doc
             .rect(ix, iy - 3, 9, 7)
             .moveTo(ix, iy - 3)

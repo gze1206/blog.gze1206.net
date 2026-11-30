@@ -299,28 +299,38 @@ it('긴 라벨은 한 링크 주석만 만들고 많은 링크의 주석은 페�
 });
 
 it('NOR-256 AC-5: 블로그 주소를 추가하며 이미 있으면 중복하지 않는다', async () => {
-  const withoutBlog = await renderResumePdf(
-    makeResume({
-      profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
-      experiences: [],
-      projects: [],
-    }),
-  );
-  expect(withoutBlog.toString('latin1')).toContain('/URI (https://gze1206.net/)');
-  const pdf = await renderResumePdf(
-    makeResume({
-      profile: {
-        name: '이름',
-        headline: '직함',
-        introduction: '소개',
-        skills: ['C#'],
-        links: [{ label: '블로그', url: 'https://gze1206.net/' }],
-      },
-      experiences: [],
-      projects: [],
-    }),
-  );
-  expect(pdf.toString('latin1').match(/\/URI \(https:\/\/gze1206\.net\/\)/g) ?? []).toHaveLength(1);
+  const renderedText = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const withoutBlog = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [],
+        projects: [],
+      }),
+    );
+    expect(withoutBlog.toString('latin1')).toContain('/URI (https://gze1206.net/)');
+    expect(renderedText.mock.calls.map(([value]) => String(value))).toContain(
+      '블로그: gze1206.net',
+    );
+    const pdf = await renderResumePdf(
+      makeResume({
+        profile: {
+          name: '이름',
+          headline: '직함',
+          introduction: '소개',
+          skills: ['C#'],
+          links: [{ label: '블로그', url: 'https://gze1206.net/' }],
+        },
+        experiences: [],
+        projects: [],
+      }),
+    );
+    expect(pdf.toString('latin1').match(/\/URI \(https:\/\/gze1206\.net\/\)/g) ?? []).toHaveLength(
+      1,
+    );
+  } finally {
+    renderedText.mockRestore();
+  }
 });
 
 it('NOR-256 AC-8: 홈페이지 중복을 제거하고 다른 하위 페이지를 보존한다', async () => {
