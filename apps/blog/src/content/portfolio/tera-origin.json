@@ -3,21 +3,31 @@
   "summary": "크래프톤 스콜에서 개발에 참여한 MMORPG의 일본 서비스. 서버와 DB를 관리하고 전투 관련 로직을 다뤘으며, 자동화 테스트 도구를 만들어 검증을 자동화했습니다.",
   "role": "서버 — 프로그램실 플랫폼개발팀",
   "period": "2018.10 – 2020.03",
-  "stack": ["C#", "게임 서버", "DB"],
   "cases": [
     {
-      "title": "일본 서비스 운영과 자동화",
-      "situation": "MMORPG 일본 서비스 개발과 운영에 참여했습니다.",
-      "task": "서버와 DB를 관리하고 전투 관련 로직 및 검증을 담당했습니다.",
-      "action": "전투 관련 로직을 작업하고 자동화 테스트 도구와 개발 편의 도구를 제작했습니다.",
-      "result": "서비스 운영과 검증 자동화 작업을 수행했습니다. 공개된 정량 성과는 없습니다."
+      "title": "테라그램 글을 이미지보다 먼저 표시",
+      "situation": "게임 내 스크린샷 공유 기능인 테라그램에서 큰 이미지가 많이 첨부되면 글 전체가 늦게 표시됐습니다. 타임라인을 스크롤하면서 이미지를 계속 불러오다 앱이 종료되는 문제도 있었습니다.",
+      "task": "이미지 다운로드를 기다리지 않고 글을 읽을 수 있게 하고, 타임라인을 오래 탐색해도 메모리 사용량이 계속 늘지 않도록 해야 했습니다.",
+      "action": "본문부터 표시하고, 이미지 자리에는 크기가 유지되는 로딩 표시를 넣었습니다. UI 코루틴의 불필요한 프레임 대기를 줄이고, 화면에 보이는 항목과 위아래 한 항목씩만 이미지를 메모리에 남겼습니다. 다시 보는 이미지는 기기 캐시에서 읽도록 했습니다.",
+      "result": "2678×1440 이미지가 첨부된 글 5개로 측정했을 때, 기존 글 표시까지 623ms였고 수정 후에는 이미지가 빠진 글 본문과 슬롯이 25ms에 표시됐습니다. 이미지는 이후 비동기로 표시됐으며 5장 표시 측정값은 723ms였습니다. 해당 반복 로딩 테스트에서 메모리는 약 522MB를 유지했습니다."
+    },
+    {
+      "title": "에고 스킬을 기존 스킬 우선순위에 연결",
+      "situation": "새로 도입된 에고 스킬을 시전하는 동안 일반 스킬이 발동되는 문제가 있었습니다. 일반 스킬과 궁극기에는 이미 스킬 간 우선순위 규칙이 있었습니다.",
+      "task": "에고 스킬도 기획자가 설정한 우선순위를 따르도록 하고, 시전 중 일반 스킬이 끼어드는 문제를 해결했습니다.",
+      "action": "일반 스킬의 시전 경로와 비교해 에고 스킬이 별도 로직에서 기존 우선순위 판정을 거치지 않는다는 점을 확인했습니다. 에고 스킬에 같은 우선순위 규칙을 적용했습니다.",
+      "result": "에고 스킬이 다른 스킬과 충돌할 때 기획자가 입력한 우선순위에 따라 시전 여부가 결정되도록 수정했습니다."
+    },
+    {
+      "title": "개발·QA 서버와 테스트 도구로 일본 서비스 지원",
+      "situation": "기존 테라M을 기반으로 테라 오리진의 일본 서비스를 개발했습니다. 새 전투 기능을 검증하는 작업과 개발·QA 서버를 빌드하고 패치하는 작업이 함께 진행됐습니다.",
+      "task": "플랫폼개발팀에서 개발·QA 서버를 관리하고, 테스트 실행과 결과 확인에 필요한 사내 도구 기능을 맡았습니다.",
+      "action": "개발·QA 서버 빌드와 패치를 수행했습니다. 웹 기반 자동화 테스트 도구에 테스트 실행과 결과 확인 기능을 추가하고, 기존 로직과 도구 사용 중 발견된 오류를 수정했습니다.",
+      "result": "개발과 QA에서 사용할 수 있는 테스트 실행·결과 확인 기능을 제공하고, 팀의 일본 출시와 이후 서비스 운영에 참여했습니다."
     }
   ],
-  "highlights": [
-    "일본 서비스 운영과 서버·DB 관리",
-    "전투 관련 로직 작업",
-    "자동화 테스트 툴과 개발 편의 도구 제작"
-  ],
+  "stack": ["C#", "게임 서버", "DB"],
+  "links": [],
   "media": [
     {
       "src": "/img/portfolio/tera-origin.webp",
@@ -26,15 +36,33 @@
       "height": 600
     }
   ],
-  "links": [],
+  "highlights": [
+    "일본 서비스 운영과 서버·DB 관리",
+    "전투 관련 로직 작업",
+    "자동화 테스트 툴과 개발 편의 도구 제작"
+  ],
   "en": {
     "cases": [
       {
-        "title": "Japanese service and testing automation",
-        "situation": "I participated in developing and operating an MMORPG for Japan.",
-        "task": "Manage servers and databases and work on combat logic and verification.",
-        "action": "Worked on combat logic and built automated testing and developer tools.",
-        "result": "Contributed to service operations and test automation. No quantitative outcomes are public."
+        "title": "Showing Teragram posts before their images finished loading",
+        "situation": "In Teragram, an in-game screenshot sharing feature, large image attachments delayed the entire post. The app could also close while users scrolled and continued loading images.",
+        "task": "I needed to make posts readable before attachments finished and stop memory use from continuing to grow as the timeline loaded more images.",
+        "action": "I rendered post text before images and added placeholders to hold the layout. I removed unnecessary frame waits in UI coroutines, kept images only for the visible slot and one slot on either side, and used a device cache for repeat views.",
+        "result": "With five posts carrying 2678×1440 images, the original posts appeared after 623 ms. After the change, post text and slots appeared in 25 ms, and the five images appeared asynchronously with a recorded time of 723 ms. Memory stayed around 522 MB in the recorded repeated-load test."
+      },
+      {
+        "title": "Applying the existing cast-priority rules to Ego Skills",
+        "situation": "When Ego Skills were introduced, ordinary skills could interrupt their casts. Standard and ultimate skills already followed a shared priority rule.",
+        "task": "I needed Ego Skills to respect the priorities set by designers and prevent ordinary skills from interrupting them unexpectedly.",
+        "action": "I compared the two execution paths, found that Ego Skills bypassed the existing priority check, and applied the same rules to them.",
+        "result": "Conflicts between Ego Skills and other casts are resolved according to the priorities that designers enter."
+      },
+      {
+        "title": "Supporting the Japanese release with QA servers and test tools",
+        "situation": "The team was adapting TERA M for the Japanese release of TERA Origin. New combat behavior needed verification while development and QA servers were being built and patched.",
+        "task": "On the platform development team, I helped maintain development and QA servers and improve the internal workflow for running tests and checking results.",
+        "action": "I built and patched development and QA servers, added test execution and result viewing to the web-based automation tool, and fixed issues in existing tool logic and usage.",
+        "result": "I delivered test execution and results features for development and QA and contributed to the Japanese launch and subsequent live operations."
       }
     ],
     "title": "TERA Origin",
