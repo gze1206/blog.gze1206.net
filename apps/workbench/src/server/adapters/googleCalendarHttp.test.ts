@@ -125,7 +125,9 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
   });
   it('NOR-258 AC-16: patch and delete require etags and keep 412/410 distinct', async () => {
     const test = setup([
+      json(item),
       json({ error: { message: 'private' } }, 412),
+      json(item),
       new Response(null, { status: 410 }),
     ]);
     await expect(test.adapter.patch('remote1', '', event)).rejects.toThrow();
@@ -133,10 +135,21 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
     await expect(test.adapter.patch('remote1', '"v1"', event)).rejects.toMatchObject({
       kind: 'conflict',
     });
-    expect(new Headers(callAt(test.fetch, 0)[1]?.headers).get('If-Match')).toBe('"v1"');
-    await expect(test.adapter.delete('remote1', '"v1"')).rejects.toMatchObject({ kind: 'gone' });
-    expect(callAt(test.fetch, 1)[1]?.method).toBe('DELETE');
     expect(new Headers(callAt(test.fetch, 1)[1]?.headers).get('If-Match')).toBe('"v1"');
+    await expect(test.adapter.delete('remote1', '"v1"')).rejects.toMatchObject({ kind: 'gone' });
+    expect(callAt(test.fetch, 3)[1]?.method).toBe('DELETE');
+    expect(new Headers(callAt(test.fetch, 3)[1]?.headers).get('If-Match')).toBe('"v1"');
+  });
+  it('NOR-258 AC-16: never mutates a remote recurring event', async () => {
+    const recurring = { ...item, recurrence: ['RRULE:FREQ=DAILY'] };
+    const test = setup([json(recurring), json(recurring)]);
+    await expect(test.adapter.patch('remote1', '"v1"', event)).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    await expect(test.adapter.delete('remote1', '"v1"')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    expect(test.fetch.mock.calls.map((call) => call[1]?.method)).toEqual(['GET', 'GET']);
   });
   it('NOR-258 AC-17: converts all-day exclusive end and quarantines unsupported remote details', async () => {
     const test = setup([
