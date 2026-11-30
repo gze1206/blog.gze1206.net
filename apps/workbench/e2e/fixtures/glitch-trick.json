@@ -1,0 +1,37 @@
+{
+  "title": "Glitch Trick",
+  "summary": "[Bezi jam #15](https://itch.io/jam/bezi-jam-15)에 출품하기 위해 제작한 웹 게임으로, UNREAL과 BLUEPRINT라는 테마에 맞춰, 모든 플레이어가 공통적으로 지급받은 노드를 매 라운드마다 연결해 자신의 핸드를 변조하는 것으로, 일반적인 트릭테이킹에 블러핑과 심리전/디덕션 요소를 접목한 게임입니다.",
+  "role": "AI를 활용한 1인 개발",
+  "period": "2026.11 – 2026.11",
+  "stack": ["TypeScript", "Three.js", "Peer.js"],
+  "media": [
+    {
+      "src": "/img/portfolio/desktop-en-set-intro-c02dfcb0da4c6027.webp",
+      "alt": "intro",
+      "width": 1200,
+      "height": 675
+    },
+    {
+      "src": "/img/portfolio/desktop-en-compiler-26541cc2b2ea3e0a.webp",
+      "alt": "compiler",
+      "width": 1200,
+      "height": 675
+    },
+    {
+      "src": "/img/portfolio/desktop-en-after-toast-0a169333cdc9003f.webp",
+      "alt": "result",
+      "width": 1200,
+      "height": 675
+    }
+  ],
+  "highlights": ["기획 및 Claude & Codex를 활용한 개발 이후 플레이테스트를 통한 검수 진행"],
+  "thumbnail": "/img/portfolio/desktop-en-compiler-26541cc2b2ea3e0a.webp",
+  "en": {
+    "title": "Glitch Trick",
+    "summary": "[Bezi jam #15](https://itch.io/jam/bezi-jam-15) is a web game created to submit to the event, themed around UNREAL and BLUEPRINT. In it, players connect nodes they receive as a common reward each round to alter their hands, blending traditional trick-taking with elements of bluffing, psychology, and deduction.",
+    "role": "Solo Development Using AI",
+    "highlights": [
+      "After planning and development using Claude & Codex, conduct review through playtesting"
+    ]
+  }
+}

@@ -225,7 +225,7 @@ function ImageUpload({
   }, []);
   return (
     <span className="inline-flex items-center gap-2">
-      <label className="cursor-pointer rounded border border-border px-2 py-1 text-xs text-muted hover:text-foreground">
+      <label className="relative cursor-pointer rounded border border-border px-2 py-1 text-xs text-muted hover:text-foreground">
         {busy ? '올리는 중…' : '이미지 올리기'}
         <input
           accept="image/png,image/jpeg,image/webp"
