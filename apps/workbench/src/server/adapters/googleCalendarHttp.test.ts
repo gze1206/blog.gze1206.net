@@ -1,0 +1,161 @@
+import { describe, expect, it, vi } from 'vitest';
+import { GoogleCalendarHttp, GoogleCalendarError } from './googleCalendarHttp.js';
+import { CursorExpiredError } from '../../core/calendarSync/remote.js';
+
+const localId = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
+const event = {
+  title: 'meeting',
+  date: '2026-12-01',
+  time: '09:00',
+  endTime: '10:00',
+  location: 'room',
+  notes: 'private',
+  exceptions: [],
+  completed: [],
+};
+const item = {
+  id: 'remote1',
+  etag: '"v1"',
+  status: 'confirmed',
+  summary: 'meeting',
+  location: 'room',
+  description: 'private',
+  start: { dateTime: '2026-12-01T00:00:00Z' },
+  end: { dateTime: '2026-12-01T01:00:00Z' },
+};
+function setup(responses: Response[]) {
+  const fetch = vi.fn(async (_url: string, _init?: RequestInit) => {
+    const response = responses.shift();
+    if (!response) throw new Error('unexpected network');
+    return response;
+  });
+  const adapter = new GoogleCalendarHttp({
+    calendarId: 'dedicated@group.calendar.google.com',
+    accessToken: async () => 'fake-secret-token',
+    fetch,
+    timeZone: 'Asia/Seoul',
+  });
+  return { adapter, fetch };
+}
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers });
+
+describe('NOR-258 Google Calendar HTTP adapter', () => {
+  it('NOR-258 AC-13: rejects unsafe calendar identities and never follows redirects', async () => {
+    const fetch = vi.fn();
+    for (const calendarId of ['primary', '../evil', '', 'x/y'])
+      expect(
+        () =>
+          new GoogleCalendarHttp({
+            calendarId,
+            accessToken: async () => 'token',
+            fetch,
+            timeZone: 'UTC',
+          }),
+      ).toThrow();
+    const test = setup([json({ items: [], nextSyncToken: 'sync' })]);
+    await test.adapter.list(null, null);
+    const [url, init] = test.fetch.mock.calls[0]!;
+    expect(new URL(url).origin).toBe('https://www.googleapis.com');
+    expect(new URL(url).pathname).toBe(
+      '/calendar/v3/calendars/dedicated%40group.calendar.google.com/events',
+    );
+    expect(init?.redirect).toBe('error');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer fake-secret-token');
+  });
+  it('NOR-258 AC-14: pages keep sync token, cancelled and recurring events are not assumed deletions', async () => {
+    const test = setup([
+      json({
+        items: [
+          item,
+          { id: 'dead', status: 'cancelled' },
+          { id: 'instance', status: 'cancelled', recurringEventId: 'series' },
+        ],
+        nextPageToken: 'page',
+      }),
+      json({ items: [], nextSyncToken: 'new' }),
+      new Response(null, { status: 410 }),
+    ]);
+    const first = await test.adapter.list('old', null);
+    expect(first.items.map((entry) => entry.kind)).toEqual(['event', 'cancelled', 'unsupported']);
+    expect(first.nextPageToken).toBe('page');
+    expect(first.items[1]).toMatchObject({ kind: 'cancelled', id: 'dead', recurring: 'unknown' });
+    expect((await test.adapter.list('old', 'page')).nextSyncToken).toBe('new');
+    const url = new URL(test.fetch.mock.calls[1]![0]);
+    expect(url.searchParams.get('syncToken')).toBe('old');
+    expect(url.searchParams.get('pageToken')).toBe('page');
+    expect(url.searchParams.get('showDeleted')).toBe('true');
+    await expect(test.adapter.list('old', null)).rejects.toBeInstanceOf(CursorExpiredError);
+  });
+  it('NOR-258 AC-15: insert uses deterministic id and marker and never blindly retries', async () => {
+    const test = setup([json(item, 409)]);
+    await expect(test.adapter.insert(localId, event)).rejects.toMatchObject({ kind: 'conflict' });
+    expect(test.fetch).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(String(test.fetch.mock.calls[0]![1]?.body));
+    expect(body.id).toMatch(/^[0-9a-v]{5,1024}$/);
+    expect(body.extendedProperties.private.workbenchId).toBe(localId);
+    expect(body.start).toEqual({ dateTime: '2026-12-01T00:00:00.000Z', timeZone: 'Asia/Seoul' });
+  });
+  it('NOR-258 AC-16: patch and delete require etags and keep 412/410 distinct', async () => {
+    const test = setup([
+      json({ error: { message: 'private' } }, 412),
+      new Response(null, { status: 410 }),
+    ]);
+    await expect(test.adapter.patch('remote1', '', event)).rejects.toThrow();
+    expect(test.fetch).not.toHaveBeenCalled();
+    await expect(test.adapter.patch('remote1', '"v1"', event)).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    expect(new Headers(test.fetch.mock.calls[0]![1]?.headers).get('If-Match')).toBe('"v1"');
+    await expect(test.adapter.delete('remote1', '"v1"')).rejects.toMatchObject({ kind: 'gone' });
+    expect(test.fetch.mock.calls[1]![1]?.method).toBe('DELETE');
+    expect(new Headers(test.fetch.mock.calls[1]![1]?.headers).get('If-Match')).toBe('"v1"');
+  });
+  it('NOR-258 AC-17: converts all-day exclusive end and quarantines unsupported remote details', async () => {
+    const test = setup([
+      json({
+        items: [
+          {
+            id: 'all',
+            etag: '"a"',
+            summary: 'trip',
+            start: { date: '2024-02-28' },
+            end: { date: '2024-03-01' },
+          },
+          { ...item, attendees: [{ email: 'hidden' }] },
+        ],
+        nextSyncToken: 'done',
+      }),
+    ]);
+    const result = await test.adapter.list(null, null);
+    expect(result.items[0]).toMatchObject({
+      kind: 'event',
+      event: { date: '2024-02-28', endDate: '2024-02-29' },
+    });
+    expect(result.items[1]).toMatchObject({ kind: 'unsupported' });
+  });
+  it('NOR-258 AC-18: redacts remote and network errors and classifies rate limits', async () => {
+    const test = setup([
+      json(
+        { error: { message: 'secret response', errors: [{ reason: 'rateLimitExceeded' }] } },
+        403,
+        { 'Retry-After': '12' },
+      ),
+    ]);
+    const error = await test.adapter.list(null, null).catch((value: unknown) => value);
+    expect(error).toBeInstanceOf(GoogleCalendarError);
+    expect(error).toMatchObject({ kind: 'rate_limit', retryAfterSeconds: 12 });
+    expect(String(error)).not.toContain('secret response');
+    expect(String(error)).not.toContain('fake-secret-token');
+    const failing = new GoogleCalendarHttp({
+      calendarId: 'dedicated@group.calendar.google.com',
+      accessToken: async () => 'fake-secret-token',
+      fetch: async () => {
+        throw new Error('private fake-secret-token');
+      },
+      timeZone: 'UTC',
+    });
+    await expect(failing.list(null, null)).rejects.toThrow('network');
+    await expect(failing.list(null, null)).rejects.not.toThrow('fake-secret-token');
+  });
+});
