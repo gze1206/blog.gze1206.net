@@ -95,6 +95,29 @@ it('제출용 PDF는 캐시하지 않고 실제 PDF 파일로 반환한다', asy
 });
 
 describe('/api/site', () => {
+  it('NOR-256 AC-1: 한영 기술 그룹의 미등록 키를 검토와 발행에서 거부한다', async () => {
+    const profile = { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] };
+    const group = { title: '기술', items: ['설명'], extra: '허용되지 않음' };
+    for (const data of [
+      { ...profile, skillGroups: [group] },
+      { ...profile, en: { headline: 'Dev', introduction: 'Intro', skillGroups: [group] } },
+    ]) {
+      for (const endpoint of ['/api/site/review', '/api/site/confirm']) {
+        const change = { collection: 'profile', id: 'profile', data };
+        const response = await (
+          await app()
+        ).request(
+          endpoint,
+          post(
+            endpoint.endsWith('/confirm')
+              ? { ...change, confirmPublish: true, reviewId: 'r'.repeat(43) }
+              : change,
+          ),
+        );
+        expect(response.status).toBe(400);
+      }
+    }
+  });
   it('사례의 미등록 중첩 필드는 공개 검토와 발행에서 거부한다', async () => {
     const work = { title: 't', summary: 's', stack: ['C#'] };
     const item = {

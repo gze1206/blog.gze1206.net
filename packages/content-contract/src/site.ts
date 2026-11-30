@@ -134,6 +134,13 @@ export const portfolioSchema = z
     if (value.period !== undefined) checkPeriod(value.period, context);
   });
 
+const skillGroupSchema = z
+  .object({
+    title: z.string().min(1),
+    items: z.array(z.string().min(1)).min(1),
+  })
+  .strict();
+
 export const profileSchema = z.object({
   name: z.string().min(1),
   headline: z.string().min(1),
@@ -144,6 +151,7 @@ export const profileSchema = z.object({
   tagline: z.string().min(1).optional(),
   introduction: z.string().min(1),
   skills: z.array(z.string().min(1)).min(1),
+  skillGroups: z.array(skillGroupSchema).optional(),
   /**
    * About 페이지의 본문 문단들 (NOR-156). 홈의 한 줄 소개보다 길게, 어떤 일을 어떻게
    * 하는 사람인지 설명한다. 비어 있으면 About 은 `introduction` 만 보여 준다.
@@ -170,6 +178,7 @@ export const profileSchema = z.object({
       headline: z.string().min(1),
       tagline: z.string().min(1).optional(),
       introduction: z.string().min(1),
+      skillGroups: z.array(skillGroupSchema).optional(),
       about: z.array(z.string().min(1)).default([]),
       linkLabels: z.record(z.string(), z.string().min(1)).default({}),
     })

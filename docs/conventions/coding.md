@@ -52,6 +52,7 @@ docs/                   # 저장소 공통 계획·규약·ADR·spec (루트에 
   - 상대 경로 import 를 풀었을 때 자기 패키지 디렉터리를 벗어난다(예: `../../workbench/src/…`).
   - 다른 앱의 패키지 이름(`@gze1206/blog`, `@gze1206/workbench`, 하위 경로 포함)을 import 한다.
 - 워크스페이스 패키지는 빌드 없이 TS 소스를 `exports` 로 내보낸다. 블로그는 Astro(Vite)가 바로 읽고, 워크벤치 서버는 tsup 이 `@gze1206/content-contract` 를 번들에 넣는다(`noExternal`). 그래서 워크벤치 이미지에는 워크스페이스 패키지가 필요 없다.
+- `content-contract` 의 포트폴리오 소개 파서는 Markdoc 을 직접 사용하므로 `@markdoc/markdoc` 을 런타임 의존성으로 선언한다.
 
 ## 린트·포맷
 

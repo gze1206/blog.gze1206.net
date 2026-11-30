@@ -1,5 +1,194 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import PDFDocument from 'pdfkit';
 import { makeResume, renderResumePdf } from './index.ts';
+
+it('공개 프로젝트 소개의 안전한 링크를 표시명과 PDF 링크로 출력한다', async () => {
+  const project = {
+    title: '샘플 프로젝트',
+    summary: '[행사 링크](https://example.com/event)에 참여했습니다',
+  };
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const bytes = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [],
+        projects: [{ id: 'glitch', data: { ...project, stack: ['C#'] } }],
+      }),
+    );
+    const rendered = text.mock.calls.map(([value]) => String(value)).join('');
+    expect(rendered).toContain('행사 링크');
+    expect(rendered).not.toContain('[행사 링크]');
+    expect(rendered).not.toContain('https://example.com/event');
+    expect(rendered).toContain('기술 스택');
+    expect(
+      (bytes.toString('latin1').match(/\/URI \(https:\/\/example\.com\/event\)/g) ?? []).length,
+    ).toBe(1);
+  } finally {
+    text.mockRestore();
+  }
+});
+
+it('NOR-256 AC-3: 기술 그룹과 여러 프로젝트의 모든 사례 내용을 표시한다', async () => {
+  const groups = Array.from({ length: 3 }, (_, i) => ({
+    title: `그룹${i}`,
+    items: [`기술설명${i}`],
+  }));
+  const projects = Array.from({ length: 5 }, (_, i) => ({
+    id: `project-${i}`,
+    data: {
+      title: `프로젝트${i}`,
+      summary: '[링크](https://example.com)',
+      stack: ['C#'],
+      cases: Array.from({ length: 3 }, (_, j) => ({
+        title: `사례${i}-${j}`,
+        situation: `상황${i}-${j}`,
+        task: `과제${i}-${j}`,
+        action: `행동${i}-${j}`,
+        result: `결과${i}-${j}`,
+      })),
+    },
+  }));
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const pdf = await renderResumePdf(
+      makeResume({
+        profile: {
+          name: '이름',
+          headline: '직함',
+          introduction: '소개',
+          skills: ['C#'],
+          skillGroups: groups,
+        },
+        experiences: [],
+        projects,
+      }),
+    );
+    const rendered = text.mock.calls.map(([value]) => String(value)).join('');
+    for (const group of groups) expect(rendered).toContain(group.title + group.items[0]);
+    for (const { data } of projects)
+      for (const item of data.cases)
+        for (const value of Object.values(item)) expect(rendered).toContain(value);
+    expect((pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(2);
+  } finally {
+    text.mockRestore();
+  }
+});
+
+it('NOR-256 AC-4: 긴 한글을 보존하면서 글꼴 폭 캐시를 누적하지 않는다', async () => {
+  const intro = Array.from({ length: 5000 }, (_, i) =>
+    String.fromCharCode(44032 + ((i * 137) % 11172)),
+  ).join('');
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const pdf = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '개발자', introduction: intro, skills: ['C#'] },
+        experiences: [],
+        projects: [],
+      }),
+    );
+    expect(text.mock.calls.map(([value]) => String(value)).join('')).toContain(intro);
+    const contexts = text.mock.contexts as unknown as { options: { fontLayoutCache?: boolean } }[];
+    expect(contexts[0]?.options.fontLayoutCache).toBe(false);
+    expect((pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(1);
+  } finally {
+    text.mockRestore();
+  }
+}, 15000);
+
+it('빈 첫 줄 뒤의 링크에 유효한 주석을 넣는다', async () => {
+  const pdf = await renderResumePdf(
+    makeResume({
+      profile: {
+        name: '이름',
+        headline: '직함',
+        introduction: '소개',
+        skills: ['C#'],
+        links: [{ label: '\n링크', url: 'https://example.com/first' }],
+      },
+      experiences: [],
+      projects: [],
+    }),
+  );
+  const text = pdf.toString('latin1');
+  expect(text).toContain('/URI (https://example.com/first)');
+  const rect = /\/Rect \[([^\]]+)\]/.exec(text)?.[1]?.split(/\s+/).map(Number) ?? [];
+  expect((rect[2] ?? 0) - (rect[0] ?? 0)).toBeGreaterThan(0);
+});
+
+it('공백만 있는 링크 라벨은 주소를 표시하고 유효한 주석을 넣는다', async () => {
+  const pdf = await renderResumePdf(
+    makeResume({
+      profile: {
+        name: '이름',
+        headline: '직함',
+        introduction: '소개',
+        skills: ['C#'],
+        links: [{ label: '   ', url: 'https://example.com/blank' }],
+      },
+      experiences: [],
+      projects: [],
+    }),
+  );
+  const text = pdf.toString('latin1');
+  expect(text).toContain('/URI (https://example.com/blank)');
+  const rect = /\/Rect \[([^\]]+)\]/.exec(text)?.[1]?.split(/\s+/).map(Number) ?? [];
+  expect((rect[2] ?? 0) - (rect[0] ?? 0)).toBeGreaterThan(0);
+});
+
+it('긴 회사 이름의 줄은 서로 겹치지 않는다', async () => {
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [
+          {
+            id: 'long',
+            data: {
+              organization: '기관'.repeat(100),
+              role: '개발',
+              period: '2020.01 – 현재',
+              visible: true,
+              highlights: ['업무'],
+            },
+          },
+        ],
+        projects: [],
+      }),
+    );
+    const positions = text.mock.calls
+      .filter(([value]) => String(value).startsWith('기관'))
+      .map(([, , y]) => Number(y));
+    expect(positions.length).toBeGreaterThan(1);
+    for (let i = 1; i < positions.length; i++) {
+      const previous = positions[i - 1] ?? 0;
+      const current = positions[i] ?? 0;
+      expect(current === 41 || current - previous >= 20).toBe(true);
+    }
+  } finally {
+    text.mockRestore();
+  }
+});
+
+it('위험 링크와 코드 예시는 원문으로 표시하고 링크 주석을 만들지 않는다', async () => {
+  const summary = '[위험](javascript:alert(1)) `[코드](https://example.com/code)`';
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const bytes = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [],
+        projects: [{ id: 'test', data: { title: '프로젝트', summary, stack: ['C#'] } }],
+      }),
+    );
+    expect(text.mock.calls.map(([value]) => String(value)).join('')).toContain(summary);
+    expect(bytes.toString('latin1')).not.toContain('/URI (');
+  } finally {
+    text.mockRestore();
+  }
+});
 
 it('공개 이력서에서 숨김 표시된 경력을 제거하고 중요도 순서를 적용한다', () => {
   const result = makeResume({
@@ -44,6 +233,68 @@ it('A4 PDF를 생성한다', async () => {
   const bytes = await renderResumePdf(data);
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
   expect(bytes.length).toBeGreaterThan(1000);
+});
+
+it('긴 프로젝트 행을 여러 A4 페이지로 넘기고 링크를 보존한다', async () => {
+  const data = makeResume({
+    profile: {
+      name: '김개발',
+      headline: '개발자',
+      introduction: '소개',
+      skills: ['C#'],
+      links: [{ label: '사이트', url: 'https://example.com' }],
+    },
+    experiences: [],
+    projects: [
+      {
+        id: 'long',
+        data: { title: '긴 프로젝트', summary: '긴 설명입니다. '.repeat(500), stack: ['C#'] },
+      },
+    ],
+  });
+  const pdf = (await renderResumePdf(data)).toString('latin1');
+  expect((pdf.match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(1);
+  expect(pdf).toContain('https://example.com');
+  expect(pdf).toMatch(/\/MediaBox \[0 0 595\.28 841\.89\]/);
+});
+
+it('긴 이름과 직함은 페이지를 넘기며 다음 내용과 겹치지 않는다', async () => {
+  const resume = makeResume({
+    profile: {
+      name: '긴이름'.repeat(500),
+      headline: '긴직함'.repeat(500),
+      introduction: '소개',
+      skills: ['C#'],
+    },
+    experiences: [],
+    projects: [],
+  });
+  const pdf = (await renderResumePdf(resume)).toString('latin1');
+  expect((pdf.match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(2);
+});
+
+it('긴 라벨은 한 링크 주석만 만들고 많은 링크의 주석은 페이지 안에 둔다', async () => {
+  const links = Array.from({ length: 65 }, (_, i) => ({
+    label: i === 0 ? '긴라벨'.repeat(70) : `link-${i}`,
+    url: `https://example.com/${i}`,
+  }));
+  const resume = makeResume({
+    profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'], links },
+    experiences: [],
+    projects: [],
+  });
+  const pdf = (await renderResumePdf(resume)).toString('latin1');
+  expect((pdf.match(/\/URI \(https:\/\/example\.com\/0\)/g) ?? []).length).toBe(1);
+  const rectangles = [...pdf.matchAll(/\/Rect \[([^\]]+)\]/g)].map((match) =>
+    (match[1] ?? '').trim().split(/\s+/).map(Number),
+  );
+  expect(rectangles).toHaveLength(links.length);
+  for (const [x1, y1, x2, y2] of rectangles) {
+    expect(x1).toBeGreaterThanOrEqual(41);
+    expect(x2).toBeLessThanOrEqual(554);
+    expect(y1).toBeGreaterThanOrEqual(41);
+    expect(y2).toBeLessThanOrEqual(801);
+  }
 });
 
 it('학력을 경력과 분리하되 순서를 유지한다', () => {

@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
+it('한영 기술 그룹을 행에서 편집하고 배열로 되돌린다', async () => {
+  const { SITE_FIELDS, applyFormValue, toFormValue } = await form();
+  for (const key of ['skillGroups', 'en.skillGroups']) {
+    const field = SITE_FIELDS.profile.find((item) => item.key === key);
+    if (!field || field.type !== 'rows') throw new Error('missing group editor');
+    const data = key.startsWith('en.')
+      ? { en: { skillGroups: [{ title: 'Games', items: ['one', 'two'] }] } }
+      : { skillGroups: [{ title: '게임', items: ['하나', '둘'] }] };
+    const rows = toFormValue(field, data);
+    expect(Array.isArray(rows) && rows[0]?.items).toContain('\n');
+    expect(applyFormValue(data, field, rows)).toEqual(data);
+  }
+});
+
 async function form() {
   const mod = await import('./siteForm.js');
   expect(mod).toHaveProperty('SITE_FIELDS');

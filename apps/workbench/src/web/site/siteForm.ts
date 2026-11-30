@@ -11,6 +11,7 @@ export interface RowColumn {
   readonly label: string;
   readonly optional?: boolean;
   readonly number?: boolean;
+  readonly lines?: boolean;
 }
 
 export type SiteField =
@@ -68,12 +69,30 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     { key: 'tagline', label: '홈 한 줄', type: 'text', optional: true },
     { key: 'introduction', label: '소개', type: 'textarea' },
     { key: 'skills', label: '기술(한 줄에 하나)', type: 'lines' },
+    {
+      key: 'skillGroups',
+      label: '기술 그룹',
+      type: 'rows',
+      columns: [
+        { key: 'title', label: '그룹 제목' },
+        { key: 'items', label: '설명(한 줄에 하나)', lines: true },
+      ],
+    },
     { key: 'about', label: '소개 페이지 문단(빈 줄로 구분)', type: 'paragraphs' },
     // 영어판(NOR-251·252). 비면 블로그가 한국어 값을 쓴다. 라벨은 영어로 써서 한국어 칸 라벨과 겹치지 않게 한다.
     { key: 'en.name', label: 'EN · Name', type: 'text', optional: true },
     { key: 'en.headline', label: 'EN · Headline', type: 'text', optional: true },
     { key: 'en.tagline', label: 'EN · Tagline', type: 'text', optional: true },
     { key: 'en.introduction', label: 'EN · Introduction', type: 'textarea', optional: true },
+    {
+      key: 'en.skillGroups',
+      label: 'EN · Skill groups',
+      type: 'rows',
+      columns: [
+        { key: 'title', label: 'Group title' },
+        { key: 'items', label: 'Items (one per line)', lines: true },
+      ],
+    },
     { key: 'en.about', label: 'EN · About paragraphs (blank line between)', type: 'paragraphs' },
     {
       key: 'links',
@@ -229,8 +248,15 @@ export function toFormValue(field: SiteField, data: Data): FormValue {
             // 원래 행을 함께 들고 다녀, 되돌려 쓸 때 화면에 없는 필드와 순서를 지킨다.
             // 행 id 는 데이터 순서로 정해 다시 그려도 같다. 올리기 결과를 맞는 행에 넣는 데 쓴다.
             const row: Row = { [ROW_ID]: `i${index}`, [ROW_SOURCE]: JSON.stringify(record) };
-            for (const column of field.columns)
-              row[column.key] = record[column.key] === undefined ? '' : String(record[column.key]);
+            for (const column of field.columns) {
+              const cell = record[column.key];
+              row[column.key] =
+                column.lines && Array.isArray(cell)
+                  ? cell.map(String).join('\n')
+                  : cell === undefined
+                    ? ''
+                    : String(cell);
+            }
             return row;
           })
         : [];
@@ -289,7 +315,14 @@ export function applyFormValue(
             Reflect.deleteProperty(item, column.key);
             continue;
           }
-          item[column.key] = column.number && /^\d+$/u.test(cell) ? Number(cell) : cell;
+          item[column.key] = column.lines
+            ? cell
+                .split('\n')
+                .map((line) => line.trim())
+                .filter(Boolean)
+            : column.number && /^\d+$/u.test(cell)
+              ? Number(cell)
+              : cell;
         }
         return item;
       });

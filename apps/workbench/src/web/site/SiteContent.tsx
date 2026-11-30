@@ -323,16 +323,27 @@ function FieldInput({
               </div>
             ) : null}
             <div className={field.images ? 'grid flex-1 grid-cols-2 gap-2' : 'flex flex-1 gap-2'}>
-              {field.columns.map((column) => (
-                <input
-                  aria-label={`${field.label} ${index + 1} ${column.label}`}
-                  className="min-w-0 flex-1 rounded-md border border-border bg-surface px-2 py-1.5 text-sm"
-                  key={column.key}
-                  onChange={(event) => change(rowId(row), { [column.key]: event.target.value })}
-                  placeholder={column.optional ? `${column.label}(선택)` : column.label}
-                  value={row[column.key] ?? ''}
-                />
-              ))}
+              {field.columns.map((column) =>
+                column.lines ? (
+                  <textarea
+                    aria-label={`${field.label} ${index + 1} ${column.label}`}
+                    className="min-w-0 flex-1 rounded-md border border-border bg-surface px-2 py-1.5 text-sm"
+                    key={column.key}
+                    onChange={(event) => change(rowId(row), { [column.key]: event.target.value })}
+                    placeholder={column.label}
+                    value={row[column.key] ?? ''}
+                  />
+                ) : (
+                  <input
+                    aria-label={`${field.label} ${index + 1} ${column.label}`}
+                    className="min-w-0 flex-1 rounded-md border border-border bg-surface px-2 py-1.5 text-sm"
+                    key={column.key}
+                    onChange={(event) => change(rowId(row), { [column.key]: event.target.value })}
+                    placeholder={column.optional ? `${column.label}(선택)` : column.label}
+                    value={row[column.key] ?? ''}
+                  />
+                ),
+              )}
             </div>
             <button
               aria-label={`${field.label} ${index + 1} 삭제`}

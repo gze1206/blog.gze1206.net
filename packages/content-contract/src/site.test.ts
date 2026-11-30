@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
+it('기술 그룹은 한영 선택 필드로 보존하고 구형 프로필도 읽는다', async () => {
+  const { profileSchema } = await import('./index.ts');
+  const legacy = { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] };
+  expect(profileSchema.parse(legacy).skillGroups).toBeUndefined();
+  const skillGroups = [{ title: '게임', items: ['클라이언트 개발'] }];
+  const english = [{ title: 'Games', items: ['Client development'] }];
+  const parsed = profileSchema.parse({
+    ...legacy,
+    skillGroups,
+    en: { headline: 'Dev', introduction: 'Intro', skillGroups: english },
+  });
+  expect(parsed.skillGroups).toEqual(skillGroups);
+  expect(parsed.en?.skillGroups).toEqual(english);
+});
+
 describe('사이트 콘텐츠 계약', () => {
   it('사례와 중요도는 검증하고 입력 순서를 보존한다', async () => {
     const { portfolioSchema } = await import('./index.ts');

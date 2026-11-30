@@ -13,6 +13,8 @@ interface ProfileLike {
   readonly introduction: string;
   readonly about: readonly string[];
   readonly skills: readonly string[];
+  readonly skillGroups?:
+    readonly { readonly title: string; readonly items: readonly string[] }[] | undefined;
   readonly links: readonly {
     readonly label: string;
     readonly url: string;
@@ -25,6 +27,8 @@ interface ProfileLike {
         readonly tagline?: string | undefined;
         readonly introduction: string;
         readonly about: readonly string[];
+        readonly skillGroups?:
+          readonly { readonly title: string; readonly items: readonly string[] }[] | undefined;
         readonly linkLabels: Readonly<Record<string, string>>;
       }
     | undefined;
@@ -40,6 +44,7 @@ export function localizeProfile<T extends ProfileLike>(profile: T, lang: Lang) {
     tagline: en.tagline ?? profile.tagline,
     introduction: en.introduction,
     about: en.about.length > 0 ? en.about : profile.about,
+    skillGroups: en.skillGroups?.length ? en.skillGroups : profile.skillGroups,
     links: profile.links.map((link) => ({
       ...link,
       label: en.linkLabels[link.label] ?? link.label,
