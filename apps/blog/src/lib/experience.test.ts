@@ -41,3 +41,36 @@ describe('selectVisibleExperiences', () => {
     ).toEqual(['current', 'old']);
   });
 });
+
+describe('selectLatestCareer', () => {
+  it('학력을 제외하고 정렬된 경력 중 최신 항목을 선택한다', async () => {
+    const { selectLatestCareer } = await import('./experience');
+    const school = {
+      ...experience({ id: 'school', endDate: null, visible: true }),
+      data: {
+        ...experience({ id: 'school', endDate: null, visible: true }).data,
+        kind: 'education' as const,
+      },
+    };
+    const job = {
+      ...experience({ id: 'job', endDate: '2024-01-01', visible: true }),
+      data: {
+        ...experience({ id: 'job', endDate: '2024-01-01', visible: true }).data,
+        kind: 'experience' as const,
+      },
+    };
+    expect(selectLatestCareer([school, job])?.id).toBe('job');
+    expect(selectLatestCareer([school])).toBeUndefined();
+    expect(selectLatestCareer([])).toBeUndefined();
+  });
+});
+
+describe('latestCareerLabel', () => {
+  it('현재 재직과 종료된 경력의 한영 표제가 같은 뜻을 전달한다', async () => {
+    const { latestCareerLabel } = await import('./experience');
+    expect(latestCareerLabel(null, 'ko')).toBe('지금 하는 일');
+    expect(latestCareerLabel(null, 'en')).toBe('Current role');
+    expect(latestCareerLabel(new Date('2024-01-01'), 'ko')).toBe('가장 최근 경력');
+    expect(latestCareerLabel(new Date('2024-01-01'), 'en')).toBe('Latest experience');
+  });
+});

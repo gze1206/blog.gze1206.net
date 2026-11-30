@@ -44,6 +44,7 @@ const en = lang === 'en';
                 fetchpriority={index === 0 ? 'high' : 'low'}
               />
             )}
+            {!image && <div class="portfolio-hero__image" aria-hidden="true" />}
             <div class="portfolio-hero__body">
               <h2>{entry.data.title}</h2>
               {entry.data.role && <p>{entry.data.role}</p>}

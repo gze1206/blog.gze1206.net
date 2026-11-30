@@ -97,6 +97,9 @@ const LINK_LABELS: Record<string, string> = en
                         decoding="async"
                       />
                     ))}
+                {!covers.get(entry.id) && entry.data.media.length === 0 && (
+                  <div class="portfolio-card__image" aria-hidden="true" />
+                )}
                 <div class="portfolio-card__body">
                   <h2 class="portfolio-card__title">
                     <a href={localizePath(lang, `/portfolio/${entry.id}`)}>{entry.data.title}</a>
@@ -120,28 +123,30 @@ const LINK_LABELS: Record<string, string> = en
                       <li class="stack-token">{technology}</li>
                     ))}
                   </ul>
-                  <p class="portfolio-card__links">
-                    <a class="home-text-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
-                      {en ? 'Project details →' : '프로젝트 자세히 보기 →'}
-                    </a>
-                  </p>
-                  {entry.data.links.length > 0 && (
-                    <div class="portfolio-card__links">
-                      {entry.data.links
-                        .flatMap((link) => Object.entries(link))
-                        .map(([kind, url]) => (
-                          <a
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="home-text-link"
-                            aria-label={`${entry.data.title} ${LINK_LABELS[kind] ?? kind}`}
-                          >
-                            {LINK_LABELS[kind] ?? kind}
-                          </a>
-                        ))}
-                    </div>
-                  )}
+                  <div class="portfolio-card__actions">
+                    <p class="portfolio-card__links">
+                      <a class="home-text-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
+                        {en ? 'Project details →' : '프로젝트 자세히 보기 →'}
+                      </a>
+                    </p>
+                    {entry.data.links.length > 0 && (
+                      <div class="portfolio-card__links">
+                        {entry.data.links
+                          .flatMap((link) => Object.entries(link))
+                          .map(([kind, url]) => (
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="home-text-link"
+                              aria-label={`${entry.data.title} ${LINK_LABELS[kind] ?? kind}`}
+                            >
+                              {LINK_LABELS[kind] ?? kind}
+                            </a>
+                          ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </article>
             </li>

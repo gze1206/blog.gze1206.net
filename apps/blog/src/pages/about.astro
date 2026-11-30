@@ -36,8 +36,11 @@ const [profileEntry, experienceEntries, books] = await Promise.all([
 const profile = { data: localizeProfile(profileEntry.data, lang) };
 const experiences = experienceEntries.map((entry) => ({
   id: entry.id,
+  kind: entry.data.kind,
   data: localizeExperience(entry.data, lang),
 }));
+const careers = experiences.filter((entry) => entry.kind !== 'education');
+const education = experiences.filter((entry) => entry.kind === 'education');
 const pair = en ? aboutPathFor('ko') : aboutPathFor('en');
 function aboutPathFor(target: 'ko' | 'en') {
   return localizePath(target, '/about');
@@ -75,14 +78,14 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
       </p>
     </section>
 
-    <aside class="about__side">
-      <section aria-labelledby="about-skills-heading">
-        <h2 id="about-skills-heading" class="about__side-heading">
-          {en ? 'Tools I use' : '주로 쓰는 것'}
-        </h2>
-        {
-          profile.data.skillGroups?.length ? (
-            profile.data.skillGroups.map((group) => (
+    <section class="about__skills" aria-labelledby="about-skills-heading">
+      <h2 id="about-skills-heading" class="about__side-heading">
+        {en ? 'Tools I use' : '주로 쓰는 것'}
+      </h2>
+      {
+        profile.data.skillGroups?.length ? (
+          <div class="about__skill-grid">
+            {profile.data.skillGroups.map((group) => (
               <div class="about__skill-group">
                 <h3>{group.title}</h3>
                 <ul>
@@ -91,17 +94,19 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
                   ))}
                 </ul>
               </div>
-            ))
-          ) : (
-            <ul class="portfolio-card__stack">
-              {profile.data.skills.map((skill) => (
-                <li class="stack-token">{skill}</li>
-              ))}
-            </ul>
-          )
-        }
-      </section>
+            ))}
+          </div>
+        ) : (
+          <ul class="portfolio-card__stack">
+            {profile.data.skills.map((skill) => (
+              <li class="stack-token">{skill}</li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
 
+    <aside class="about__side">
       {
         recentBooks.length > 0 && (
           <section aria-labelledby="about-reading-heading">
@@ -167,36 +172,60 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
     </aside>
 
     {
-      experiences.length > 0 && (
-        <section class="about__career" aria-labelledby="about-career-heading">
-          <h2 id="about-career-heading" class="taxonomy-section__title">
-            {en ? 'Experience' : '경력'}
-          </h2>
-          <ol class="career-timeline">
-            {experiences.map((experience) => (
-              <li>
-                <details class="career-entry">
-                  <summary class="career-entry__summary">
-                    <span class="career-entry__period">{experience.data.period}</span>
-                    <span class="career-entry__organization">{experience.data.organization}</span>
-                    <span class="career-entry__role">{experience.data.role}</span>
-                  </summary>
-                  <ul class="career-entry__highlights">
-                    {experience.data.highlights.map((highlight) => (
-                      <li>{highlight}</li>
-                    ))}
-                  </ul>
-                  <a
-                    class="home-text-link"
-                    href={localizePath(lang, `/experience/${experience.id}`)}
-                  >
-                    {en ? 'Experience details →' : '경력 자세히 보기 →'}
-                  </a>
-                </details>
-              </li>
-            ))}
-          </ol>
-        </section>
+      [
+        {
+          entries: careers,
+          className: 'about__career',
+          id: 'about-career-heading',
+          heading: en ? 'Experience' : '경력',
+        },
+        {
+          entries: education,
+          className: 'about__education',
+          id: 'about-education-heading',
+          heading: en ? 'Education' : '학력',
+        },
+      ].map(
+        ({ entries, className, id, heading }) =>
+          entries.length > 0 && (
+            <section class={className} aria-labelledby={id}>
+              <h2 id={id} class="taxonomy-section__title">
+                {heading}
+              </h2>
+              <ol class="career-timeline">
+                {entries.map((experience) => (
+                  <li>
+                    <details class="career-entry">
+                      <summary class="career-entry__summary">
+                        <span class="career-entry__period">{experience.data.period}</span>
+                        <span class="career-entry__organization">
+                          {experience.data.organization}
+                        </span>
+                        <span class="career-entry__role">{experience.data.role}</span>
+                      </summary>
+                      <ul class="career-entry__highlights">
+                        {experience.data.highlights.map((highlight) => (
+                          <li>{highlight}</li>
+                        ))}
+                      </ul>
+                      <a
+                        class="home-text-link career-entry__link"
+                        href={localizePath(lang, `/experience/${experience.id}`)}
+                      >
+                        {experience.kind === 'education'
+                          ? en
+                            ? 'Details →'
+                            : '자세히 보기 →'
+                          : en
+                            ? 'Experience details →'
+                            : '경력 자세히 보기 →'}
+                      </a>
+                    </details>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ),
       )
     }
   </div>

@@ -6,12 +6,22 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import PostCard from '../../components/PostCard.astro';
-import { getVisiblePosts } from '../../lib/content';
+import { getProfile, getVisiblePosts } from '../../lib/content';
 import { blogPagePath } from '../../lib/routes';
 import { UI } from '../../lib/i18n';
+import { getVisibleExperiences, selectLatestCareer, latestCareerLabel } from '../../lib/experience';
+import { localizeExperience, localizeProfile } from '../../lib/site-i18n';
 
 const ui = UI.en;
-const posts = (await getVisiblePosts('en')).slice(0, 5);
+const [allPosts, profileEntry, experiences] = await Promise.all([
+  getVisiblePosts('en'),
+  getProfile(),
+  getVisibleExperiences(),
+]);
+const posts = allPosts.slice(0, 2);
+const profile = localizeProfile(profileEntry.data, 'en');
+const latestCareer = selectLatestCareer(experiences);
+const latestExperience = latestCareer && localizeExperience(latestCareer.data, 'en');
 ---
 
 <BaseLayout
@@ -28,6 +38,25 @@ const posts = (await getVisiblePosts('en')).slice(0, 5);
         Game client and server developer. Most posts on this site are written in Korean; the ones
         below are in English.
       </p>
+      <dl class="home-facts">
+        {
+          latestExperience && latestCareer && (
+            <div class="home-fact">
+              <>
+                <dt>{latestCareerLabel(latestCareer.data.endDate, 'en')}</dt>
+                <dd>
+                  {latestExperience.organization} · {latestExperience.role}
+                </dd>
+              </>
+            </div>
+          )
+        }
+        <div class="home-fact"><dt>Tools I use</dt><dd>{profile.skills.join(' · ')}</dd></div>
+      </dl>
+      <nav class="home-shortcuts" aria-label="Explore more">
+        <a href="/en/about" class="home-text-link">About and experience →</a>
+        <a href="/en/portfolio" class="home-text-link">See portfolio →</a>
+      </nav>
     </div>
     <section aria-labelledby="recent-posts">
       <h2 id="recent-posts" class="mt-10 text-xl font-bold">Recent posts</h2>
