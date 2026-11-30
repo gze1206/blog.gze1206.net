@@ -44,6 +44,29 @@ describe('NOR-258 Google event conversion', () => {
       completed: [],
     });
   });
+  it('NOR-258 AC-11: rejects values that local normalization would silently alter', () => {
+    const event = {
+      summary: ' meeting ',
+      location: 'room',
+      start: { date: '2024-01-01' },
+      end: { date: '2024-01-02' },
+    };
+    expect(() => fromGoogleEvent(event, 'UTC')).toThrow();
+    expect(() =>
+      fromGoogleEvent({ ...event, summary: 'meeting', location: ' room ' }, 'UTC'),
+    ).toThrow();
+    expect(() =>
+      fromGoogleEvent(
+        {
+          ...event,
+          summary: 'meeting',
+          start: { date: '0099-01-01' },
+          end: { date: '0099-01-02' },
+        },
+        'UTC',
+      ),
+    ).toThrow();
+  });
   it('NOR-258 AC-11: rejects recurring, lossy, ambiguous and invalid inputs', () => {
     const event = {
       summary: 'x',
