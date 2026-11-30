@@ -16,6 +16,7 @@ import EmptyState from '../components/EmptyState.astro';
 import { langFromPath, localizePath } from '../lib/i18n';
 import { localizePortfolio } from '../lib/site-i18n';
 import PortfolioSummary from '../components/PortfolioSummary.astro';
+import PortfolioHero from '../components/PortfolioHero.astro';
 
 // `/en/portfolio` 도 이 페이지를 그린다. 언어는 경로에서 읽는다(NOR-251).
 const lang = langFromPath(Astro.url.pathname);
@@ -66,89 +67,87 @@ const LINK_LABELS: Record<string, string> = en
     entries.length === 0 ? (
       <EmptyState message={en ? 'No public work yet.' : '공개된 작업이 아직 없습니다.'} />
     ) : (
-      <ol class="portfolio-list">
-        {entries.map((entry, index) => (
-          <li class:list={[{ 'portfolio-list__featured': index === 0 }]}>
-            <article class="portfolio-card">
-              {covers.get(entry.id) && (
-                <img
-                  class="portfolio-card__image"
-                  src={covers.get(entry.id)?.src}
-                  alt={covers.get(entry.id)?.alt}
-                  width={covers.get(entry.id)?.width}
-                  height={covers.get(entry.id)?.height}
-                  decoding="async"
-                />
-              )}
-              {!covers.get(entry.id) &&
-                entry.data.media
-                  .slice(0, 1)
-                  .map((image) => (
-                    <img
-                      class="portfolio-card__image"
-                      src={image.src}
-                      alt={image.alt}
-                      width={image.width}
-                      height={image.height}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ))}
-              <div class="portfolio-card__body">
-                {index === 0 && (
-                  <p class="portfolio-card__featured">
-                    {en ? 'Featured project' : '대표 프로젝트'}
+      <>
+        <PortfolioHero {entries} {covers} {lang} />
+        <ol class="portfolio-list">
+          {entries.map((entry) => (
+            <li>
+              <article class="portfolio-card">
+                {covers.get(entry.id) && (
+                  <img
+                    class="portfolio-card__image"
+                    src={covers.get(entry.id)?.src}
+                    alt={covers.get(entry.id)?.alt}
+                    width={covers.get(entry.id)?.width}
+                    height={covers.get(entry.id)?.height}
+                    decoding="async"
+                  />
+                )}
+                {!covers.get(entry.id) &&
+                  entry.data.media
+                    .slice(0, 1)
+                    .map((image) => (
+                      <img
+                        class="portfolio-card__image"
+                        src={image.src}
+                        alt={image.alt}
+                        width={image.width}
+                        height={image.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ))}
+                <div class="portfolio-card__body">
+                  <h2 class="portfolio-card__title">
+                    <a href={localizePath(lang, `/portfolio/${entry.id}`)}>{entry.data.title}</a>
+                  </h2>
+                  {(entry.data.role || entry.data.period) && (
+                    <p class="portfolio-card__meta">
+                      {entry.data.role && <span>{entry.data.role}</span>}
+                      {entry.data.period && <span>{entry.data.period}</span>}
+                    </p>
+                  )}
+                  <p class="portfolio-card__summary">
+                    <PortfolioSummary text={entry.data.summary} />
                   </p>
-                )}
-                <h2 class="portfolio-card__title">
-                  <a href={localizePath(lang, `/portfolio/${entry.id}`)}>{entry.data.title}</a>
-                </h2>
-                {(entry.data.role || entry.data.period) && (
-                  <p class="portfolio-card__meta">
-                    {entry.data.role && <span>{entry.data.role}</span>}
-                    {entry.data.period && <span>{entry.data.period}</span>}
+                  <ul
+                    class="portfolio-card__stack"
+                    aria-label={
+                      en ? `${entry.data.title} tech stack` : `${entry.data.title} 기술 스택`
+                    }
+                  >
+                    {entry.data.stack.slice(0, 4).map((technology) => (
+                      <li class="stack-token">{technology}</li>
+                    ))}
+                  </ul>
+                  <p class="portfolio-card__links">
+                    <a class="home-text-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
+                      {en ? 'Project details →' : '프로젝트 자세히 보기 →'}
+                    </a>
                   </p>
-                )}
-                <p class="portfolio-card__summary">
-                  <PortfolioSummary text={entry.data.summary} />
-                </p>
-                <ul
-                  class="portfolio-card__stack"
-                  aria-label={
-                    en ? `${entry.data.title} tech stack` : `${entry.data.title} 기술 스택`
-                  }
-                >
-                  {entry.data.stack.slice(0, 4).map((technology) => (
-                    <li class="stack-token">{technology}</li>
-                  ))}
-                </ul>
-                <p class="portfolio-card__links">
-                  <a class="home-text-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
-                    {en ? 'Project details →' : '프로젝트 자세히 보기 →'}
-                  </a>
-                </p>
-                {entry.data.links.length > 0 && (
-                  <div class="portfolio-card__links">
-                    {entry.data.links
-                      .flatMap((link) => Object.entries(link))
-                      .map(([kind, url]) => (
-                        <a
-                          href={url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="home-text-link"
-                          aria-label={`${entry.data.title} ${LINK_LABELS[kind] ?? kind}`}
-                        >
-                          {LINK_LABELS[kind] ?? kind}
-                        </a>
-                      ))}
-                  </div>
-                )}
-              </div>
-            </article>
-          </li>
-        ))}
-      </ol>
+                  {entry.data.links.length > 0 && (
+                    <div class="portfolio-card__links">
+                      {entry.data.links
+                        .flatMap((link) => Object.entries(link))
+                        .map(([kind, url]) => (
+                          <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="home-text-link"
+                            aria-label={`${entry.data.title} ${LINK_LABELS[kind] ?? kind}`}
+                          >
+                            {LINK_LABELS[kind] ?? kind}
+                          </a>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </article>
+            </li>
+          ))}
+        </ol>
+      </>
     )
   }
 </ListLayout>

@@ -1,0 +1,188 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { langFromPath } from '../lib/i18n';
+import { localizePath } from '../lib/i18n';
+import type { localizePortfolio } from '../lib/site-i18n';
+import type { portfolioCover } from '../lib/portfolio-cover';
+
+interface Props {
+  entries: { id: CollectionEntry<'portfolio'>['id']; data: ReturnType<typeof localizePortfolio> }[];
+  covers: Map<string, Awaited<ReturnType<typeof portfolioCover>>>;
+  lang: ReturnType<typeof langFromPath>;
+}
+const { entries, covers, lang } = Astro.props;
+const en = lang === 'en';
+---
+
+<section
+  class="portfolio-hero"
+  data-portfolio-hero
+  aria-label={en ? 'Featured projects' : '주요 프로젝트'}
+  aria-roledescription={entries.length > 1 ? (en ? 'carousel' : '캐러셀') : undefined}
+>
+  <div class="portfolio-hero__slides">
+    {
+      entries.map((entry, index) => {
+        const image = covers.get(entry.id) ?? entry.data.media[0];
+        return (
+          <article
+            class="portfolio-hero__slide"
+            data-slide
+            aria-label={entries.length > 1 ? `${index + 1} / ${entries.length}` : undefined}
+            aria-hidden={index > 0 ? 'true' : undefined}
+            inert={index > 0}
+          >
+            {image && (
+              <img
+                class="portfolio-hero__image"
+                src={image.src}
+                alt={image.alt}
+                width={image.width}
+                height={image.height}
+                decoding="async"
+                loading={index === 0 ? 'eager' : 'lazy'}
+                fetchpriority={index === 0 ? 'high' : 'low'}
+              />
+            )}
+            <div class="portfolio-hero__body">
+              <h2>{entry.data.title}</h2>
+              {entry.data.role && <p>{entry.data.role}</p>}
+              <a class="home-text-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
+                {en ? 'Project details →' : '프로젝트 자세히 보기 →'}
+              </a>
+            </div>
+          </article>
+        );
+      })
+    }
+  </div>
+  {
+    entries.length > 1 && (
+      <div class="portfolio-hero__controls" data-controls>
+        <button type="button" data-prev aria-label={en ? 'Previous project' : '이전 프로젝트'}>
+          ←
+        </button>
+        <span data-status aria-live="off">
+          1 / {entries.length}
+        </span>
+        <button type="button" data-next aria-label={en ? 'Next project' : '다음 프로젝트'}>
+          →
+        </button>
+        <button
+          type="button"
+          data-pause
+          data-pause-label={en ? 'Pause' : '일시정지'}
+          data-play-label={en ? 'Play' : '재생'}
+        >
+          {en ? 'Pause' : '일시정지'}
+        </button>
+      </div>
+    )
+  }
+</section>
+
+<script>
+  function initPortfolioHero() {
+    document.querySelectorAll<HTMLElement>('[data-portfolio-hero]').forEach((hero) => {
+      if (hero.dataset.ready) return;
+      const slides = [...hero.querySelectorAll<HTMLElement>('[data-slide]')];
+      const controls = hero.querySelector<HTMLElement>('[data-controls]');
+      const previous = hero.querySelector<HTMLButtonElement>('[data-prev]');
+      const next = hero.querySelector<HTMLButtonElement>('[data-next]');
+      const pause = hero.querySelector<HTMLButtonElement>('[data-pause]');
+      const status = hero.querySelector<HTMLElement>('[data-status]');
+      if (slides.length < 2 || !controls || !previous || !next || !pause || !status) return;
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let index = 0;
+      let manualPause = motion.matches;
+      let hovered = false;
+      let focused = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const render = () => {
+        slides.forEach((slide, i) => {
+          slide.inert = i !== index;
+          slide.setAttribute('aria-hidden', String(i !== index));
+        });
+        status.textContent = `${index + 1} / ${slides.length}`;
+        const nextImage = slides[(index + 1) % slides.length]?.querySelector('img');
+        if (nextImage) nextImage.loading = 'eager';
+        pause.textContent = manualPause
+          ? (pause.dataset.playLabel ?? 'Play')
+          : (pause.dataset.pauseLabel ?? 'Pause');
+      };
+      const schedule = () => {
+        clearTimeout(timer);
+        if (!manualPause && !hovered && !focused && !document.hidden) {
+          timer = setTimeout(() => {
+            status.setAttribute('aria-live', 'off');
+            index = (index + 1) % slides.length;
+            render();
+            schedule();
+          }, 7000);
+        }
+      };
+      const move = (delta: number) => {
+        status.setAttribute('aria-live', 'polite');
+        index = (index + delta + slides.length) % slides.length;
+        render();
+        schedule();
+      };
+      const onEnter = () => {
+        hovered = true;
+        schedule();
+      };
+      const onLeave = () => {
+        hovered = false;
+        schedule();
+      };
+      const onFocusIn = () => {
+        focused = true;
+        schedule();
+      };
+      const onFocusOut = (event: FocusEvent) => {
+        focused = event.relatedTarget instanceof Node && hero.contains(event.relatedTarget);
+        schedule();
+      };
+      const onPrevious = () => move(-1);
+      const onNext = () => move(1);
+      const onPause = () => {
+        manualPause = !manualPause;
+        status.setAttribute('aria-live', manualPause ? 'polite' : 'off');
+        render();
+        schedule();
+      };
+      hero.addEventListener('mouseenter', onEnter);
+      hero.addEventListener('mouseleave', onLeave);
+      hero.addEventListener('focusin', onFocusIn);
+      hero.addEventListener('focusout', onFocusOut);
+      previous.addEventListener('click', onPrevious);
+      next.addEventListener('click', onNext);
+      pause.addEventListener('click', onPause);
+      const onMotionChange = () => {
+        if (motion.matches) {
+          manualPause = true;
+          status.setAttribute('aria-live', 'polite');
+          render();
+        }
+        schedule();
+      };
+      motion.addEventListener('change', onMotionChange);
+      document.addEventListener('visibilitychange', schedule);
+      document.addEventListener(
+        'astro:before-swap',
+        () => {
+          clearTimeout(timer);
+          motion.removeEventListener('change', onMotionChange);
+          document.removeEventListener('visibilitychange', schedule);
+        },
+        { once: true },
+      );
+      hero.dataset.ready = 'true';
+      render();
+      if (manualPause) status.setAttribute('aria-live', 'polite');
+      schedule();
+    });
+  }
+  initPortfolioHero();
+  document.addEventListener('astro:page-load', initPortfolioHero);
+</script>
