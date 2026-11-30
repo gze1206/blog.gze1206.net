@@ -189,3 +189,31 @@ it('NOR-221 AC-5: 지원하지 않는 비표준 날짜와 Z가 붙은 잘못된 
   ];
   expect(sortDocuments(docs, {}).map((item) => item.id)[0]).toBe('valid');
 });
+
+it('NOR-221 AC-5: 표준 UTC·Date 문자열은 유지하되 잘못된 날짜는 정렬 근거에서 제외한다', () => {
+  const docs = [
+    {
+      id: 'bad',
+      title: 'bad',
+      kind: 'note',
+      label: '',
+      updatedAt: 'Fri, 30 Feb 2024 12:00:00 GMT',
+    },
+    { id: 'old', title: 'old', kind: 'note', label: '', updatedAt: '2023-01-01' },
+    {
+      id: 'rfc',
+      title: 'rfc',
+      kind: 'note',
+      label: '',
+      updatedAt: 'Thu, 29 Feb 2024 12:00:00 GMT',
+    },
+    {
+      id: 'date',
+      title: 'date',
+      kind: 'note',
+      label: '',
+      updatedAt: 'Thu Feb 29 2024 13:00:00 GMT+0000 (Coordinated Universal Time)',
+    },
+  ];
+  expect(sortDocuments(docs, {}).map((item) => item.id)).toEqual(['date', 'rfc', 'old', 'bad']);
+});
