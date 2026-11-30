@@ -229,3 +229,44 @@ it('NOR-208 AC-11: 시리즈 활동일 동률과 날짜 없는 항목은 제목�
     sortSiteEntries(entries, { z: '2025-01-01', a: '2025-01-01' }).map((item) => item.id),
   ).toEqual(['a', 'z', 'b', 'y']);
 });
+
+it('NOR-208 AC-12: 포트폴리오는 중요도·시작월·공개 ID 기준을 따르며 수록 제외도 표시한다', () => {
+  const entries: SiteEntryData[] = [
+    {
+      collection: 'portfolio',
+      id: 'no-priority-new',
+      data: { title: '최신 미지정', period: '2028.01 – 현재' },
+    },
+    {
+      collection: 'portfolio',
+      id: 'zero-old',
+      data: { title: '오래된 0', priority: 0, period: '2020.01 – 2021.01' },
+    },
+    {
+      collection: 'portfolio',
+      id: 'z',
+      data: { title: '가 제목', priority: 0, period: '2025.01 – 현재' },
+    },
+    {
+      collection: 'portfolio',
+      id: 'a',
+      data: { title: '하 제목', priority: 0, period: '2025.01 – 현재', showInPortfolio: false },
+    },
+    { collection: 'portfolio', id: 'one-missing', data: { title: '기간 없음', priority: 1 } },
+    {
+      collection: 'portfolio',
+      id: 'one-invalid',
+      data: { title: '잘못된 기간', priority: 1, period: '2030.01 – 2020.01' },
+    },
+    { collection: 'portfolio', id: 'no-priority-missing', data: { title: '모두 미지정' } },
+  ];
+  expect(sortSiteEntries(entries).map((entry) => entry.id)).toEqual([
+    'a',
+    'z',
+    'zero-old',
+    'one-invalid',
+    'one-missing',
+    'no-priority-new',
+    'no-priority-missing',
+  ]);
+});
