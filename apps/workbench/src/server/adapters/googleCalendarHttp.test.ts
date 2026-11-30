@@ -151,6 +151,27 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
     });
     expect(test.fetch.mock.calls.map((call) => call[1]?.method)).toEqual(['GET', 'GET']);
   });
+  it('NOR-258 AC-16: preflight and conditional writes succeed for a single event', async () => {
+    const test = setup([json(item), json(item), json(item), new Response(null, { status: 204 })]);
+    await expect(test.adapter.patch('remote1', '"v1"', event)).resolves.toMatchObject({
+      kind: 'event',
+      id: 'remote1',
+    });
+    await expect(test.adapter.delete('remote1', '"v1"')).resolves.toBeUndefined();
+    expect(test.fetch.mock.calls.map((call) => call[1]?.method)).toEqual([
+      'GET',
+      'PATCH',
+      'GET',
+      'DELETE',
+    ]);
+  });
+  it('NOR-258 AC-16: rejects stale etag during preflight', async () => {
+    const test = setup([json({ ...item, etag: '"v2"' })]);
+    await expect(test.adapter.delete('remote1', '"v1"')).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    expect(test.fetch).toHaveBeenCalledTimes(1);
+  });
   it('NOR-258 AC-17: converts all-day exclusive end and quarantines unsupported remote details', async () => {
     const test = setup([
       json({
@@ -201,6 +222,12 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
       id: eventId,
       owner: localId,
     });
+  });
+  it('NOR-258 AC-17: rejects lossy outbound text and unsupported ancient dates before network', async () => {
+    const test = setup([]);
+    await expect(test.adapter.insert(localId, { ...event, title: ' meeting ' })).rejects.toThrow();
+    await expect(test.adapter.insert(localId, { ...event, date: '0099-01-01' })).rejects.toThrow();
+    expect(test.fetch).not.toHaveBeenCalled();
   });
   it('NOR-258 AC-18: redacts remote and network errors and classifies rate limits', async () => {
     const test = setup([
