@@ -1,4 +1,8 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FileJournal } from '../../server/adapters/calendarJournal.js';
 import { planChange, type Snapshot } from './model.js';
 import { FakeVersionedRemote, MemoryJournal, runPending, retryWithBackoff } from './recovery.js';
 
@@ -45,6 +49,21 @@ describe('NOR-258 recovery', () => {
     await runPending(journal, remote);
     expect(remote.events.size).toBe(0);
     expect((await journal.load())?.phase).toBe('done');
+  });
+  it('NOR-258 AC-8: file journal preserves pending intent on a new instance', async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'calendar-journal-'));
+    try {
+      const file = path.join(directory, 'journal.json');
+      await new FileJournal(file).save({ id: 'event1', value: null, etag: '1', phase: 'pending' });
+      expect(await new FileJournal(file).load()).toEqual({
+        id: 'event1',
+        value: null,
+        etag: '1',
+        phase: 'pending',
+      });
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
   it('NOR-258 AC-9: stale etag blocks updates and deletes without discarding intent', async () => {
     const journal = new MemoryJournal();
