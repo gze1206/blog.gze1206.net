@@ -212,7 +212,13 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
                         class="home-text-link career-entry__link"
                         href={localizePath(lang, `/experience/${experience.id}`)}
                       >
-                        {en ? 'Experience details →' : '경력 자세히 보기 →'}
+                        {experience.kind === 'education'
+                          ? en
+                            ? 'Details →'
+                            : '자세히 보기 →'
+                          : en
+                            ? 'Experience details →'
+                            : '경력 자세히 보기 →'}
                       </a>
                     </details>
                   </li>

@@ -9,7 +9,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostCard from '../components/PostCard.astro';
 import { getProfile, getVisiblePosts } from '../lib/content';
-import { getVisibleExperiences } from '../lib/experience';
+import { getVisibleExperiences, selectLatestCareer, latestCareerLabel } from '../lib/experience';
 import { buildPersonJsonLd } from '../lib/json-ld';
 import { aboutPath, portfolioPath } from '../lib/routes';
 
@@ -19,7 +19,7 @@ const [allPosts, profile, experiences] = await Promise.all([
   getVisibleExperiences(),
 ]);
 const recentPosts = allPosts.slice(0, 2);
-const [latestExperience] = experiences;
+const latestExperience = selectLatestCareer(experiences);
 // 큰 한 줄이 따로 없으면 소개 문장이 그 자리를 대신한다. 그 경우 아래 문단은 같은 문장을
 // 두 번 보여 주게 되므로 내지 않는다.
 const tagline = profile.data.tagline ?? profile.data.introduction;
@@ -43,7 +43,7 @@ const hasSeparateIntroduction = profile.data.tagline !== undefined;
         {
           latestExperience && (
             <div class="home-fact">
-              <dt>{latestExperience.data.endDate === null ? '지금 하는 일' : '가장 최근 경력'}</dt>
+              <dt>{latestCareerLabel(latestExperience.data.endDate, 'ko')}</dt>
               <dd>
                 {latestExperience.data.organization} · {latestExperience.data.role}
               </dd>

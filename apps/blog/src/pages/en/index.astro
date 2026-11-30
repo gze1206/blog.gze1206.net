@@ -9,7 +9,7 @@ import PostCard from '../../components/PostCard.astro';
 import { getProfile, getVisiblePosts } from '../../lib/content';
 import { blogPagePath } from '../../lib/routes';
 import { UI } from '../../lib/i18n';
-import { getVisibleExperiences } from '../../lib/experience';
+import { getVisibleExperiences, selectLatestCareer, latestCareerLabel } from '../../lib/experience';
 import { localizeExperience, localizeProfile } from '../../lib/site-i18n';
 
 const ui = UI.en;
@@ -20,7 +20,8 @@ const [allPosts, profileEntry, experiences] = await Promise.all([
 ]);
 const posts = allPosts.slice(0, 2);
 const profile = localizeProfile(profileEntry.data, 'en');
-const latestExperience = experiences[0] && localizeExperience(experiences[0].data, 'en');
+const latestCareer = selectLatestCareer(experiences);
+const latestExperience = latestCareer && localizeExperience(latestCareer.data, 'en');
 ---
 
 <BaseLayout
@@ -39,10 +40,10 @@ const latestExperience = experiences[0] && localizeExperience(experiences[0].dat
       </p>
       <dl class="home-facts">
         {
-          latestExperience && (
+          latestExperience && latestCareer && (
             <div class="home-fact">
               <>
-                <dt>Latest experience</dt>
+                <dt>{latestCareerLabel(latestCareer.data.endDate, 'en')}</dt>
                 <dd>
                   {latestExperience.organization} · {latestExperience.role}
                 </dd>

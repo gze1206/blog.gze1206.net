@@ -23,3 +23,20 @@ export async function getVisibleExperiences(): Promise<CollectionEntry<'experien
   const { getCollection } = await import('astro:content');
   return selectVisibleExperiences(await getCollection('experience'));
 }
+
+/** 종료일순으로 정렬된 공개 이력에서 학력을 제외한 최신 경력. */
+export function selectLatestCareer<
+  T extends { readonly data: { readonly kind?: 'experience' | 'education' | undefined } },
+>(entries: readonly T[]): T | undefined {
+  return entries.find((entry) => entry.data.kind !== 'education');
+}
+
+export function latestCareerLabel(endDate: Date | null, lang: 'ko' | 'en'): string {
+  return endDate === null
+    ? lang === 'en'
+      ? 'Current role'
+      : '지금 하는 일'
+    : lang === 'en'
+      ? 'Latest experience'
+      : '가장 최근 경력';
+}

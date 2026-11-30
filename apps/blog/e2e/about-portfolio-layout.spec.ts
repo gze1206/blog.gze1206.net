@@ -12,7 +12,12 @@ for (const lang of ['', '/en']) {
         (await body.boundingBox())?.width ?? 0,
         0,
       );
-      await expect(page.locator('.about__education .career-entry')).toHaveCount(1);
+      const education = page.locator('.about__education .career-entry');
+      for (let i = 0; i < (await education.count()); i++) {
+        const item = education.nth(i);
+        await item.locator('summary').click();
+        await expect(item.locator('a')).toHaveText(lang ? 'Details →' : '자세히 보기 →');
+      }
       const entry = page.locator('.about__career .career-entry').first();
       await entry.locator('summary').click();
       const highlights = await entry.locator('.career-entry__highlights').boundingBox();
@@ -73,4 +78,47 @@ for (const path of ['/', '/en']) {
       true,
     );
   });
+}
+
+for (const lang of ['', '/en']) {
+  for (const width of [320, 767, 768, 769, 1024, 1440]) {
+    test(`${lang || '/ko'} at ${width}: all slides keep controls clear on focus`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`${lang}/portfolio`);
+      const hero = page.locator('[data-portfolio-hero]');
+      const slides = hero.locator('[data-slide]');
+      const count = await slides.count();
+      if (count < 2) return;
+      const next = hero.locator('[data-next]');
+      for (let index = 0; index < count; index++) {
+        await next.focus();
+        await expect(next).toBeFocused();
+        const controls = await hero.locator('[data-controls]').boundingBox();
+        const slide = slides.nth(index);
+        await expect(slide).toBeVisible();
+        const targets = [
+          await slide.locator('h2').boundingBox(),
+          await slide.locator('a').boundingBox(),
+        ];
+        if (!controls || targets.some((target) => !target))
+          throw new Error('Missing slide content');
+        for (const target of targets) {
+          if (!target) throw new Error('Missing target');
+          expect(
+            controls.x + controls.width <= target.x ||
+              target.x + target.width <= controls.x ||
+              controls.y + controls.height <= target.y ||
+              target.y + target.height <= controls.y,
+          ).toBe(true);
+        }
+        await page.keyboard.press('Enter');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    });
+  }
 }
