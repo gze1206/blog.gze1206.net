@@ -4,18 +4,20 @@
   "period": "2018.10 – 2020.03",
   "endDate": "2020-03-06",
   "highlights": [
-    "'테라 오리진' 개발 참여 (일본 서비스 운영)",
-    "서버 및 DB 관리, 전투 관련 로직 작업",
-    "자동화 테스트 툴과 개발 편의 도구 제작"
+    "테라 오리진의 일본 출시와 서비스 운영 참여. 개발·QA 서버 빌드와 패치, 서버·DB 관리",
+    "NPC 자동 추적 이슈 대응, 신규 스킬과 시스템 개발, 퀘스트·스킬 제작 편의 기능 구현",
+    "사내 웹 자동화 테스트 도구의 실행·결과 확인 기능 추가, UI와 기존 로직 개선",
+    "테라그램 글 표시를 이미지 로딩과 분리하고 이미지 메모리 사용량 관리"
   ],
   "visible": true,
   "en": {
     "organization": "KRAFTON SQUALL",
     "role": "Platform Development Team — TERA Origin (Japan)",
     "highlights": [
-      "Developed and operated TERA Origin for the Japanese market",
-      "Managed servers and databases, and worked on combat logic",
-      "Built automated testing tools and developer utilities"
+      "Contributed to the Japanese launch and live operations of TERA Origin, including development and QA server builds, patching, and server and database maintenance",
+      "Addressed NPC tracking issues, developed new skills and systems, and built quest and skill authoring aids",
+      "Added test execution and result views to the internal web test automation tool and improved its UI and existing logic",
+      "Separated Teragram post rendering from image loading and managed image memory use"
     ]
   }
 }

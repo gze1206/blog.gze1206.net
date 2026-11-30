@@ -1,19 +1,26 @@
 {
   "id": "boss-toss",
   "title": "Boss Toss",
-  "priority": 0,
-  "cases": [
-    {
-      "title": "처음부터 개발 인프라 구성",
-      "situation": "협력 탄막 레이드 게임을 처음부터 개발했습니다.",
-      "task": "프로젝트의 기술스택과 개발·운영 기반, 기초 아키텍처를 정했습니다.",
-      "action": "기술스택과 시스템 구조를 선정하고 CI/CD 및 개발 인프라를 구축했으며 운영 관측 환경을 설계했습니다.",
-      "result": "팀은 인플루언서 마케팅과 Steam Next Fest 출품을 진행했습니다. 각 활동에 대한 개인 기여와 정량 성과는 공개 자료로 구분할 수 없습니다."
-    }
-  ],
   "summary": "AI·SW 마에스트로 17기 '광기의 폭풍'팀에서 개발한 파티 스타일 협력 탄막 레이드 게임입니다. 제로베이스부터 기술스택을 선정하고 구조를 설계하고 인프라를 쌓아올려 인플루언서 마케팅 및 Steam Next Fest 출품 등을 진행했습니다.",
   "role": "PM / 인프라&아키텍처 담당 / 서버 개발 보조 / 클라 개발 보조",
   "period": "2026.04 – 2026.12",
+  "priority": 0,
+  "cases": [
+    {
+      "title": "협력 게임의 개발 환경을 처음부터 구축",
+      "situation": "AI·SW 마에스트로 팀에서 실시간 협력 탄막 레이드 게임을 시작했습니다. Unity 클라이언트와 게임 서버를 함께 개발해야 했고, 팀이 공유할 기술 스택과 개발 환경은 아직 정해지지 않았습니다.",
+      "task": "PM 겸 인프라·아키텍처 담당으로서 클라이언트와 서버의 기술 구성을 정하고, 팀이 통합 빌드를 만들어 공용 환경에서 검증할 수 있게 해야 했습니다.",
+      "action": "C#을 공통 언어로 삼아 클라이언트는 Unity, 서버는 ASP.NET Core와 MagicOnion으로 구성했습니다. 시스템의 기본 구조를 설계하고 CI/CD, 개발용 OCI 인스턴스와 미니 PC를 구축했습니다. Docker Compose로 서비스를 구성하고 Tailscale로 팀의 접근 경로를 마련했습니다.",
+      "result": "팀이 공용 환경에서 클라이언트와 서버를 함께 검증할 수 있는 개발 기반을 마련했습니다. 이 기반 위에서 팀은 Steam Next Fest에 출품할 빌드를 준비했습니다."
+    },
+    {
+      "title": "개발과 라이브 서비스의 관측 환경 설계",
+      "situation": "협력 게임에서 문제가 생기면 플레이 화면만으로는 어느 서버 동작이 원인인지 파악하기 어렵습니다. 팀이 개발 중 확인할 정보와 라이브 서비스에서 계속 살펴야 할 정보도 달랐습니다.",
+      "task": "개발과 운영에 공통으로 적용할 계측 방식을 정하고, 각 환경에서 필요한 정보를 확인할 수 있도록 관측 환경을 설계했습니다.",
+      "action": "OpenTelemetry를 공통 계측 방식으로 정했습니다. 개발 환경에서는 Aspire Dashboard에서 바로 확인하고, 운영 환경에서는 Grafana Cloud에서 관측할 수 있도록 구성했습니다.",
+      "result": "개발과 운영이 같은 계측 데이터를 사용하면서도 각 환경에 맞는 대시보드에서 확인할 수 있도록 관측 구성을 마련했습니다."
+    }
+  ],
   "stack": [
     "Unity",
     "C#",
@@ -41,11 +48,18 @@
   "en": {
     "cases": [
       {
-        "title": "Building the development foundation",
-        "situation": "The team developed a cooperative bullet-hell raid game from the ground up.",
-        "task": "Choose the technology stack and establish development, operations, and core architecture.",
-        "action": "Selected the technology stack and architecture, built CI/CD and development infrastructure, and designed operational observability.",
-        "result": "The team ran influencer marketing and participated in Steam Next Fest. The public record does not separate individual contributions or quantify the outcome."
+        "title": "Building a shared development environment for co-op play",
+        "situation": "Our AI·SW Maestro team started a real-time co-op bullet-hell raid game. We had to develop the Unity client alongside a game server, with no shared stack or development environment in place.",
+        "task": "As PM and infrastructure and architecture lead, I needed to choose the client and server stack and give the team a way to build and test them together.",
+        "action": "I chose C# across Unity on the client and ASP.NET Core with MagicOnion on the server. I designed the initial architecture, built CI/CD and development infrastructure on OCI and a mini PC, configured services with Docker Compose, and set up team access through Tailscale.",
+        "result": "The team had a shared environment for integrated client and server testing. This gave us the development foundation to prepare a build for Steam Next Fest."
+      },
+      {
+        "title": "Designing observability for development and live operations",
+        "situation": "In a co-op game, problems visible on screen do not always tell developers which server behavior caused them. The team had different telemetry needs during development and live operations.",
+        "task": "I designed a shared instrumentation approach and chose where the team would inspect signals in each environment.",
+        "action": "I used OpenTelemetry for common instrumentation, Aspire Dashboard for local development feedback, and Grafana Cloud for service operations.",
+        "result": "Both environments could use the same telemetry while giving the team a dashboard suited to each workflow."
       }
     ],
     "summary": "A party-style co-op bullet-hell raid game developed by team “Storm of Madness” (광기의 폭풍) in the 17th AI·SW Maestro program. Starting from zero, I chose the tech stack, designed the architecture and built the infrastructure, and the team ran influencer marketing and took the game to Steam Next Fest.",
