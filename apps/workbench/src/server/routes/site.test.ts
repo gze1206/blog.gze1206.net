@@ -317,3 +317,32 @@ it('NOR-220 AC-1: renameFrom 을 검토 요청과 함께 넘긴다', async () =>
     },
   ]);
 });
+
+it('NOR-257 AC-3: 수록 설정을 검토와 확정에 그대로 전달한다', async () => {
+  calls.length = 0;
+  const change = {
+    collection: 'portfolio',
+    id: 'work',
+    data: {
+      title: '작업',
+      summary: '소개',
+      stack: ['C#'],
+      showInPortfolio: false,
+      showInResume: true,
+    },
+  };
+  const application = await app();
+  expect((await application.request('/api/site/review', post(change))).status).toBe(200);
+  expect(
+    (
+      await application.request(
+        '/api/site/confirm',
+        post({ ...change, confirmPublish: true, reviewId: 'r'.repeat(43) }),
+      )
+    ).status,
+  ).toBe(201);
+  expect(calls).toEqual([
+    change,
+    { change, confirm: { confirmPublish: true, reviewId: 'r'.repeat(43) } },
+  ]);
+});
