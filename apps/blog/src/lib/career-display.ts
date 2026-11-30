@@ -30,7 +30,7 @@ export function cardStack(stack: readonly string[]): string[] {
   return stack.slice(0, 4);
 }
 
-export interface FigurePart {
+interface FigurePart {
   readonly text: string;
   readonly strong?: true;
 }
