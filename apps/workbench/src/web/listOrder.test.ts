@@ -176,3 +176,12 @@ it('NOR-208 AC-11: 공개 시리즈의 최신 발행일을 우선하고 날짜 �
   const activity = { z: '2025-01-01', b: '2026-04-01T12:00:00+09:00', c: '2030-02-30T03:00:00Z' };
   expect(sortSiteEntries(entries, activity).map((e) => e.id)).toEqual(['b', 'z', 'a', 'c']);
 });
+
+it('NOR-221 AC-5: 지원하지 않는 비표준 날짜와 Z가 붙은 잘못된 날짜를 뒤로 둔다', () => {
+  const docs = [
+    { id: 'slash', title: 'slash', kind: 'note', label: '', updatedAt: '2030/02/30 12:00' },
+    { id: 'z', title: 'z', kind: 'note', label: '', updatedAt: '2030-02-30Z' },
+    { id: 'valid', title: 'valid', kind: 'note', label: '', updatedAt: '2024-02-29T10:00:00Z' },
+  ];
+  expect(sortDocuments(docs, {}).map((item) => item.id)[0]).toBe('valid');
+});
