@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { acquireCalendarSyncLock } from './calendarSyncLock.js';
 const [, , mode, filename] = process.argv;
 try {
@@ -10,6 +11,6 @@ try {
     release();
   }
 } catch (error) {
-  if (error.code !== 'ERR_SQLITE_ERROR') throw error;
+  if (error.code !== 'ERR_SQLITE_ERROR' || error.errcode !== 5) throw error;
   process.exitCode = 2;
 }
