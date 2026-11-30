@@ -28,3 +28,29 @@ test('소개 페이지가 실제 공개 PDF를 제공한다', async ({ page, req
   expect(response.headers()['content-type']).toContain('application/pdf');
   expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
+
+test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 및 데모를 제공한다', async ({ page }) => {
+  for (const path of [
+    '/portfolio',
+    '/en/portfolio',
+    '/portfolio/glitch-trick',
+    '/en/portfolio/glitch-trick',
+  ]) {
+    await page.goto(path);
+    const link = page.getByRole('link', { name: 'Bezi jam #15', exact: true });
+    await expect(link).toHaveAttribute('href', 'https://itch.io/jam/bezi-jam-15');
+    if (path.endsWith('/glitch-trick')) {
+      const description = page.locator('meta[name=description]');
+      const og = page.locator('meta[property="og:description"]');
+      await expect(description).toHaveAttribute('content', /Bezi jam #15/u);
+      await expect(description).not.toHaveAttribute('content', /\[Bezi jam #15\]/u);
+      await expect(og).not.toHaveAttribute('content', /\[Bezi jam #15\]/u);
+    }
+    if (path.endsWith('/portfolio')) {
+      await expect(page.getByRole('link', { name: /Glitch Trick (데모|Demo)/u })).toHaveAttribute(
+        'href',
+        'https://noru0806.itch.io/glitch-trick',
+      );
+    }
+  }
+});

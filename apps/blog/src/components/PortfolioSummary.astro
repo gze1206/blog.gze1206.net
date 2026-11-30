@@ -1,0 +1,14 @@
+---
+import { portfolioSummary } from '../lib/portfolio-summary';
+
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+
+{
+  portfolioSummary(text).map((part) =>
+    part.href ? <a href={part.href}>{part.text}</a> : part.text,
+  )
+}

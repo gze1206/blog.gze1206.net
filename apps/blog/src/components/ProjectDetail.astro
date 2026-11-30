@@ -6,6 +6,8 @@ import { localizePortfolio } from '../lib/site-i18n';
 import { langFromPath, localizePath } from '../lib/i18n';
 import { portfolioCover } from '../lib/portfolio-cover';
 import { youtubeId } from '../lib/youtube-url';
+import PortfolioSummary from './PortfolioSummary.astro';
+import { portfolioSummary } from '../lib/portfolio-summary';
 
 interface Props {
   project: CollectionEntry<'portfolio'>;
@@ -26,7 +28,9 @@ const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
 <ListLayout
   title={data.title}
   heading={data.title}
-  description={data.summary}
+  description={portfolioSummary(data.summary)
+    .map((part) => part.text)
+    .join('')}
   eyebrow={en ? 'Portfolio' : '포트폴리오'}
   alternates={[{ lang: en ? 'ko' : 'en', path: pair }]}
   languageSwitch={pair}
@@ -34,7 +38,7 @@ const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
 >
   <article class="project-detail">
     {cover && <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} />}
-    <p>{data.summary}</p>
+    <p><PortfolioSummary text={data.summary} /></p>
     <p>{data.role} {data.period}</p>
     <ul class="portfolio-card__stack">
       {data.stack.map((item) => <li class="stack-token">{item}</li>)}

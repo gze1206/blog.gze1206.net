@@ -33,6 +33,7 @@ export { bookquoteTag, renderBookquote, type BookquoteSource } from './bookquote
 export {
   SITE_COLLECTIONS,
   experienceSchema,
+  httpUrl,
   portfolioSchema,
   profileSchema,
   type Experience,
