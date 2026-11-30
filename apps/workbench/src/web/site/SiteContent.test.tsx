@@ -109,3 +109,15 @@ it('NOR-220 AC-3: 경력·포트폴리오는 기존 항목도 파일 이름을 �
   expect(render('series', true)).toContain('파일 이름');
   expect(render('profile', false)).toBe('');
 });
+
+it('NOR-257 AC-3: 수록 선택은 공개 저장소 보관을 바꾸지 않는다고 안내한다', async () => {
+  const { SiteForm } = await import('./SiteContent.js');
+  const html = renderToStaticMarkup(
+    <SiteForm
+      collection="portfolio"
+      data={{ title: '작업', summary: '소개', stack: ['C#'] }}
+      onChange={() => undefined}
+    />,
+  );
+  expect(html).toContain('두 곳에서 제외해도 프로젝트 정보는 공개 저장소에 남습니다.');
+});
