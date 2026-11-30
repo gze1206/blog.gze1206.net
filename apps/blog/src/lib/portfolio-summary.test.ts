@@ -82,3 +82,30 @@ describe('portfolio summary links', () => {
     }
   });
 });
+
+it('NOR-257 AC-6: 정본과 공식 별칭의 인코딩된 미수록 상세 링크만 평문으로 바꾼다', async () => {
+  const { publicPortfolioSummary } = await import('@gze1206/content-contract/portfolio-summary');
+  const hidden = [
+    'https://gze1206.net/%70ortfolio/h%69dden',
+    'http://www.gze1206.net/en/%70ortfolio/hidden/?a=1#x',
+    'https://blog.gze1206.net/en/portfolio/%68idden',
+    'https://gze1206.net/portfolio/a/../hidden',
+    'https://gze1206.net/%65n%2Fportfolio%2Fhidden',
+  ];
+  const keep = [
+    'https://gze1206.net/portfolio/shown',
+    'https://gze1206.net/portfolio/hidden/child',
+    'https://example.com/portfolio/hidden',
+    'https://gze1206.net.evil.test/portfolio/hidden',
+    'https://gze1206.net:444/portfolio/hidden',
+    'https://gze1206.net/portfolio/%25%36%38idden',
+    'https://gze1206.net/portfolio/%zz',
+  ];
+  for (const href of hidden)
+    expect(publicPortfolioSummary(`[라벨](${href})`, ['shown'])).toEqual([{ text: '라벨' }]);
+  for (const href of keep)
+    expect(publicPortfolioSummary(`[라벨](${href})`, ['shown'])).toEqual([{ text: '라벨', href }]);
+  expect(publicPortfolioSummary('[위험](javascript:alert(1)) `<x>`', ['shown'])).toEqual([
+    { text: '[위험](javascript:alert(1)) `<x>`' },
+  ]);
+});

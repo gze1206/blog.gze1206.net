@@ -346,3 +346,43 @@ it('NOR-257 AC-3: 수록 설정을 검토와 확정에 그대로 전달한다', 
     { change, confirm: { confirmPublish: true, reviewId: 'r'.repeat(43) } },
   ]);
 });
+
+it('NOR-257 AC-6: 실제 제출 PDF에서 인코딩된 미수록 상세 링크 주석을 제거한다', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'site-pdf-encoded-'));
+  const hidden = 'https://blog.gze1206.net/en/%70ortfolio/h%69dden';
+  const external = 'https://example.com/portfolio/hidden';
+  const application = createApp(new ServerFileStore(root), {
+    ...publisher,
+    async listSite() {
+      return {
+        commit: 'a'.repeat(40),
+        problems: [],
+        entries: [
+          {
+            collection: 'profile' as const,
+            id: 'profile',
+            data: { name: '이름', headline: '개발자', introduction: '소개', skills: ['C#'] },
+            hash: 'a',
+          },
+          {
+            collection: 'portfolio' as const,
+            id: 'hidden',
+            data: {
+              title: '작업',
+              summary: `[상세](${hidden}) [외부](${external})`,
+              stack: ['C#'],
+              showInPortfolio: false,
+              showInResume: true,
+            },
+            hash: 'b',
+          },
+        ],
+      };
+    },
+  });
+  const response = await application.request('/api/site/resume.pdf');
+  const pdf = Buffer.from(await response.arrayBuffer()).toString('latin1');
+  expect(response.status).toBe(200);
+  expect(pdf).not.toContain(`/URI (${hidden})`);
+  expect(pdf).toContain(`/URI (${external})`);
+});

@@ -465,3 +465,38 @@ it('NOR-257 AC-5: PDF 수록 설정을 따르고 공개되지 않은 프로젝�
   expect(pdf).not.toContain('https://gze1206.net/en/portfolio/resume');
   expect(pdf).toContain('https://example.com/resume');
 });
+
+it('NOR-257 AC-6: 인코딩된 자사 상세 링크의 PDF 주석만 없애고 표시명과 다른 링크를 보존한다', async () => {
+  const hidden = 'https://www.gze1206.net/%65n/%70ortfolio/h%69dden';
+  const external = 'https://example.com/portfolio/hidden';
+  const visible = 'https://blog.gze1206.net/portfolio/shown';
+  const child = 'https://gze1206.net/portfolio/hidden/child';
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const pdf = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [],
+        projects: [
+          {
+            id: 'hidden',
+            data: {
+              title: 'hidden',
+              summary: `[숨김라벨](${hidden}) [외부](${external}) [공개](${visible}) [하위](${child})`,
+              stack: ['C#'],
+              showInPortfolio: false,
+              showInResume: true,
+            },
+          },
+          { id: 'shown', data: { title: 'shown', summary: '소개', stack: ['C#'] } },
+        ],
+      }),
+    );
+    const raw = pdf.toString('latin1');
+    expect(raw).not.toContain(`/URI (${hidden})`);
+    for (const url of [external, visible, child]) expect(raw).toContain(`/URI (${url})`);
+    expect(text.mock.calls.map(([value]) => String(value)).join('')).toContain('숨김라벨');
+  } finally {
+    text.mockRestore();
+  }
+});
