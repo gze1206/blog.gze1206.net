@@ -15,6 +15,17 @@ for (const path of ['/portfolio', '/en/portfolio']) {
     );
     await expect(slides.nth(0)).toBeVisible();
     await expect(slides.nth(1)).toBeHidden();
+    await expect(slides.nth(0).locator('img')).toHaveAttribute('fetchpriority', 'high');
+    await expect(slides.nth(1).locator('img')).toHaveAttribute('loading', 'eager');
+    await expect(slides.nth(2).locator('img')).toHaveAttribute('loading', 'lazy');
+    await expect
+      .poll(() =>
+        slides
+          .nth(1)
+          .locator('img')
+          .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+      )
+      .toBe(true);
     await expect(status).toHaveAttribute('aria-live', 'off');
     await page.clock.fastForward(7000);
     await expect(status).toHaveText('2 / 4');
@@ -41,7 +52,10 @@ for (const path of ['/portfolio', '/en/portfolio']) {
   });
 }
 
-test('NOR-255 AC-3 AC-5 동작 줄이기와 JavaScript 미실행 폴백', async ({ browser, page }) => {
+test('NOR-255 AC-3 AC-5 동작 줄이기와 JavaScript 미실행 폴백', async ({
+  browser,
+  page,
+}, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
   await page.goto('/portfolio');
@@ -58,6 +72,20 @@ test('NOR-255 AC-3 AC-5 동작 줄이기와 JavaScript 미실행 폴백', async 
   const noJs = await context.newPage();
   await noJs.goto('/portfolio');
   await expect(noJs.locator('[data-slide]:visible')).toHaveCount(1);
+  await expect(noJs.locator('[data-controls]')).toBeHidden();
+  const staticHero = await noJs.locator('[data-portfolio-hero]').boundingBox();
+  const interactiveHero = await page.locator('[data-portfolio-hero]').boundingBox();
+  expect(staticHero?.height).toBe(interactiveHero?.height);
+  await noJs.locator('.portfolio-list img').last().scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      noJs
+        .locator('.portfolio-list img')
+        .last()
+        .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    )
+    .toBe(true);
+  await noJs.screenshot({ path: testInfo.outputPath('portfolio-no-js.png'), fullPage: true });
   await expect(noJs.locator('.portfolio-list h2')).toHaveCount(4);
   await expect(
     noJs.locator('.portfolio-list a[href="/portfolio/glitch-trick"]').first(),

@@ -870,13 +870,13 @@ summary:focus-visible {
   border-radius: 0.9rem;
   background: var(--theme-surface);
 }
-.portfolio-hero[data-ready] .portfolio-hero__slides {
+.portfolio-hero__slides {
   display: grid;
 }
-.portfolio-hero[data-ready] .portfolio-hero__slide {
+.portfolio-hero__slide {
   grid-area: 1 / 1;
 }
-.portfolio-hero[data-ready] .portfolio-hero__slide[aria-hidden='true'] {
+.portfolio-hero__slide[aria-hidden='true'] {
   display: grid;
   visibility: hidden;
 }
@@ -908,8 +908,11 @@ summary:focus-visible {
   gap: 0.75rem;
   padding: 0 1.25rem 1.25rem;
 }
-.portfolio-hero__controls[hidden] {
-  display: none;
+.portfolio-hero__controls {
+  visibility: hidden;
+}
+.portfolio-hero[data-ready] .portfolio-hero__controls {
+  visibility: visible;
 }
 .portfolio-hero__controls button {
   padding: 0.35rem 0.65rem;
@@ -925,7 +928,7 @@ summary:focus-visible {
 }
 @media (min-width: 48rem) {
   .portfolio-hero__slide,
-  .portfolio-hero[data-ready] .portfolio-hero__slide[aria-hidden='true'] {
+  .portfolio-hero__slide[aria-hidden='true'] {
     grid-template-columns: 1fr 1fr;
     align-items: center;
   }

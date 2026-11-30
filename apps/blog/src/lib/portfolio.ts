@@ -1,4 +1,5 @@
 import type { CollectionEntry } from 'astro:content';
+import { portfolioSchema } from '@gze1206/content-contract';
 
 export function sortPortfolio<
   T extends {
@@ -10,10 +11,12 @@ export function sortPortfolio<
   },
 >(entries: readonly T[]): T[] {
   const startMonth = (period?: string): number => {
-    const match = period?.match(/^\s*(\d{4})[.\-/](\d{1,2})(?:\D|$)/u);
-    if (!match) return -1;
-    const month = Number(match[2]);
-    return month >= 1 && month <= 12 ? Number(match[1]) * 12 + month : -1;
+    if (
+      period === undefined ||
+      !portfolioSchema.safeParse({ title: '', summary: '', stack: ['x'], period }).success
+    )
+      return -1;
+    return Number(period.slice(0, 4)) * 12 + Number(period.slice(5, 7));
   };
   return [...entries].sort(
     (a, b) =>
