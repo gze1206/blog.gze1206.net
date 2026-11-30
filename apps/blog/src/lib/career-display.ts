@@ -1,4 +1,3 @@
-import { portfolioSummary } from './portfolio-summary';
 import type { Lang } from './i18n';
 
 /**
@@ -17,10 +16,8 @@ export function cardTagline(entry: {
   readonly summary: string;
 }): string {
   if (entry.tagline) return entry.tagline;
-  const text = portfolioSummary(entry.summary)
-    .map((part) => part.text)
-    .join('')
-    .trim();
+  // 소개의 링크 표기를 지우지 않고 첫 문장만 자른다. 링크 주소의 점은 뒤에 공백이 없어 문장 끝으로 오인하지 않는다.
+  const text = entry.summary.trim();
   const end = /[.!?。](?=\s|$)/u.exec(text);
   return end === null ? text : text.slice(0, end.index + 1);
 }
