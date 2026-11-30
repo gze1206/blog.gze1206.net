@@ -185,3 +185,32 @@ it('NOR-257 AC-3: 기존 수록 설정을 표시하고 두 설정을 독립적�
   expect(toFormValue(resume, data)).toBe(true);
   expect(toFormValue(portfolio, newSiteData('portfolio'))).toBe(true);
 });
+
+describe('NOR-259 요약 필드 칸', () => {
+  it('NOR-259 AC-8: 경력과 포트폴리오 폼이 한 줄 설명·팀·성과·기술 칸을 한영으로 제공한다', async () => {
+    const { SITE_FIELDS } = await form();
+    const keys = (collection: 'experience' | 'portfolio') =>
+      SITE_FIELDS[collection].map((field) => field.key);
+    expect(keys('portfolio')).toEqual(
+      expect.arrayContaining([
+        'tagline',
+        'team',
+        'achievement',
+        'en.tagline',
+        'en.team',
+        'en.achievement',
+      ]),
+    );
+    expect(keys('experience')).toEqual(
+      expect.arrayContaining([
+        'summary',
+        'team',
+        'stack',
+        'projects',
+        'en.summary',
+        'en.team',
+        'en.stack',
+      ]),
+    );
+  });
+});
