@@ -1,7 +1,7 @@
 import { portfolioSchema } from '@gze1206/content-contract';
 import type { DocumentSummary, PublishState, SiteEntryData } from './api.js';
 
-// 동률은 파일명·opaque ID가 아닌 화면의 제목과 언어로 결정한다.
+// 표시 기준이 모두 같을 때만 고유 키로 동률을 푼다.
 function compareText(left: string, right: string): number {
   return left.localeCompare(right, 'ko') || (left < right ? -1 : left > right ? 1 : 0);
 }
@@ -34,7 +34,8 @@ export function sortDocuments(
       (aDate === bDate ? 0 : aDate > bDate ? -1 : 1) ||
       compareText(a.title, b.title) ||
       compareText(a.lang ?? 'ko', b.lang ?? 'ko') ||
-      compareText(a.createdAt ?? '', b.createdAt ?? '')
+      compareText(a.createdAt ?? '', b.createdAt ?? '') ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
     );
   });
 }
@@ -94,7 +95,8 @@ export function sortSiteEntries(entries: readonly SiteEntryData[]): SiteEntryDat
           )
         : 0) ||
       compareText(title(a), title(b)) ||
-      compareText(canonical(a.data), canonical(b.data))
+      compareText(canonical(a.data), canonical(b.data)) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
     );
   });
 }

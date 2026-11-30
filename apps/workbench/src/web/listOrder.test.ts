@@ -104,3 +104,27 @@ it('NOR-208 AC-10: 경력 동률은 시작월로, 포트폴리오 잘못된 기�
     'B',
   ]);
 });
+
+it('NOR-221 AC-4: 모든 표시 기준이 같은 문서는 입력 순서와 관계없이 고유 키로 동률을 푼다', () => {
+  const base = {
+    title: '같은 제목',
+    lang: 'ko',
+    label: '',
+    kind: 'public-draft',
+    createdAt: '2025-01-01',
+    updatedAt: '2026-01-01',
+    publishedAt: '2025-01-01',
+  };
+  const a = { ...base, id: 'a' };
+  const b = { ...base, id: 'b' };
+  const statuses = { a: 'published' as const, b: 'published' as const };
+  expect(sortDocuments([b, a], statuses).map((item) => item.id)).toEqual(['a', 'b']);
+  expect(sortDocuments([a, b], statuses).map((item) => item.id)).toEqual(['a', 'b']);
+});
+
+it('NOR-208 AC-10: 표시 데이터가 같은 사이트 항목은 고유 키로 동률을 푼다', () => {
+  const a: SiteEntryData = { collection: 'series', id: 'a', data: { name: '같음' } };
+  const b: SiteEntryData = { collection: 'series', id: 'b', data: { name: '같음' } };
+  expect(sortSiteEntries([b, a]).map((item) => item.id)).toEqual(['a', 'b']);
+  expect(sortSiteEntries([a, b]).map((item) => item.id)).toEqual(['a', 'b']);
+});
