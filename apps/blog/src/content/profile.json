@@ -2,8 +2,48 @@
   "name": "김명식",
   "headline": "게임 클라이언트·서버 개발자",
   "tagline": "게임을 사랑하는 게임 개발자",
-  "introduction": "게임 클라이언트와 서버, 그 외에도 웹이나 앱 개발 활동을 하는 4년 경력 개발자이자,\n스팀에 800개 이상의 게임을 보유하고, 지인 중심의 보드게임 모임을 운영하는 게이머입니다.",
-  "skills": ["C#", "Unity", "TypeScript", "Vue", "React"],
+  "introduction": "게임 회사와 IT 외주 업체에서 C#과 Unity를 중심으로 게임 클라이언트와 서버를 개발했고, 웹 개발도 경험했습니다.\n\n일하면서 판단 과정을 메모하고, 완성된 모습을 미리 그려 놓칠 만한 문제와 개선점을 살핍니다. 동료들이 이 작업 방식을 좋게 평가했고, 실제 업무에서도 도움이 됐습니다.\n\n평소에는 스팀 게임을 즐기고 지인들과 보드게임 모임을 운영합니다.",
+  "skills": [
+    "C#",
+    "Unity",
+    "TypeScript",
+    "Vue",
+    "React",
+    "WinForms",
+    ".NET",
+    "Node.js",
+    "Express",
+    "Go",
+    "Docker",
+    "OpenTelemetry"
+  ],
+  "skillGroups": [
+    {
+      "title": "C#과 게임 개발",
+      "items": [
+        "Unity로 2D·3D 게임과 모바일 MMORPG의 게임 로직, UI, 최적화 작업",
+        "WinForms로 맵·던전 저작 및 데이터 검증 도구, 바코드 리더기 제작",
+        ".NET과 .NET Core에서 콘솔 도구·라이브러리 제작, Managed DirectX·XNA·MonoGame 사용 경험",
+        "TCP·UDP 기반 클라이언트와 서버 구현 경험"
+      ]
+    },
+    {
+      "title": "웹과 서버",
+      "items": [
+        "TypeScript·JavaScript, Node.js와 Express로 HTTP(S) API 및 Socket.IO 기반 기능 구현",
+        "Vue·Vuetify 및 Nuxt로 서비스·관리자 페이지 제작. React 사용 경험",
+        "ASP.NET Core와 MagicOnion으로 협력 게임 서버 구성, Go를 사용한 서버 개발 경험"
+      ]
+    },
+    {
+      "title": "배포와 개발 환경",
+      "items": [
+        "Git·Jira·Jenkins를 업무에서 사용하고 Notion·Trello로 개인 작업 정리",
+        "AWS·GCP 서비스 및 OCI 개발 환경 사용, Docker Compose와 CI/CD 구성",
+        "OpenTelemetry로 계측하고 Aspire Dashboard와 Grafana Cloud로 환경별 관측 설계"
+      ]
+    }
+  ],
   "about": [
     "게임 클라이언트와 서버를 오가며 일했습니다. 마비노기 모바일에서는 게임 로직과 최적화, UX 작업을 맡았고, 테라 오리진에서는 서버와 DB, 전투 로직을 다뤘습니다.",
     "만드는 일만큼 만드는 과정에도 관심이 많습니다. 개발 환경을 개선하는 툴과 자동화 테스트 도구를 만들어 왔고, 그 습관이 지금은 개인 도구와 이 블로그로 이어지고 있습니다.",
@@ -34,7 +74,7 @@
   "en": {
     "headline": "Game client & server developer",
     "tagline": "Game developer who loves games",
-    "introduction": "A developer with 4 years of experience working on game clients and servers, as well as web and app development,\nI own over 800 games on Steam and run a board game community centered around friends.",
+    "introduction": "I have developed game clients and servers, primarily with C# and Unity, at game studios and an IT services company. I have also worked on web projects.\n\nAs I work, I write down the reasoning behind my decisions and picture the finished result early to spot issues and opportunities for improvement. Colleagues have valued this habit, and it has helped me in practice.\n\nOutside of work, I enjoy games on Steam and organize a board game group with friends.",
     "about": [
       "I worked back and forth between the game client and the server. In Mabinogi Mobile, I was responsible for game logic, optimization, and UX, while in TERA Origin, I handled servers, the database, and combat logic.",
       "I am as interested in the process of making as in the act of making. I have created tools to improve the development environment and automated testing tools, and that habit has now evolved into my personal toolkit and this blog.",
@@ -43,6 +83,33 @@
     "linkLabels": {
       "이메일": "Email"
     },
-    "name": "KIM MYOUNG SIK"
+    "name": "KIM MYOUNG SIK",
+    "skillGroups": [
+      {
+        "title": "C# and game development",
+        "items": [
+          "Built 2D and 3D games with Unity and worked on gameplay logic, UI, and optimization for a mobile MMORPG",
+          "Built WinForms tools for map and dungeon authoring and data validation, as well as a barcode reader",
+          "Built console tools and libraries in .NET and .NET Core, with experience using Managed DirectX, XNA, and MonoGame",
+          "Implemented TCP and UDP client and server communication"
+        ]
+      },
+      {
+        "title": "Web and server development",
+        "items": [
+          "Built HTTP(S) APIs and Socket.IO features with TypeScript, JavaScript, Node.js, and Express",
+          "Built web and admin interfaces with Vue, Vuetify, and Nuxt, with additional experience in React",
+          "Set up a co-op game server with ASP.NET Core and MagicOnion, and worked with Go on server development"
+        ]
+      },
+      {
+        "title": "Deployment and development workflows",
+        "items": [
+          "Used Git, Jira, and Jenkins at work and Notion and Trello for personal projects",
+          "Worked with AWS, GCP, and OCI development environments and set up Docker Compose and CI/CD",
+          "Designed instrumentation with OpenTelemetry and separate development and operations views in Aspire Dashboard and Grafana Cloud"
+        ]
+      }
+    ]
   }
 }
