@@ -184,7 +184,8 @@ it('위험 링크와 코드 예시는 원문으로 표시하고 링크 주석을
       }),
     );
     expect(text.mock.calls.map(([value]) => String(value)).join('')).toContain(summary);
-    expect(bytes.toString('latin1')).not.toContain('/URI (');
+    expect(bytes.toString('latin1')).not.toContain('/URI (javascript:');
+    expect(bytes.toString('latin1')).not.toContain('/URI (https://example.com/code)');
   } finally {
     text.mockRestore();
   }
@@ -288,12 +289,127 @@ it('긴 라벨은 한 링크 주석만 만들고 많은 링크의 주석은 페�
   const rectangles = [...pdf.matchAll(/\/Rect \[([^\]]+)\]/g)].map((match) =>
     (match[1] ?? '').trim().split(/\s+/).map(Number),
   );
-  expect(rectangles).toHaveLength(links.length);
+  expect(rectangles).toHaveLength(links.length + 1);
   for (const [x1, y1, x2, y2] of rectangles) {
     expect(x1).toBeGreaterThanOrEqual(41);
     expect(x2).toBeLessThanOrEqual(554);
     expect(y1).toBeGreaterThanOrEqual(41);
     expect(y2).toBeLessThanOrEqual(801);
+  }
+});
+
+it('NOR-256 AC-5: 블로그 주소를 추가하며 이미 있으면 중복하지 않는다', async () => {
+  const renderedText = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const withoutBlog = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [],
+        projects: [],
+      }),
+    );
+    expect(withoutBlog.toString('latin1')).toContain('/URI (https://gze1206.net/)');
+    expect(renderedText.mock.calls.map(([value]) => String(value))).toContain(
+      '블로그: gze1206.net',
+    );
+    const pdf = await renderResumePdf(
+      makeResume({
+        profile: {
+          name: '이름',
+          headline: '직함',
+          introduction: '소개',
+          skills: ['C#'],
+          links: [{ label: '블로그', url: 'https://gze1206.net/' }],
+        },
+        experiences: [],
+        projects: [],
+      }),
+    );
+    expect(pdf.toString('latin1').match(/\/URI \(https:\/\/gze1206\.net\/\)/g) ?? []).toHaveLength(
+      1,
+    );
+  } finally {
+    renderedText.mockRestore();
+  }
+});
+
+it('NOR-256 AC-8: 홈페이지 중복을 제거하고 다른 하위 페이지를 보존한다', async () => {
+  const pdf = await renderResumePdf(
+    makeResume({
+      profile: {
+        name: '이름',
+        headline: '직함',
+        introduction: '소개',
+        skills: ['C#'],
+        links: [
+          { label: '홈', url: 'http://GZE1206.NET/?ref=resume#top' },
+          { label: '홈 중복', url: 'https://gze1206.net/' },
+          { label: '글', url: 'https://gze1206.net/posts/example' },
+        ],
+      },
+      experiences: [],
+      projects: [],
+    }),
+  );
+  const contents = pdf.toString('latin1');
+  expect(contents).toContain('/URI (http://GZE1206.NET/?ref=resume#top)');
+  expect(contents).not.toContain('/URI (https://gze1206.net/)');
+  expect(contents).toContain('/URI (https://gze1206.net/posts/example)');
+});
+
+it('NOR-256 AC-9: 잘못된 주소를 무시하고 대문자 메일 스킴에도 메일 아이콘을 그린다', async () => {
+  const resume = makeResume({
+    profile: {
+      name: '이름',
+      headline: '직함',
+      introduction: '소개',
+      skills: ['C#'],
+      links: [{ label: '메일', url: 'MAILTO:test@example.com' }],
+    },
+    experiences: [],
+    projects: [],
+  });
+  resume.profile.links.push({ label: '잘못된 주소', url: 'not a url' });
+  resume.profile.links.push({ label: '위험', url: 'javascript:alert(1)' });
+  const rect = vi.spyOn(PDFDocument.prototype, 'rect');
+  try {
+    const pdf = (await renderResumePdf(resume)).toString('latin1');
+    expect(pdf).toContain('/URI (MAILTO:test@example.com)');
+    expect(pdf).not.toContain('/URI (not a url)');
+    expect(pdf).not.toContain('/URI (javascript:');
+    expect(rect.mock.calls.some(([, , width, height]) => width === 9 && height === 7)).toBe(true);
+  } finally {
+    rect.mockRestore();
+  }
+});
+
+it('NOR-256 AC-6: 같은 섹션의 행 사이 여백에도 세로선을 그린다', async () => {
+  const move = vi.spyOn(PDFDocument.prototype, 'moveTo');
+  const line = vi.spyOn(PDFDocument.prototype, 'lineTo');
+  try {
+    await renderResumePdf(
+      makeResume({
+        profile: {
+          name: '이름',
+          headline: '직함',
+          introduction: '소개',
+          skills: ['C#'],
+          skillGroups: [{ title: '기술', items: ['하나', '둘'] }],
+        },
+        experiences: [],
+        projects: [],
+      }),
+    );
+    const connected = line.mock.calls.some(([x, y], i) => {
+      const order = line.mock.invocationCallOrder[i] ?? 0;
+      const previous = move.mock.invocationCallOrder.findLastIndex((n) => n < order);
+      const start = move.mock.calls[previous];
+      return x === 118 && start?.[0] === 118 && Number(y) - Number(start[1]) === 2;
+    });
+    expect(connected).toBe(true);
+  } finally {
+    move.mockRestore();
+    line.mockRestore();
   }
 });
 
