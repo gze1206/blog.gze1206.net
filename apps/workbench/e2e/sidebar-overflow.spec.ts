@@ -34,6 +34,7 @@ for (const { name, width, height, mobile } of [
     await expect(title).toBeAttached();
     await expect(group.getByRole('button', { name: new RegExp(korean) })).toBeAttached();
     await expect(title).toContainText('미발행', { timeout: 15_000 });
+    await expect(group.getByRole('button').first()).toContainText(korean);
     await noHorizontalScroll(sidebar);
     const vertical = await sidebar.evaluate((node) => {
       node.scrollTop = node.scrollHeight;
@@ -56,10 +57,20 @@ for (const { name, width, height, mobile } of [
     const site = page.getByRole('region', { name: '사이트 콘텐츠' });
     const siteButton = site.getByRole('button', { name: siteTitle });
     await expect(siteButton).toBeVisible();
+    const seriesList = site.getByRole('heading', { name: '시리즈', exact: true }).locator('../..');
+    await expect(seriesList.getByRole('button').nth(1)).toHaveText(siteTitle);
     await noHorizontalScroll(site.locator(':scope > div').first());
     await siteButton.focus();
     await page.keyboard.press('Enter');
     await expect(site.getByLabel('설명')).toBeVisible();
+    await site.getByLabel('설명').fill('긴 제목과 배지 확인');
+    await site.getByRole('button', { name: '검토', exact: true }).click();
+    await site.getByRole('button', { name: '발행', exact: true }).click();
+    await expect(site.getByRole('status')).toContainText('발행을 맡겼습니다');
+    await expect(site.getByRole('button', { name: new RegExp(siteTitle) })).toContainText(
+      '반영 대기',
+    );
+    await noHorizontalScroll(site.locator(':scope > div').first());
     if (mobile) await openSidebar(page, true);
     await noHorizontalScroll(sidebar);
   });

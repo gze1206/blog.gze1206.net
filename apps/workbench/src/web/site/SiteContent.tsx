@@ -12,6 +12,7 @@ import {
   type SiteEntryData,
   type SiteReviewData,
 } from '../api.js';
+import { sortSiteEntries } from '../listOrder.js';
 import { PublishHandoff } from '../PublishHandoff.js';
 import {
   SITE_FIELDS,
@@ -117,9 +118,8 @@ export function SiteList({
             )}
           </div>
           <ul className="mt-2 space-y-1">
-            {entries
-              .filter((entry) => entry.collection === collection.id)
-              .map((entry) => (
+            {sortSiteEntries(entries.filter((entry) => entry.collection === collection.id)).map(
+              (entry) => (
                 <li key={entry.id}>
                   <button
                     aria-current={
@@ -137,7 +137,8 @@ export function SiteList({
                     ) : null}
                   </button>
                 </li>
-              ))}
+              ),
+            )}
           </ul>
         </div>
       ))}

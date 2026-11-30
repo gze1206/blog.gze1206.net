@@ -4,6 +4,7 @@ import {
   type DocumentSummary,
   type PublishState,
 } from './api.js';
+import { sortDocuments } from './listOrder.js';
 
 /** 공개 초안의 발행 상태 표시(NOR-209 AC-4). */
 const STATE_LABEL: Record<PublishState, { text: string; className: string }> = {
@@ -134,16 +135,17 @@ export function DocumentList({
   */
   const hasBooks = documents.some((document) => document.kind === 'book');
   // 문서 유형별로 묶고, 블로그 글은 카테고리별로 한 번 더 묶는다(NOR-221 AC-2).
+  const orderedDocuments = sortDocuments(documents, statuses);
   const groups = TYPE_GROUPS.map((group) => ({
     ...group,
-    items: documents.filter((document) => group.kinds.includes(document.kind)),
+    items: orderedDocuments.filter((document) => group.kinds.includes(document.kind)),
   }))
     .concat([
       {
         key: 'other',
         label: '기타',
         kinds: [],
-        items: documents.filter(
+        items: orderedDocuments.filter(
           (document) => !TYPE_GROUPS.some((group) => group.kinds.includes(document.kind)),
         ),
       },

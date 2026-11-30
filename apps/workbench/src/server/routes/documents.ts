@@ -128,6 +128,9 @@ function toHttpSummary(document: DocumentSummary) {
     title: document.title,
     kind: document.kind,
     updatedAt: document.updatedAt,
+    ...(document.createdAt === undefined ? {} : { createdAt: document.createdAt }),
+    ...(document.publishedAt === undefined ? {} : { publishedAt: document.publishedAt }),
+    ...(document.lang === undefined ? {} : { lang: document.lang }),
     ...(document.cover === undefined ? {} : { cover: document.cover }),
     // 블로그 글을 카테고리별로 묶으려면 목록에 실어야 한다(NOR-221, NOR-227).
     ...(document.category === undefined ? {} : { category: document.category }),
@@ -142,6 +145,11 @@ function toHttpEntry(entry: DocumentEntry) {
       title: entry.document.title,
       kind: entry.document.kind,
       updatedAt: entry.document.updatedAt,
+      createdAt: entry.document.createdAt,
+      ...(entry.document.publishedAt === undefined
+        ? {}
+        : { publishedAt: entry.document.publishedAt }),
+      ...(entry.document.lang === undefined ? {} : { lang: entry.document.lang }),
       ...(entry.document.cover === undefined ? {} : { cover: entry.document.cover }),
       ...(typeof entry.document.category === 'string' && entry.document.category !== ''
         ? { category: entry.document.category }
