@@ -23,6 +23,10 @@ describe('NOR-258 separate sync lock', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+  it('NOR-258 AC-12: rejects in-memory and relative identities', () => {
+    expect(() => acquireCalendarSyncLock(':memory:')).toThrow();
+    expect(() => acquireCalendarSyncLock('relative.db')).toThrow();
+  });
   it('NOR-258 AC-12: independent process is blocked until holder is SIGKILLed', async () => {
     const directory = await mkdtemp(path.join(tmpdir(), 'sync-lock-'));
     const file = path.join(directory, 'lock.db');
