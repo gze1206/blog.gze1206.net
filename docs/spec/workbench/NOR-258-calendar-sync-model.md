@@ -45,3 +45,14 @@ status: draft
 기존 `.workbench.lock`은 일지·일정·일반 문서 저장소가 공유하며 일부만 교체하면 구버전과 동시 쓰기를 배제하지 못한다. 시간 기반 만료와 PID 검사 후 unlink는 살아 있는 잠금을 제거하거나 PID 재사용·경합을 오인할 수 있어 채택하지 않는다. OS advisory lock은 적합하지만 Node 기본 fs는 flock을 제공하지 않고 macOS에 기본 flock CLI가 없으며 Linux arm64 런타임에도 native binding 추가·검증이 필요하다. 여기서는 macOS와 Node 26 Linux arm64에 내장된 SQLite의 단일 호스트 로컬 파일 트랜잭션 잠금을 **별도 동기화 전용 실험**으로 사용한다. [Node SQLite](https://nodejs.org/docs/latest-v26.x/api/sqlite.html), [SQLite 파일 잠금](https://www.sqlite.org/lockingv3.html).
 
 잠금 DB에는 일정·토큰·저널을 넣지 않으며 파일을 잠금 해제 시 unlink하지 않는다. 실행 중인 동기화 프로세스만 서로 배제할 뿐 `.workbench.lock` 및 ScheduleStore와 상호 배제되지 않고, 파일 간 원자성이나 기존 잠금의 강제 종료 복구를 해결하지 않는다. 실제 활성화 전 안전한 저장 위치·권한과 백업/복원, 파일 시스템의 로컬 잠금 지원, 단일 호스트 전제, 운영 이미지 Linux arm64 시험 및 SQLite 빌드·Node 지원 상태, 동일 프로세스 사용 방식, 기존 잠금과의 조정이 필수다. 네트워크 filesystem·공유 호스트에서는 보장하지 않으며 원격 I/O 중 DB 트랜잭션을 잡지 않는다.
+
+## Google Calendar HTTP 어댑터 (비활성)
+
+- **AC-13** 주입한 fetch와 토큰만 사용하며 고정 Google API 출처와 단일 명시적 전용 calendar ID로 제한한다.
+- **AC-14** 증분 및 전체 목록의 페이지 토큰을 유지하고 목록의 410만 cursor 만료로 구분하며 취소·반복은 단발 삭제로 오인하지 않는다.
+- **AC-15** 단발 생성은 안정적인 ID와 소유 marker를 사용하고 불확실한 결과는 확인 전 성공으로 간주하지 않는다.
+- **AC-16** 수정과 삭제는 유효한 etag의 If-Match를 요구하며 412 및 삭제의 404/410은 명시적 결과로 남긴다.
+- **AC-17** 종일·시각 및 종료일 변환은 기존 검증을 통과하는 단발만 허용하고 정보가 손실되는 원격 항목은 보류한다.
+- **AC-18** 네트워크 오류·레이트 제한을 분류하고 토큰·일정·응답 본문을 오류나 로그에 노출하지 않는다.
+
+Google은 [calendar.app.created 범위](https://developers.google.com/workspace/calendar/api/auth)를 제공하며 [list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list), [get](https://developers.google.com/workspace/calendar/api/v3/reference/events/get), [insert](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert), [patch](https://developers.google.com/workspace/calendar/api/v3/reference/events/patch), [delete](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete)에 이 범위가 명시돼 있다. [조건부 쓰기](https://developers.google.com/workspace/calendar/api/guides/version-resources)에는 etag가 필요하며 [syncToken 410](https://developers.google.com/workspace/calendar/api/guides/sync)은 전체 재수집이 필요하다. 실제 OAuth·계정·자동 실행·일정 저장소에 연결하지 않는다.
