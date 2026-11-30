@@ -1,5 +1,41 @@
 import { expect, type Page, test } from '@playwright/test';
 
+test('NOR-228 AC-9: 첫 진입에서 발행 상태를 한 번 읽어 표시한다', async ({ page }) => {
+  let requests = 0;
+  const start = Date.now();
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/publish/status')) requests += 1;
+  });
+  await page.goto('/');
+  const post = page.getByRole('button', { name: /^Quote test/u });
+  await expect(post).toBeVisible();
+  await expect(post).not.toContainText('확인 중', { timeout: 5000 });
+  await expect(post).toContainText(/미발행|발행됨|블로그와 다름|검사 실패|비공개 초안/u);
+  console.log(`상태 배지: ${Date.now() - start}ms, 요청 ${requests}회`);
+  expect(requests).toBe(1);
+});
+
+test('NOR-228 AC-9: 첫 발행 상태 조회 실패 시 확인 중을 거둔다', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/publish/status', async (route) => {
+    await gate;
+    await route.fulfill({ status: 503 });
+  });
+  const response = page.waitForResponse(
+    (result) => result.url().endsWith('/api/publish/status') && result.request().method() === 'GET',
+  );
+  await page.goto('/');
+  const post = page.getByRole('button', { name: /^Quote test/u });
+  await expect(post).toBeVisible();
+  await expect(post).toContainText('확인 중');
+  release();
+  expect((await response).status()).toBe(503);
+  await expect(post).not.toContainText('확인 중');
+});
+
 test('creates and edits a document without sending a filesystem path', async ({ page }) => {
   let createPayload: unknown;
   page.on('request', (request) => {

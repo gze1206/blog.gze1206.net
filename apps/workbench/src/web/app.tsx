@@ -43,6 +43,7 @@ import { DayPage } from './day/[date].js';
 import { SchedulePage } from './schedule/SchedulePage.js';
 import { PublishToasts } from './publish/PublishToasts.js';
 import { trackPublish } from './publish/trackPublish.js';
+import { createStatusLoader } from './publish/statusLoader.js';
 
 export function App() {
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
@@ -59,13 +60,19 @@ export function App() {
   const [publishStatus, setPublishStatus] = useState<PublishStatusData | null>(null);
   // 상태를 아직 모르는 동안 배지 자리에 "확인 중" 을 둔다(NOR-228). 실패하면 자리를 거둔다.
   const [publishStatusLoading, setPublishStatusLoading] = useState(true);
+  const statusLoader = useRef<ReturnType<typeof createStatusLoader<PublishStatusData>> | null>(
+    null,
+  );
+  statusLoader.current ??= createStatusLoader(loadPublishStatus, setPublishStatus, () =>
+    setPublishStatusLoading(false),
+  );
   const refreshPublishStatus = () => {
     setPublishStatusLoading(true);
-    void loadPublishStatus()
-      .then(setPublishStatus)
-      .catch(() => undefined)
-      .finally(() => setPublishStatusLoading(false));
+    void statusLoader.current?.refresh();
   };
+  useEffect(() => {
+    void statusLoader.current?.initial();
+  }, []);
   /** 책은 폼으로 다루는 것이 기본이고, 원본 마크다운은 필요할 때 연다. */
   const [editingSource, setEditingSource] = useState(false);
   const [selected, setSelected] = useState<DocumentEntry | null>(null);
