@@ -25,7 +25,13 @@ export type SiteField =
       readonly placeholder?: string;
       readonly number?: boolean;
     }
-  | { readonly key: string; readonly label: string; readonly type: 'lines' | 'paragraphs' }
+  | {
+      readonly key: string;
+      readonly label: string;
+      readonly type: 'lines' | 'paragraphs';
+      /** 비우면 빈 배열 대신 키를 지운다. 스키마가 빈 배열을 받지 않는 선택 목록에 쓴다. */
+      readonly optional?: boolean;
+    }
   | {
       readonly key: string;
       readonly label: string;
@@ -124,8 +130,8 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     { key: 'endDate', label: '끝난 날짜', type: 'date' },
     { key: 'summary', label: '한 줄 설명 (요약 화면)', type: 'text', optional: true },
     { key: 'team', label: '팀 구성', type: 'text', optional: true },
-    { key: 'stack', label: '기술 스택(한 줄에 하나)', type: 'lines' },
-    { key: 'projects', label: '관련 프로젝트 id(한 줄에 하나)', type: 'lines' },
+    { key: 'stack', label: '기술 스택(한 줄에 하나)', type: 'lines', optional: true },
+    { key: 'projects', label: '관련 프로젝트 id(한 줄에 하나)', type: 'lines', optional: true },
     { key: 'highlights', label: '한 일(한 줄에 하나)', type: 'lines' },
     { key: 'visible', label: '공개', type: 'boolean' },
     { key: 'en.organization', label: 'EN · Organization', type: 'text', optional: true },
@@ -318,12 +324,15 @@ export function applyFormValue(
     case 'boolean':
       next[field.key] = value === true;
       return next;
-    case 'lines':
-      next[field.key] = String(value)
+    case 'lines': {
+      const lines = String(value)
         .split('\n')
         .map((line) => line.trim())
         .filter((line) => line !== '');
+      if (field.optional && lines.length === 0) Reflect.deleteProperty(next, field.key);
+      else next[field.key] = lines;
       return next;
+    }
     case 'paragraphs':
       next[field.key] = String(value)
         .split(/\n\s*\n/u)

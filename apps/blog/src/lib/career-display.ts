@@ -32,18 +32,21 @@ interface FigurePart {
   readonly strong?: true;
 }
 
-const FIGURE =
-  /(?:수[천백만]|\d[\d,.]*)\s?(?:%|ms|MB|GB|KB|fps|px|x|배|명|인|판|개월|개|건|회|종|곳|년|월|시간|분|초|줄|만|천|억|people|players|games|bots|rounds|months|years|hours|minutes|seconds|times)?/gu;
+const KO_UNIT = '(?:%|배|명|인|판|개월|개|건|회|종|곳|년|월|시간|분(?!기)|초|줄|원)';
+const EN_UNIT =
+  '(?:ms|MB|GB|KB|fps|px|x|people|person|players?|games?|bots?|rounds?|months?|years?|hours?|minutes?|seconds?|times)(?![A-Za-z])';
+// 식별자 속 숫자(x86)와 문장 부호(2024.)는 잡지 않고, 단위가 붙은 숫자만 강조한다.
+const FIGURE = new RegExp(
+  `(?<![A-Za-z0-9])(?:수[천백만]|\\d+(?:[.,]\\d+)*)(?:\\s?${EN_UNIT}|\\s?(?:[만천억]\\s?)?${KO_UNIT}|[만천억])`,
+  'gu',
+);
 
 /** 결과 문장에서 숫자와 단위를 찾아 강조할 조각으로 나눈다(NOR-259 AC-6). */
 export function highlightFigures(text: string): FigurePart[] {
   const parts: FigurePart[] = [];
   let last = 0;
   for (const match of text.matchAll(FIGURE)) {
-    const token = match[0].trimEnd();
-    if (!/[\d수]/u.test(token)) continue;
-    // 단위 없는 "수천" 같은 어림값은 뒤의 단어가 없으면 강조하지 않는다.
-    if (/^수[천백만]$/u.test(token)) continue;
+    const token = match[0];
     if (match.index > last) parts.push({ text: text.slice(last, match.index) });
     parts.push({ text: token, strong: true });
     last = match.index + token.length;

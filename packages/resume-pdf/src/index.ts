@@ -492,9 +492,10 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       for (const [index, item] of data.cases.entries()) {
         // 사례 제목만 쪽 끝에 남지 않도록 제목과 상황의 첫 두 줄이 들어갈 자리를 확보한다.
         const gapBefore = index === 0 ? 8 : 14;
+        const titleLines = lines(item.title, right - (field + 10), 11, true).length;
         const firstLines = Math.min(lines(item.situation, right - (field + 10)).length, 2);
         const before = y;
-        ensure(gapBefore + lineHeight + 3 + firstLines * lineHeight);
+        ensure(gapBefore + (titleLines + firstLines) * lineHeight + 3);
         if (y >= before) y += gapBefore;
         row(item.title, { label: `사례 ${index + 1}`, size: 11, bold: true, gap: 3 });
         row(item.situation, { label: '상황', gap: 2 });

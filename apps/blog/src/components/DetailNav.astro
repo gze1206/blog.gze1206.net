@@ -8,15 +8,16 @@ interface Item {
 interface Props {
   prev?: Item | undefined;
   next?: Item | undefined;
+  navLabel: string;
   prevLabel: string;
   nextLabel: string;
   backHref: string;
   backLabel: string;
 }
-const { prev, next, prevLabel, nextLabel, backHref, backLabel } = Astro.props;
+const { prev, next, navLabel, prevLabel, nextLabel, backHref, backLabel } = Astro.props;
 ---
 
-<nav class="detail-nav" aria-label={backLabel}>
+<nav class="detail-nav" aria-label={navLabel}>
   <div class="detail-nav__pair">
     {
       prev ? (

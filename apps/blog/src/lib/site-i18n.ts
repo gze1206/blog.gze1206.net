@@ -81,8 +81,9 @@ export function localizeExperience(experience: ExperienceLike, lang: Lang) {
     // 기간 형식(NOR-236)의 "현재" 만 영어로 바꾼다. 날짜는 그대로다.
     period: lang === 'en' ? experience.period.replace('현재', 'Present') : experience.period,
     highlights: en?.highlights ?? experience.highlights,
-    summary: en?.summary ?? experience.summary,
-    team: en?.team ?? experience.team,
+    // 영어 화면에는 한국어 값을 대신 쓰지 않는다. 비면 그 칸을 보이지 않는다.
+    summary: lang === 'en' ? en?.summary : experience.summary,
+    team: lang === 'en' ? en?.team : experience.team,
     stack: en?.stack ?? experience.stack,
     projects: experience.projects ?? [],
   };
@@ -128,9 +129,9 @@ export function localizePortfolio<T extends PortfolioLike>(entry: T, lang: Lang)
     title: en.title ?? entry.title,
     summary: en.summary,
     role: en.role ?? entry.role,
-    tagline: en.tagline ?? entry.tagline,
-    team: en.team ?? entry.team,
-    achievement: en.achievement ?? entry.achievement,
+    tagline: en.tagline,
+    team: en.team,
+    achievement: en.achievement,
     period: entry.period?.replace('현재', 'Present'),
     stack: en.stack ?? entry.stack,
     highlights: en.highlights.length > 0 ? en.highlights : entry.highlights,

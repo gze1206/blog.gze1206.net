@@ -130,8 +130,9 @@ const metaRows = [
     <DetailNav
       prev={toItem(around.prev)}
       next={toItem(around.next)}
+      navLabel={en ? 'Other entries' : '다른 이력'}
       prevLabel={en ? 'Newer' : '더 최근'}
-      nextLabel={en ? 'Earlier' : '이전 경력'}
+      nextLabel={en ? 'Earlier' : '이전 이력'}
       backHref={localizePath(lang, '/about')}
       backLabel={en ? '← About' : '← 소개'}
     />

@@ -254,9 +254,9 @@ const metaRows = [
     }
 
     {
-      videos.map(({ url, id }) => (
-        <section class="detail__section" aria-labelledby="video-heading">
-          <h2 id="video-heading" class="detail__title">
+      videos.map(({ url, id }, index) => (
+        <section class="detail__section" aria-labelledby={`video-heading-${index}`}>
+          <h2 id={`video-heading-${index}`} class="detail__title">
             {en ? 'Video' : '영상'}
           </h2>
           {id && <YouTubeEmbed id={id} title={data.title} />}
@@ -272,6 +272,7 @@ const metaRows = [
     <DetailNav
       prev={toItem(around.prev)}
       next={toItem(around.next)}
+      navLabel={en ? 'Other projects' : '다른 프로젝트'}
       prevLabel={en ? 'Previous project' : '이전 프로젝트'}
       nextLabel={en ? 'Next project' : '다음 프로젝트'}
       backHref={localizePath(lang, '/portfolio')}
