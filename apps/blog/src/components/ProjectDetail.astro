@@ -8,6 +8,7 @@ import { portfolioCover } from '../lib/portfolio-cover';
 import { youtubeId } from '../lib/youtube-url';
 import PortfolioSummary from './PortfolioSummary.astro';
 import { portfolioSummary } from '../lib/portfolio-summary';
+import { getPortfolio } from '../lib/portfolio';
 
 interface Props {
   project: CollectionEntry<'portfolio'>;
@@ -16,6 +17,7 @@ const { project } = Astro.props;
 const lang = langFromPath(Astro.url.pathname);
 const en = lang === 'en';
 const data = localizePortfolio(project.data, lang);
+const publicProjectIds = (await getPortfolio()).map(({ id }) => id);
 const cases = en && project.data.en?.cases?.length ? project.data.en.cases : project.data.cases;
 const cover = (await portfolioCover(data)) ?? data.media[0];
 const media = data.media.filter((image) => image.src !== cover?.src);
@@ -38,7 +40,7 @@ const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
 >
   <article class="project-detail">
     {cover && <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} />}
-    <p><PortfolioSummary text={data.summary} /></p>
+    <p><PortfolioSummary text={data.summary} {publicProjectIds} /></p>
     <p>{data.role} {data.period}</p>
     <ul class="portfolio-card__stack">
       {data.stack.map((item) => <li class="stack-token">{item}</li>)}

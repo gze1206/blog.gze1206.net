@@ -9,7 +9,7 @@ import {
 import type { z } from 'zod';
 import PDFDocument from 'pdfkit';
 import { createRequire } from 'node:module';
-import { portfolioSummary } from '@gze1206/content-contract/portfolio-summary';
+import { publicPortfolioSummary } from '@gze1206/content-contract/portfolio-summary';
 
 export interface ResumeSource {
   profile: unknown;
@@ -382,16 +382,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     for (const { data } of resume.projects) {
       ensure(60);
       row(data.title, { size: 12, bold: true, gap: 5 });
-      const parts = portfolioSummary(data.summary).map((part) => {
-        if (!part.href) return part;
-        const url = new URL(part.href);
-        const match =
-          url.hostname === 'gze1206.net' &&
-          /^\/(?:en\/)?portfolio\/([^/]+)\/?$/u.exec(url.pathname);
-        if (match && !resume.portfolioProjectIds.includes(match[1] ?? ''))
-          return { text: part.text };
-        return part;
-      });
+      const parts = publicPortfolioSummary(data.summary, resume.portfolioProjectIds);
       row(parts.map((part) => part.text).join(''), { label: '소개', parts });
       if (data.period) row(data.period, { label: '진행 기간' });
       row(data.stack.join(', '), { label: '기술 스택' });

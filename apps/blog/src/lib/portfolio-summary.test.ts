@@ -104,7 +104,9 @@ it('NOR-257 AC-6: 정본과 공식 별칭의 인코딩된 미수록 상세 링�
   for (const href of hidden)
     expect(publicPortfolioSummary(`[라벨](${href})`, ['shown'])).toEqual([{ text: '라벨' }]);
   for (const href of keep)
-    expect(publicPortfolioSummary(`[라벨](${href})`, ['shown'])).toEqual([{ text: '라벨', href }]);
+    expect(publicPortfolioSummary(`[라벨](${href})`, ['shown'])).toEqual(
+      portfolioSummary(`[라벨](${href})`),
+    );
   expect(publicPortfolioSummary('[위험](javascript:alert(1)) `<x>`', ['shown'])).toEqual([
     { text: '[위험](javascript:alert(1)) `<x>`' },
   ]);
