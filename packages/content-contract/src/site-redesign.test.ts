@@ -28,9 +28,9 @@ describe('NOR-259 요약·상세 필드', () => {
     }
     for (const key of ['tagline', 'team', 'achievement'])
       expect(portfolioSchema.safeParse({ ...project, [key]: '' }).success, key).toBe(false);
-    expect(
-      portfolioSchema.safeParse({ ...project, en: { summary: 'S', team: '' } }).success,
-    ).toBe(false);
+    expect(portfolioSchema.safeParse({ ...project, en: { summary: 'S', team: '' } }).success).toBe(
+      false,
+    );
   });
 
   it('NOR-259 AC-2: 경력은 summary·team·stack·projects 를 받고 잘못된 값은 거부한다', () => {
