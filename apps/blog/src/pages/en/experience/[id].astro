@@ -1,0 +1,13 @@
+---
+import type { GetStaticPaths } from 'astro';
+import ExperienceDetail from '../../../components/ExperienceDetail.astro';
+import { getVisibleExperiences } from '../../../lib/experience';
+export const getStaticPaths = (async () =>
+  (await getVisibleExperiences()).map((experience) => ({
+    params: { id: experience.id },
+    props: { experience },
+  }))) satisfies GetStaticPaths;
+const { experience } = Astro.props;
+---
+
+<ExperienceDetail experience={experience} />

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
+import { makeResume, renderResumePdf } from '@gze1206/resume-pdf';
 
 import { SiteReviewError, type PublicBlogPublisher } from '../adapters/publicBlog.js';
 import {
@@ -70,6 +71,29 @@ export function createSiteRoutes(publisher: SitePublisher): Hono {
   });
 
   routes.get('/api/site', async (context) => context.json(await publisher.listSite()));
+
+  routes.get('/api/site/resume.pdf', async (context) => {
+    const listing = await publisher.listSite();
+    if (listing.problems.length > 0)
+      return context.json(errorBody('invalid_content', '사이트 콘텐츠를 읽을 수 없습니다.'), 422);
+    const profile = listing.entries.find((entry) => entry.collection === 'profile');
+    if (!profile) return context.json(errorBody('invalid_content', '프로필이 없습니다.'), 422);
+    const resume = makeResume(
+      {
+        profile: profile.data,
+        experiences: listing.entries.filter((entry) => entry.collection === 'experience'),
+        projects: listing.entries.filter((entry) => entry.collection === 'portfolio'),
+      },
+      'private',
+    );
+    const bytes = await renderResumePdf(resume);
+    return context.body(new Uint8Array(bytes), 200, {
+      'content-type': 'application/pdf',
+      'content-disposition': `${context.req.query('download') === '1' ? 'attachment' : 'inline'}; filename="resume.pdf"`,
+      'cache-control': 'private, no-store',
+      'x-content-type-options': 'nosniff',
+    });
+  });
 
   // 포트폴리오 이미지 올리기·미리보기 (NOR-219 AC-2).
   routes.post('/api/site/images', async (context) => {

@@ -25,9 +25,10 @@ interface Props {
   /** 다른 언어판(NOR-251). `BaseLayout` 에 그대로 넘긴다. */
   alternates?: SeoInput['alternates'];
   languageSwitch?: string | undefined;
+  image?: string | undefined;
 }
 
-const { title, description, eyebrow, heading, lead, icon, alternates, languageSwitch } =
+const { title, description, eyebrow, heading, lead, icon, alternates, languageSwitch, image } =
   Astro.props;
 ---
 
@@ -36,6 +37,7 @@ const { title, description, eyebrow, heading, lead, icon, alternates, languageSw
   description={description}
   alternates={alternates}
   languageSwitch={languageSwitch}
+  image={image}
 >
   <main id="main-content" class="list-page">
     <div class="list-page__head">

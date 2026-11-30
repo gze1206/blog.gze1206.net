@@ -22,6 +22,7 @@ export type SiteField =
       /** 입력을 표준 형식으로 고친다(NOR-236). */
       readonly normalize?: (value: string) => string;
       readonly placeholder?: string;
+      readonly number?: boolean;
     }
   | { readonly key: string; readonly label: string; readonly type: 'lines' | 'paragraphs' }
   | { readonly key: string; readonly label: string; readonly type: 'boolean' }
@@ -86,6 +87,7 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     },
   ],
   experience: [
+    { key: 'kind', label: '구분 (experience 또는 education)', type: 'text', optional: true },
     { key: 'organization', label: '회사', type: 'text' },
     { key: 'role', label: '역할', type: 'text' },
     {
@@ -104,6 +106,37 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
   ],
   portfolio: [
     { key: 'title', label: '제목', type: 'text' },
+    {
+      key: 'priority',
+      label: '중요도 순서 (작은 수부터)',
+      type: 'text',
+      optional: true,
+      number: true,
+    },
+    {
+      key: 'cases',
+      label: '사례',
+      type: 'rows',
+      columns: [
+        { key: 'title', label: '제목' },
+        { key: 'situation', label: '상황' },
+        { key: 'task', label: '과제' },
+        { key: 'action', label: '행동' },
+        { key: 'result', label: '결과' },
+      ],
+    },
+    {
+      key: 'en.cases',
+      label: 'EN · Cases',
+      type: 'rows',
+      columns: [
+        { key: 'title', label: 'Title' },
+        { key: 'situation', label: 'Situation' },
+        { key: 'task', label: 'Task' },
+        { key: 'action', label: 'Action' },
+        { key: 'result', label: 'Result' },
+      ],
+    },
     { key: 'summary', label: '요약', type: 'textarea' },
     { key: 'role', label: '역할', type: 'text', optional: true },
     {
@@ -202,6 +235,7 @@ export function toFormValue(field: SiteField, data: Data): FormValue {
           })
         : [];
     default:
+      if (field.type === 'text' && field.number && typeof value === 'number') return String(value);
       return typeof value === 'string' ? value : '';
   }
 }
@@ -271,7 +305,8 @@ export function applyFormValue(
       const text = String(value);
       if (field.optional && text.trim() === '')
         return Object.fromEntries(Object.entries(next).filter(([key]) => key !== field.key));
-      next[field.key] = text;
+      next[field.key] =
+        field.type === 'text' && field.number && /^\d+$/u.test(text) ? Number(text) : text;
       return next;
     }
   }

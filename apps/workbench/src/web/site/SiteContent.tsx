@@ -635,6 +635,18 @@ export function SiteContent() {
         ) : null}
       </div>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+        <section className="mb-6 rounded-lg border border-border p-4">
+          <h2 className="font-medium">제출용 경력기술서</h2>
+          <p className="my-2 text-sm text-muted">
+            공개 블로그 main의 현재 콘텐츠로 만듭니다. 편집 중인 내용은 반영되지 않습니다.
+          </p>
+          <div className="flex gap-4 text-sm">
+            <a href="/api/site/resume.pdf" target="_blank" rel="noopener noreferrer">
+              PDF 미리보기
+            </a>
+            <a href="/api/site/resume.pdf?download=1">PDF 다운로드</a>
+          </div>
+        </section>
         {error ? (
           <p className="mb-4 rounded-md bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
             {error}

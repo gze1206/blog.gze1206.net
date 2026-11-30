@@ -57,6 +57,14 @@ const portfolioMediaSchema = z.object({
   caption: z.string().min(1).optional(),
 });
 
+const caseSchema = z.object({
+  title: z.string().min(1),
+  situation: z.string().min(1),
+  task: z.string().min(1),
+  action: z.string().min(1),
+  result: z.string().min(1),
+});
+
 /** 경력·포트폴리오 기간의 표준 형식(NOR-236·237). 구분자는 앞뒤에 공백 하나를 둔 엔 대시다. */
 export const PERIOD_PATTERN = /^(\d{4})\.(0[1-9]|1[0-2]) – (?:(\d{4})\.(0[1-9]|1[0-2])|현재)$/u;
 
@@ -95,6 +103,8 @@ export const portfolioSchema = z
     /** 그 작업에서 맡은 일. 회사 프로젝트는 이것이 링크보다 중요한 정보다. */
     role: z.string().min(1).optional(),
     period: z.string().min(1).optional(),
+    priority: z.number().int().nonnegative().optional(),
+    cases: z.array(caseSchema).default([]),
     stack: z.array(z.string()).min(1),
     /**
      * 공개 링크가 없는 작업도 포트폴리오에 실린다. 회사 프로젝트가 대표적이다 —
@@ -110,6 +120,7 @@ export const portfolioSchema = z
         title: z.string().min(1).optional(),
         summary: z.string().min(1),
         role: z.string().min(1).optional(),
+        cases: z.array(caseSchema).optional(),
         stack: z.array(z.string().min(1)).min(1).optional(),
         highlights: z.array(z.string().min(1)).default([]),
         media: z
@@ -167,6 +178,7 @@ export const profileSchema = z.object({
 
 export const experienceSchema = z
   .object({
+    kind: z.enum(['experience', 'education']).optional(),
     organization: z.string().min(1),
     role: z.string().min(1),
     period: z.string().min(1),

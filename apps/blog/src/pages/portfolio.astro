@@ -66,8 +66,8 @@ const LINK_LABELS: Record<string, string> = en
       <EmptyState message={en ? 'No public work yet.' : '공개된 작업이 아직 없습니다.'} />
     ) : (
       <ol class="portfolio-list">
-        {entries.map((entry) => (
-          <li>
+        {entries.map((entry, index) => (
+          <li class:list={[{ 'portfolio-list__featured': index === 0 }]}>
             <article class="portfolio-card">
               {covers.get(entry.id) && (
                 <img
@@ -79,19 +79,29 @@ const LINK_LABELS: Record<string, string> = en
                   decoding="async"
                 />
               )}
-              {entry.data.media.map((image) => (
-                <img
-                  class="portfolio-card__image"
-                  src={image.src}
-                  alt={image.alt}
-                  width={image.width}
-                  height={image.height}
-                  loading="lazy"
-                  decoding="async"
-                />
-              ))}
+              {!covers.get(entry.id) &&
+                entry.data.media
+                  .slice(0, 1)
+                  .map((image) => (
+                    <img
+                      class="portfolio-card__image"
+                      src={image.src}
+                      alt={image.alt}
+                      width={image.width}
+                      height={image.height}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ))}
               <div class="portfolio-card__body">
-                <h2 class="portfolio-card__title">{entry.data.title}</h2>
+                {index === 0 && (
+                  <p class="portfolio-card__featured">
+                    {en ? 'Featured project' : '대표 프로젝트'}
+                  </p>
+                )}
+                <h2 class="portfolio-card__title">
+                  <a href={localizePath(lang, `/portfolio/${entry.id}`)}>{entry.data.title}</a>
+                </h2>
                 {(entry.data.role || entry.data.period) && (
                   <p class="portfolio-card__meta">
                     {entry.data.role && <span>{entry.data.role}</span>}
@@ -99,23 +109,21 @@ const LINK_LABELS: Record<string, string> = en
                   </p>
                 )}
                 <p class="portfolio-card__summary">{entry.data.summary}</p>
-                {entry.data.highlights.length > 0 && (
-                  <ul class="portfolio-card__highlights">
-                    {entry.data.highlights.map((highlight) => (
-                      <li>{highlight}</li>
-                    ))}
-                  </ul>
-                )}
                 <ul
                   class="portfolio-card__stack"
                   aria-label={
                     en ? `${entry.data.title} tech stack` : `${entry.data.title} 기술 스택`
                   }
                 >
-                  {entry.data.stack.map((technology) => (
+                  {entry.data.stack.slice(0, 4).map((technology) => (
                     <li class="stack-token">{technology}</li>
                   ))}
                 </ul>
+                <p class="portfolio-card__links">
+                  <a class="home-text-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
+                    {en ? 'Project details →' : '프로젝트 자세히 보기 →'}
+                  </a>
+                </p>
                 {entry.data.links.length > 0 && (
                   <div class="portfolio-card__links">
                     {entry.data.links
