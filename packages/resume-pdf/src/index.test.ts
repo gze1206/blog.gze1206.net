@@ -435,3 +435,33 @@ it('학력을 경력과 분리하되 순서를 유지한다', () => {
   expect(data.education.map(({ id }) => id)).toEqual(['school']);
   expect(data.experiences).toHaveLength(0);
 });
+
+it('NOR-257 AC-5: PDF 수록 설정을 따르고 공개되지 않은 프로젝트 상세 링크는 출력하지 않는다', async () => {
+  const profile = { name: '이름', headline: '개발자', introduction: '소개', skills: ['C#'] };
+  const project = (id: string, showInPortfolio: boolean, showInResume: boolean) => ({
+    id,
+    data: {
+      title: id,
+      summary: `[상세](https://gze1206.net/en/portfolio/${id}) [외부](https://example.com/${id})`,
+      stack: ['C#'],
+      showInPortfolio,
+      showInResume,
+    },
+  });
+  const resume = makeResume({
+    profile,
+    experiences: [],
+    projects: [
+      project('both', true, true),
+      project('portfolio', true, false),
+      project('resume', false, true),
+      project('neither', false, false),
+      { id: 'legacy', data: { title: 'legacy', summary: '소개', stack: ['C#'] } },
+    ],
+  });
+  expect(resume.projects.map(({ id }) => id).sort()).toEqual(['both', 'legacy', 'resume']);
+  const pdf = (await renderResumePdf(resume)).toString('latin1');
+  expect(pdf).toContain('https://gze1206.net/en/portfolio/both');
+  expect(pdf).not.toContain('https://gze1206.net/en/portfolio/resume');
+  expect(pdf).toContain('https://example.com/resume');
+});

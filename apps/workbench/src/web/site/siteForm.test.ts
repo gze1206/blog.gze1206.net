@@ -161,3 +161,25 @@ it('NOR-252 AC-6: 영어 칸은 en 안의 값을 읽고 쓰고, 모두 비우면
   );
   expect(cleared).toEqual({ name: '이름' });
 });
+
+it('NOR-257 AC-3: 기존 수록 설정을 표시하고 두 설정을 독립적으로 저장한다', async () => {
+  const { SITE_FIELDS, applyFormValue, toFormValue, newSiteData } = await form();
+  const fields = ['showInPortfolio', 'showInResume'].map((key) => {
+    const field = SITE_FIELDS.portfolio.find((item) => item.key === key);
+    if (!field || field.type !== 'boolean') throw new Error(`missing ${key}`);
+    return field;
+  });
+  for (const field of fields) expect(toFormValue(field, {})).toBe(true);
+  let data: Record<string, unknown> = { title: '기존', extra: '보존' };
+  data = applyFormValue(data, fields[0]!, false);
+  data = applyFormValue(data, fields[1]!, true);
+  expect(data).toEqual({
+    title: '기존',
+    extra: '보존',
+    showInPortfolio: false,
+    showInResume: true,
+  });
+  expect(toFormValue(fields[0]!, data)).toBe(false);
+  expect(toFormValue(fields[1]!, data)).toBe(true);
+  expect(toFormValue(fields[0]!, newSiteData('portfolio'))).toBe(true);
+});

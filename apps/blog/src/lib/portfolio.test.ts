@@ -33,3 +33,15 @@ it('NOR-255 AC-1: 잘못된 전체 기간은 시작월과 무관하게 뒤에 �
     'reversed',
   ]);
 });
+
+it('NOR-257 AC-4: 공개 포트폴리오만 정렬해 목록과 상세 경로에 전달한다', async () => {
+  const { portfolioForDisplay } = await import('./portfolio');
+  const entries = [
+    { id: 'legacy', data: { period: '2020.01 – 현재' } },
+    { id: 'neither', data: { showInPortfolio: false, showInResume: false } },
+    { id: 'resume', data: { showInPortfolio: false, showInResume: true } },
+    { id: 'portfolio', data: { showInPortfolio: true, showInResume: false } },
+    { id: 'both', data: { showInPortfolio: true, showInResume: true } },
+  ];
+  expect(portfolioForDisplay(entries).map(({ id }) => id)).toEqual(['legacy', 'both', 'portfolio']);
+});
