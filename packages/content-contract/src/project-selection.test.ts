@@ -33,7 +33,7 @@ it('NOR-257 AC-2: 두 대상은 네 조합과 구형 항목을 독립적으로 �
   const snapshot = structuredClone(entries);
   const select = (
     contract as unknown as {
-      selectProjects: (entries: typeof entries, target: 'portfolio' | 'resume') => typeof entries;
+      selectProjects: (items: typeof entries, target: 'portfolio' | 'resume') => typeof entries;
     }
   ).selectProjects;
   const portfolio = select(entries, 'portfolio');

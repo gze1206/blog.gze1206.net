@@ -100,6 +100,8 @@ export const portfolioSchema = z
   .object({
     title: z.string(),
     summary: z.string(),
+    showInPortfolio: z.boolean().default(true),
+    showInResume: z.boolean().default(true),
     /** 그 작업에서 맡은 일. 회사 프로젝트는 이것이 링크보다 중요한 정보다. */
     role: z.string().min(1).optional(),
     period: z.string().min(1).optional(),
