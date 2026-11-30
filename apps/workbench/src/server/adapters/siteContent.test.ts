@@ -335,3 +335,27 @@ it(
     }
   },
 );
+
+it(
+  'NOR-208 AC-11: 공개 main 글에서 시리즈별 최신 발행일만 계산한다',
+  { timeout: 30000 },
+  async () => {
+    const post = (series: string, date: string, draft = false) =>
+      `---\ntitle: Example\ndescription: Example\nslug: example\ncategory: tech\ntags: [test]\nseries: ${series}\nseriesOrder: 1\npublishedAt: ${date}\nupdatedAt: 2026-01-01\ndraft: ${draft}\n---\nbody\n`;
+    const f = await fixture({
+      'posts/old.md': post('a', '2024-01-01'),
+      'posts/new.md': post('a', '2025-01-01T12:00:00Z'),
+      'posts/draft.md': post('a', '2029-01-01', true),
+      'posts/bad.md': post('a', '2030-02-30T03:00:00Z'),
+      'posts/en/latest.md': post('b', '2026-02-01'),
+    });
+    try {
+      const listed = (await f.adapter['listSite']?.()) as {
+        seriesActivity: Record<string, string>;
+      };
+      expect(listed.seriesActivity).toEqual({ a: '2025-01-01T12:00:00Z', b: '2026-02-01' });
+    } finally {
+      await f.close();
+    }
+  },
+);

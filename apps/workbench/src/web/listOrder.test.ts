@@ -128,3 +128,51 @@ it('NOR-208 AC-10: 표시 데이터가 같은 사이트 항목은 고유 키로 
   expect(sortSiteEntries([b, a]).map((item) => item.id)).toEqual(['a', 'b']);
   expect(sortSiteEntries([a, b]).map((item) => item.id)).toEqual(['a', 'b']);
 });
+
+it('NOR-221 AC-5: 시간대가 있는 잘못된 달력 날짜는 뒤에 두고 윤일과 올바른 시간은 유지한다', () => {
+  const docs = [
+    {
+      id: 'bad',
+      title: '잘못된 날짜',
+      kind: 'public-draft',
+      label: '',
+      updatedAt: '2030-02-30T12:00:00+09:00',
+    },
+    {
+      id: 'old',
+      title: '올바른 날짜',
+      kind: 'public-draft',
+      label: '',
+      updatedAt: '2024-02-29T23:30:00+09:00',
+    },
+    {
+      id: 'new',
+      title: '새 날짜',
+      kind: 'public-draft',
+      label: '',
+      updatedAt: '2025-03-01T00:00:00Z',
+    },
+  ];
+  expect(sortDocuments(docs, {}).map((item) => item.id)).toEqual(['new', 'old', 'bad']);
+  const published = docs.map((doc) => ({
+    ...doc,
+    publishedAt: doc.updatedAt,
+    updatedAt: '2040-01-01',
+  }));
+  expect(
+    sortDocuments(published, { bad: 'published', old: 'differs', new: 'published' }).map(
+      (item) => item.id,
+    ),
+  ).toEqual(['new', 'old', 'bad']);
+});
+
+it('NOR-208 AC-11: 공개 시리즈의 최신 발행일을 우선하고 날짜 없는 시리즈는 이름순이다', () => {
+  const entries: SiteEntryData[] = [
+    { collection: 'series', id: 'a', data: { name: 'Alpha' } },
+    { collection: 'series', id: 'z', data: { name: 'Zulu' } },
+    { collection: 'series', id: 'b', data: { name: 'Beta' } },
+    { collection: 'series', id: 'c', data: { name: 'Gamma' } },
+  ];
+  const activity = { z: '2025-01-01', b: '2026-04-01T12:00:00+09:00', c: '2030-02-30T03:00:00Z' };
+  expect(sortSiteEntries(entries, activity).map((e) => e.id)).toEqual(['b', 'z', 'a', 'c']);
+});
