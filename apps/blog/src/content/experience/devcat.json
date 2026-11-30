@@ -4,18 +4,18 @@
   "period": "2022.01 – 2023.08",
   "endDate": "2023-08-29",
   "highlights": [
-    "마비노기 모바일 개발 참여",
-    "개발 환경 개선을 위한 툴 제작 및 작업 공정 개선",
-    "최적화 및 로직과 UX 관련 작업 진행"
+    "마비노기 모바일의 게임 로직, UI·UX와 클라이언트 최적화 작업",
+    "C# WinForms로 맵·던전 저작 및 데이터 검증 도구 개발",
+    "데이터 패키지 시스템의 API와 구현 방안을 문서로 공유하고 시스템을 구현"
   ],
   "visible": true,
   "en": {
     "organization": "devCAT",
     "role": "Game Logic Team 3 — Mabinogi Mobile",
     "highlights": [
-      "Developed Mabinogi Mobile",
-      "Built tools to improve the development environment and workflow",
-      "Worked on optimization, game logic and UX"
+      "Worked on gameplay logic, UI and UX, and client optimization for Mabinogi Mobile",
+      "Built C# WinForms tools for map and dungeon authoring and data validation",
+      "Documented and shared the API and implementation plan for the data package system, then built it"
     ]
   }
 }
