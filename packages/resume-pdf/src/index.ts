@@ -8,6 +8,7 @@ import {
 import type { z } from 'zod';
 import PDFDocument from 'pdfkit';
 import { createRequire } from 'node:module';
+import { portfolioSummary } from '@gze1206/content-contract/portfolio-summary';
 
 export interface ResumeSource {
   profile: unknown;
@@ -177,12 +178,36 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   };
   const row = (
     value: string,
-    options: { label?: string; size?: number; bold?: boolean; bullet?: boolean; gap?: number } = {},
+    options: {
+      label?: string;
+      size?: number;
+      bold?: boolean;
+      bullet?: boolean;
+      gap?: number;
+      parts?: { text: string; href?: string }[];
+    } = {},
   ) => {
-    const { label, size = 10, bold = false, bullet = false, gap = 5 } = options;
+    const { label, size = 10, bold = false, bullet = false, gap = 5, parts = [] } = options;
     const x = label === undefined ? content : field + 10;
     const textX = x + (bullet ? 10 : 0);
     const body = lines(value, right - textX, size, bold);
+    let offset = 0;
+    const spans = parts.map((part) => {
+      const span = {
+        start: offset,
+        end: offset + part.text.length,
+        href: part.href,
+        linked: false,
+      };
+      offset = span.end;
+      return span;
+    });
+    let searchFrom = 0;
+    const positions = body.map((line) => {
+      const start = line ? value.indexOf(line, searchFrom) : searchFrom;
+      if (start >= 0) searchFrom = start + line.length;
+      return start;
+    });
     const labels = label === undefined ? [] : lines(label, field - content - 6);
     const count = Math.max(body.length, labels.length);
     let index = 0;
@@ -203,7 +228,24 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
         const fieldLabel = labels[index + i];
         const text = body[index + i];
         if (fieldLabel !== undefined) write(fieldLabel, content, y + i * lineHeight);
-        if (text !== undefined) write(text, textX, y + i * lineHeight, size, bold);
+        if (text !== undefined) {
+          const top = y + i * lineHeight;
+          write(text, textX, top, size, bold);
+          const start = positions[index + i] ?? -1;
+          if (start >= 0) {
+            for (const span of spans) {
+              if (!span.href || span.linked) continue;
+              const from = Math.max(span.start, start) - start;
+              const to = Math.min(span.end, start + text.length) - start;
+              if (from >= to) continue;
+              const x = textX + doc.widthOfString(text.slice(0, from));
+              const width = doc.widthOfString(text.slice(from, to));
+              doc.link(x, top, width, doc.currentLineHeight(), span.href);
+              rule(x, top + 12, x + width, top + 12);
+              span.linked = true;
+            }
+          }
+        }
       }
       if (bullet && index === 0)
         doc
@@ -245,9 +287,10 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
     for (const { data } of resume.projects) {
       ensure(60);
       row(data.title, { size: 12, bold: true, gap: 5 });
-      row(data.summary, { label: '소개' });
+      const parts = portfolioSummary(data.summary);
+      row(parts.map((part) => part.text).join(''), { label: '소개', parts });
       if (data.period) row(data.period, { label: '진행 기간' });
-      row(data.stack.join(', '), { label: '개발 환경/언어' });
+      row(data.stack.join(', '), { label: '기술 스택' });
       if (data.role) row(data.role, { label: '역할' });
       data.highlights.forEach((highlight, index) =>
         row(highlight, { label: index === 0 ? '업무 내용' : '', bullet: true, gap: 2 }),

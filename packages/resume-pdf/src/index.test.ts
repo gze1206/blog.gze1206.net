@@ -24,7 +24,10 @@ it('공개 프로젝트 소개의 안전한 링크를 표시명과 PDF 링크로
     expect(rendered).not.toContain('[Bezi jam #15]');
     expect(rendered).not.toContain('https://itch.io/jam/bezi-jam-15');
     expect(rendered).toContain('기술 스택');
-    expect(bytes.toString('latin1')).toContain('https://itch.io/jam/bezi-jam-15');
+    expect(
+      (bytes.toString('latin1').match(/\/URI \(https:\/\/itch\.io\/jam\/bezi-jam-15\)/g) ?? [])
+        .length,
+    ).toBe(1);
   } finally {
     text.mockRestore();
   }
