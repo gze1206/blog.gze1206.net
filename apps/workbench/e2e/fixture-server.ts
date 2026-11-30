@@ -160,6 +160,22 @@ await writeFile(path.join(publicBlogRoot, 'README.md'), 'public blog fixture\n')
 // 사이트 콘텐츠(NOR-208). 워크벤치는 이 main 을 읽고 고친다.
 const siteContent = path.join(publicBlogRoot, 'apps/blog/src/content');
 await mkdir(path.join(siteContent, 'series'), { recursive: true });
+await mkdir(path.join(siteContent, 'portfolio'), { recursive: true });
+await mkdir(path.join(publicBlogRoot, 'apps/blog/public/img/portfolio'), { recursive: true });
+for (const name of [
+  'desktop-en-set-intro-c02dfcb0da4c6027.webp',
+  'desktop-en-compiler-26541cc2b2ea3e0a.webp',
+  'desktop-en-after-toast-0a169333cdc9003f.webp',
+]) {
+  await cp(
+    path.resolve('../blog/public/img/portfolio', name),
+    path.join(publicBlogRoot, 'apps/blog/public/img/portfolio', name),
+  );
+}
+await cp(
+  path.resolve('e2e/fixtures/glitch-trick.json'),
+  path.join(siteContent, 'portfolio/glitch-trick.json'),
+);
 await writeFile(
   path.join(siteContent, 'profile.json'),
   '{\n  "name": "E2E",\n  "headline": "직함",\n  "introduction": "소개",\n  "skills": ["C#"]\n}\n',
