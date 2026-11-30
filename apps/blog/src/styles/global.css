@@ -2460,3 +2460,146 @@ pre.astro-code:hover > .code-copy-btn {
     gap: 1rem;
   }
 }
+
+/* 소개의 기술 설명은 전체 폭에서 읽고, 보조 정보는 그 아래에 둔다. */
+.about {
+  grid-template-columns: minmax(0, 1fr);
+}
+.about__skill-grid {
+  display: grid;
+  gap: 0 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.about__side {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.about__career {
+  margin-top: 0;
+}
+.about__education {
+  padding-top: 1rem;
+}
+.career-entry__link {
+  display: inline-block;
+  margin: 0 0 1.5rem;
+}
+@media (min-width: 40rem) {
+  .career-entry__link {
+    margin-left: 10.15rem;
+  }
+}
+
+.portfolio-list > li {
+  display: flex;
+  min-width: 0;
+}
+.portfolio-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+.portfolio-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.portfolio-card__stack {
+  margin-bottom: 1.5rem;
+}
+.portfolio-card__actions {
+  margin-top: auto;
+}
+.portfolio-card__actions > :first-child {
+  margin-top: 0;
+}
+.portfolio-card__title,
+.portfolio-card__summary,
+.about__skill-group {
+  overflow-wrap: anywhere;
+}
+
+.portfolio-hero {
+  position: relative;
+}
+.portfolio-hero__body {
+  padding-bottom: 5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portfolio-hero__controls {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.6rem;
+  background: var(--theme-surface);
+  color: var(--theme-body);
+}
+.portfolio-hero__controls button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-color: var(--theme-muted);
+}
+@media (min-width: 48rem) {
+  .portfolio-hero__slide,
+  .portfolio-hero__slide[aria-hidden='true'] {
+    align-items: stretch;
+  }
+  .portfolio-hero__image {
+    height: 100%;
+    min-height: 100%;
+  }
+}
+
+.home-hero {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.home-title {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+}
+.home-intro {
+  margin-top: 1rem;
+}
+.home-facts {
+  align-self: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0 2rem;
+}
+.home-fact:last-child {
+  border-bottom: 0;
+}
+.home-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.5rem;
+}
+.home-section {
+  margin-top: clamp(2rem, 5vw, 3rem);
+}
+.list-page__head .home-facts {
+  margin-top: 1.5rem;
+}
+.portfolio-hero__slides {
+  grid-template-columns: minmax(0, 1fr);
+}
+.portfolio-hero__slide {
+  min-width: 0;
+}
+@media (min-width: 48rem) {
+  .portfolio-hero__slide,
+  .portfolio-hero__slide[aria-hidden='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portfolio-hero__image {
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: auto;
+    object-fit: cover;
+  }
+}
