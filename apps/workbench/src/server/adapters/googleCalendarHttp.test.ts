@@ -101,6 +101,15 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
     expect(body.extendedProperties.private.workbenchId).toBe(localId);
     expect(body.start).toEqual({ dateTime: '2026-12-01T00:00:00.000Z', timeZone: 'Asia/Seoul' });
   });
+  it('NOR-258 AC-15: create omits an absent location', async () => {
+    const test = setup([json({}, 409)]);
+    const { location: _location, ...withoutLocation } = event;
+    await expect(test.adapter.insert(localId, withoutLocation)).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    const body = JSON.parse(String(callAt(test.fetch, 0)[1]?.body));
+    expect(body).not.toHaveProperty('location');
+  });
   it('NOR-258 AC-15: successful create confirms the returned marker, id and contents', async () => {
     const eventId = '303141525a334e44454b54535634525246465136394735464156';
     const wrong = {
