@@ -95,6 +95,26 @@ it('빈 첫 줄 뒤의 링크에 유효한 주석을 넣는다', async () => {
   expect((rect[2] ?? 0) - (rect[0] ?? 0)).toBeGreaterThan(0);
 });
 
+it('공백만 있는 링크 라벨은 주소를 표시하고 유효한 주석을 넣는다', async () => {
+  const pdf = await renderResumePdf(
+    makeResume({
+      profile: {
+        name: '이름',
+        headline: '직함',
+        introduction: '소개',
+        skills: ['C#'],
+        links: [{ label: '   ', url: 'https://example.com/blank' }],
+      },
+      experiences: [],
+      projects: [],
+    }),
+  );
+  const text = pdf.toString('latin1');
+  expect(text).toContain('/URI (https://example.com/blank)');
+  const rect = /\/Rect \[([^\]]+)\]/.exec(text)?.[1]?.split(/\s+/).map(Number) ?? [];
+  expect((rect[2] ?? 0) - (rect[0] ?? 0)).toBeGreaterThan(0);
+});
+
 it('긴 회사 이름의 줄은 서로 겹치지 않는다', async () => {
   const text = vi.spyOn(PDFDocument.prototype, 'text');
   try {
