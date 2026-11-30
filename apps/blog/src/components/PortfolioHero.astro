@@ -5,7 +5,7 @@ import { localizePath } from '../lib/i18n';
 import type { localizePortfolio } from '../lib/site-i18n';
 import type { portfolioCover } from '../lib/portfolio-cover';
 import { cardTagline, formatPeriod } from '../lib/career-display';
-import PortfolioSummary from './PortfolioSummary.astro';
+import { portfolioSummary } from '../lib/portfolio-summary';
 
 interface Props {
   entries: { id: CollectionEntry<'portfolio'>['id']; data: ReturnType<typeof localizePortfolio> }[];
@@ -50,7 +50,9 @@ const en = lang === 'en';
             <div class="portfolio-hero__body">
               <h2>{entry.data.title}</h2>
               <p class="portfolio-hero__tagline">
-                <PortfolioSummary text={cardTagline(entry.data)} {publicProjectIds} />
+                {portfolioSummary(cardTagline(entry.data))
+                  .map((part) => part.text)
+                  .join('')}
               </p>
               {(entry.data.team ?? entry.data.role ?? entry.data.period) && (
                 <p class="portfolio-hero__meta">

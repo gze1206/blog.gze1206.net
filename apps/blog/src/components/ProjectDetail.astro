@@ -77,7 +77,13 @@ const metaRows = [
   image={en ? '/og/en/portfolio.png' : '/og/portfolio.png'}
 >
   <article class="detail project-detail">
-    <p class="detail__tagline"><PortfolioSummary text={tagline} /></p>
+    <p class="detail__tagline">
+      {
+        portfolioSummary(tagline)
+          .map((part) => part.text)
+          .join('')
+      }
+    </p>
 
     {
       cover && (
