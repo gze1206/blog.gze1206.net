@@ -114,6 +114,30 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
       kind: 'invalid_response',
     });
   });
+  it('NOR-258 AC-15: uncertain insert is confirmed only for matching id, marker and owned content', async () => {
+    const eventId = '303141525a334e44454b54535634525246465136394735464156';
+    const remote = {
+      ...item,
+      id: eventId,
+      extendedProperties: { private: { workbenchId: localId } },
+    };
+    const test = setup([
+      json(remote),
+      json({ ...remote, summary: 'different' }),
+      json({ ...remote, extendedProperties: { private: { workbenchId: 'other' } } }),
+    ]);
+    await expect(test.adapter.confirmInsert(localId, event)).resolves.toMatchObject({
+      kind: 'event',
+      id: eventId,
+    });
+    await expect(test.adapter.confirmInsert(localId, event)).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    await expect(test.adapter.confirmInsert(localId, event)).rejects.toMatchObject({
+      kind: 'conflict',
+    });
+    expect(test.fetch.mock.calls.map((call) => call[1]?.method)).toEqual(['GET', 'GET', 'GET']);
+  });
   it('NOR-258 AC-14: full-list 410 is not an expired cursor', async () => {
     const test = setup([new Response(null, { status: 410 })]);
     await expect(test.adapter.list(null, null)).rejects.toMatchObject({ kind: 'gone' });
@@ -228,6 +252,23 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
     await expect(test.adapter.insert(localId, { ...event, title: ' meeting ' })).rejects.toThrow();
     await expect(test.adapter.insert(localId, { ...event, date: '0099-01-01' })).rejects.toThrow();
     expect(test.fetch).not.toHaveBeenCalled();
+  });
+  it('NOR-258 AC-18: 429 is not retried and no token or payload is logged', async () => {
+    const logger = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const test = setup([new Response(null, { status: 429, headers: { 'Retry-After': '3' } })]);
+      await expect(test.adapter.list(null, null)).rejects.toMatchObject({
+        kind: 'rate_limit',
+        retryAfterSeconds: 3,
+      });
+      expect(test.fetch).toHaveBeenCalledTimes(1);
+      expect(logger).not.toHaveBeenCalled();
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      logger.mockRestore();
+      log.mockRestore();
+    }
   });
   it('NOR-258 AC-18: redacts remote and network errors and classifies rate limits', async () => {
     const test = setup([
