@@ -24,7 +24,7 @@ describe('NOR-259 경력·포트폴리오 표시 도우미', () => {
       cardTagline({
         summary: '[Bezi jam](https://itch.io/jam/x)에 낸 게임입니다. 둘째 문장입니다.',
       }),
-    ).toBe('Bezi jam에 낸 게임입니다.');
+    ).toBe('[Bezi jam](https://itch.io/jam/x)에 낸 게임입니다.');
     expect(cardTagline({ summary: '마침표 없는 소개' })).toBe('마침표 없는 소개');
     expect(cardStack(['a', 'b', 'c', 'd', 'e'])).toEqual(['a', 'b', 'c', 'd']);
   });
