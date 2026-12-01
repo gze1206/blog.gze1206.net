@@ -1,6 +1,8 @@
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { serializeEvent, validateEventInput } from '../../core/schedule/event.js';
 import { UnifiedScheduleStore } from './unifiedScheduleStore.js';
@@ -134,4 +136,26 @@ describe('NOR-258 isolated unified schedule store', () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+  it('NOR-258 AC-22: SIGKILL before and after rename preserves a whole recoverable generation', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      const script = fileURLToPath(new URL('./unifiedScheduleStore.fixture.mjs', import.meta.url));
+      const run = (step: string) =>
+        spawnSync(process.execPath, ['--import', 'tsx', script, root, step], {
+          encoding: 'utf8',
+          timeout: 5000,
+        });
+      expect(run('file-synced').signal).toBe('SIGKILL');
+      expect(await new UnifiedScheduleStore(root).read(ID)).toBeNull();
+      expect(run('renamed').signal).toBe('SIGKILL');
+      expect(await new UnifiedScheduleStore(root).read(ID)).toMatchObject({
+        id: ID,
+        title: 'child',
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 15000);
 });
