@@ -1,0 +1,53 @@
+---
+/**
+ * 스크롤 등장 연출(NOR-267). 모든 문서가 한 번씩 싣는다.
+ * 페이지 전환과 공유 요소 모핑은 `<head>` 의 `MorphRuntime` 이 맡는다(렌더 차단 스크립트여야 한다).
+ */
+---
+
+<script>
+  import { revealDelay, MOTION } from '../lib/motion';
+
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 스크롤 등장: 첫 화면 아래에 있는 목록 항목과 섹션만 처음에 대기시킨다.
+  const REVEAL = [
+    '.home-section',
+    '.portfolio-list > li',
+    '.related-list > li',
+    '.career-timeline > li',
+    '.detail__section',
+    'article.border-b',
+  ].join(',');
+
+  const settleReveal = (element: HTMLElement) => {
+    element.removeAttribute('data-reveal');
+    element.style.removeProperty('--reveal-delay');
+  };
+
+  const startReveal = () => {
+    if (reduced() || !('IntersectionObserver' in window)) return;
+    const candidates = [...document.querySelectorAll<HTMLElement>(REVEAL)].filter(
+      (element) => element.getBoundingClientRect().top >= window.innerHeight,
+    );
+    if (candidates.length === 0) return;
+    for (const element of candidates) element.dataset['reveal'] = 'pending';
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const shown = entries.filter((entry) => entry.isIntersecting);
+        shown.forEach((entry, index) => {
+          const element = entry.target as HTMLElement;
+          observer.unobserve(element);
+          const delay = revealDelay(index);
+          element.style.setProperty('--reveal-delay', `${delay}ms`);
+          element.dataset['reveal'] = 'in';
+          // 끝나면 속성을 걷어 내야 호버 같은 다른 전환이 이 전환에 가려지지 않는다.
+          setTimeout(() => settleReveal(element), MOTION.duration.base + delay + 120);
+        });
+      },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.05 },
+    );
+    candidates.forEach((element) => observer.observe(element));
+  };
+  startReveal();
+</script>

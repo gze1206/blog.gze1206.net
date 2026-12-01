@@ -1,0 +1,17 @@
+---
+/**
+ * 공유 요소 모핑의 렌더 차단 인라인 스크립트(NOR-267). `<head>` 에 둔다.
+ * 본문은 `lib/morph-runtime.ts` 의 `installMorph` 를 문자열로 주입한 것이라 단위 검증과 같은 코드다.
+ * CSP 해시는 빌드 후처리가 인라인 스크립트에서 계산한다.
+ */
+import { installMorph } from '../lib/morph-runtime';
+import { matchMorphItem, pathKey } from '../lib/motion';
+
+const runtime = `(() => {
+const pathKey = ${pathKey.toString()};
+const matchMorphItem = ${matchMorphItem.toString()};
+(${installMorph.toString()})(pathKey, matchMorphItem);
+})();`;
+---
+
+<script is:inline set:html={runtime} />

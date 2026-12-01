@@ -1,7 +1,7 @@
 ---
 issue: NOR-267
 title: 블로그 전반 모션·트랜지션 정비
-status: in-progress
+status: done
 ---
 
 # NOR-267 — 블로그 전반 모션·트랜지션 정비
@@ -64,6 +64,15 @@ Astro `ClientRouter`(소프트 내비게이션)는 쓰지 않는다. 이 사이�
 - 단위: `motion.test.ts`(AC-1 ~ AC-5 중 CSS 문자열 검사 포함).
 - e2e: `site-motion.spec.ts`(AC-6 ~ AC-10).
 - 화면 캡처와 Lighthouse 전후 수치.
+
+## 측정 결과
+
+로컬 빌드끼리(전: 이 일감 이전의 `main`, 후: 이 브랜치) Lighthouse 12 페이지·기기 조합을 2회씩 쟀다.
+
+- **CLS 는 전·후 모두 0**(블로그 목록 데스크톱만 0.001 로 같다). 등장 연출은 `transform`·`opacity` 만 쓴다.
+- 성능 점수는 같은 빌드끼리도 모바일 `/portfolio` 에서 45~~84 로 흔들려(동시에 도는 다른 작업의 CPU 경쟁) 전후 차이를 가릴 수 없다. 데스크톱은 전부 94~~100 으로 같거나 높고 모바일 홈은 68 → 88 이었다.
+- 전송 크기(gzip): JS +0.8KB, CSS +0.6KB, 홈 HTML +1.1KB(렌더 차단 인라인 스크립트와 모핑 표지).
+- 교차 문서 View Transition 의 중간 프레임은 Playwright 영상·CDP 스크린캐스트로 잡히지 않는다(합성기가 내보내지 않음). 이름 붙임과 전환 시작은 e2e 가, 전후 화면은 캡처가 확인한다.
 
 ## 구현 계획
 

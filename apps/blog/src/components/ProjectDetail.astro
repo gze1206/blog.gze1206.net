@@ -90,13 +90,14 @@ const metaRows = [
       cover ? (
         <img
           class="detail__cover"
+          data-morph-image
           src={cover.src}
           alt={cover.alt}
           width={cover.width}
           height={cover.height}
         />
       ) : (
-        <ImagePlaceholder class="detail__cover" title={data.title} stack={data.stack} />
+        <ImagePlaceholder class="detail__cover" morph title={data.title} stack={data.stack} />
       )
     }
 

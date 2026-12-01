@@ -34,6 +34,7 @@ const en = lang === 'en';
           <article
             class="portfolio-hero__slide"
             data-slide
+            data-morph-href={localizePath(lang, `/portfolio/${entry.id}`)}
             aria-label={entries.length > 1 ? `${index + 1} / ${entries.length}` : undefined}
             aria-hidden={index > 0 ? 'true' : undefined}
             inert={index > 0}
@@ -41,6 +42,7 @@ const en = lang === 'en';
             {image ? (
               <img
                 class="portfolio-hero__image"
+                data-morph-image
                 src={image.src}
                 alt={image.alt}
                 width={image.width}
@@ -52,12 +54,13 @@ const en = lang === 'en';
             ) : (
               <ImagePlaceholder
                 class="portfolio-hero__image"
+                morph
                 title={entry.data.title}
                 stack={entry.data.stack}
               />
             )}
             <div class="portfolio-hero__body">
-              <h2>{entry.data.title}</h2>
+              <h2 data-morph-title>{entry.data.title}</h2>
               <p class="portfolio-hero__tagline">
                 {portfolioSummary(cardTagline(entry.data))
                   .map((part) => part.text)

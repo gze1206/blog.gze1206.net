@@ -20,13 +20,13 @@ const REVEAL_MAX_MS = 160;
 
 /** 경로나 URL 에서 쿼리·해시와 끝 슬래시를 뗀 비교용 키. */
 export function pathKey(input: string): string {
-  let pathname = '/';
+  let pathname: string;
   try {
     pathname = new URL(input || '/', 'https://gze1206.net').pathname;
   } catch {
-    pathname = '/';
+    return '/';
   }
-  return pathname.length > 1 ? pathname.replace(/\/+$/u, '') || '/' : '/';
+  return pathname.replace(/\/+$/u, '') || '/';
 }
 
 /** 목적지 경로와 같은 `href` 를 가진 항목 하나를 찾는다. 없으면 `null`. */

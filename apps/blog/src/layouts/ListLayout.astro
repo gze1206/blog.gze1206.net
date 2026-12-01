@@ -43,6 +43,7 @@ const { title, description, eyebrow, heading, lead, icon, alternates, languageSw
     <div class="list-page__head">
       {eyebrow && <p class="list-page__eyebrow">{eyebrow}</p>}
       <h1
+        data-morph-title
         class:list={[
           'display-heading page-title mt-2',
           { 'tag-icon tag-icon--heading': icon === 'tag' },

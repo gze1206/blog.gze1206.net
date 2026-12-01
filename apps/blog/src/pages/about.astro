@@ -225,12 +225,17 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
               <ol class="career-timeline">
                 {entries.map((experience) => (
                   <li>
-                    <article class="career-entry">
+                    <article
+                      class="career-entry"
+                      data-morph-href={localizePath(lang, `/experience/${experience.id}`)}
+                    >
                       <span class="career-entry__period">
                         {formatPeriod(experience.data.period, lang)}
                       </span>
                       <div class="career-entry__main">
-                        <h3 class="career-entry__organization">{experience.data.organization}</h3>
+                        <h3 class="career-entry__organization" data-morph-title>
+                          {experience.data.organization}
+                        </h3>
                         <p class="career-entry__role">{experience.data.role}</p>
                         {experience.data.summary && (
                           <p class="career-entry__summary-text">{experience.data.summary}</p>
