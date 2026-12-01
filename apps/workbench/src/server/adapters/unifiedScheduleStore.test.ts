@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -39,6 +39,28 @@ describe('NOR-258 isolated unified schedule store', () => {
       expect(await readFile(path.join(root, 'schedule', `${ID}.md`), 'utf8')).toBe(markdown);
       expect(await store.read(ID)).toEqual(event);
       expect(await store.exportMarkdown()).toEqual({ [ID]: markdown });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  it('NOR-258 AC-19: symlinked legacy events fail without writing state', async () => {
+    const root = await fixture();
+    try {
+      await writeFile(path.join(root, 'source.md'), serializeEvent(event));
+      await symlink(path.join(root, 'source.md'), path.join(root, 'schedule', `${ID}.md`));
+      await expect(new UnifiedScheduleStore(root).migrate()).rejects.toThrow();
+      await expect(readFile(path.join(root, 'schedule', 'state-v2.json'))).rejects.toThrow();
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  it('NOR-258 AC-19: invalid existing state fails closed instead of reimporting legacy data', async () => {
+    const root = await fixture();
+    try {
+      await writeFile(path.join(root, 'schedule', `${ID}.md`), serializeEvent(event));
+      await writeFile(path.join(root, 'schedule', 'state-v2.json'), '{broken');
+      await expect(new UnifiedScheduleStore(root).migrate()).rejects.toThrow();
+      expect(await readFile(path.join(root, 'schedule', 'state-v2.json'), 'utf8')).toBe('{broken');
     } finally {
       await rm(root, { recursive: true, force: true });
     }
