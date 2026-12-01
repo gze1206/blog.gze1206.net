@@ -20,7 +20,7 @@ export interface SlideSnapshot {
   inlineStyle: string | null;
 }
 
-export interface CarouselSnapshot {
+interface CarouselSnapshot {
   slides: readonly SlideSnapshot[];
   /** 전환이 진행 중인가. 진행 중이면 일시적인 값은 문제로 세지 않는다. */
   transitioning: boolean;
