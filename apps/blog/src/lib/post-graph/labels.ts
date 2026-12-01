@@ -10,7 +10,7 @@
  */
 import type { PostGraphModel } from './build';
 
-export type LabelSide = 'b' | 't' | 'r' | 'l' | 'br' | 'bl' | 'tr' | 'tl';
+type LabelSide = 'b' | 't' | 'r' | 'l' | 'br' | 'bl' | 'tr' | 'tl';
 export type LabelProfile = 'wide' | 'narrow';
 
 export interface LabelPlacement {
@@ -42,7 +42,12 @@ const GAP_PX = 2;
 
 export function labelText(title: string): string {
   const chars = [...title];
-  return chars.length <= LABEL_MAX_CHARS ? title : `${chars.slice(0, LABEL_MAX_CHARS - 1).join('').trimEnd()}…`;
+  return chars.length <= LABEL_MAX_CHARS
+    ? title
+    : `${chars
+        .slice(0, LABEL_MAX_CHARS - 1)
+        .join('')
+        .trimEnd()}…`;
 }
 
 function labelWidthPx(text: string): number {
@@ -53,7 +58,7 @@ function labelWidthPx(text: string): number {
   return units * FONT_PX + 6;
 }
 
-export interface Box {
+interface Box {
   readonly left: number;
   readonly right: number;
   readonly top: number;
@@ -85,21 +90,61 @@ export function labelRect(
   );
   switch (side) {
     case 'b':
-      return { left: centred - width / 2, right: centred + width / 2, top: node.y + offset, bottom: node.y + offset + height };
+      return {
+        left: centred - width / 2,
+        right: centred + width / 2,
+        top: node.y + offset,
+        bottom: node.y + offset + height,
+      };
     case 't':
-      return { left: centred - width / 2, right: centred + width / 2, top: node.y - offset - height, bottom: node.y - offset };
+      return {
+        left: centred - width / 2,
+        right: centred + width / 2,
+        top: node.y - offset - height,
+        bottom: node.y - offset,
+      };
     case 'r':
-      return { left: node.x + offset, right: node.x + offset + width, top: node.y - height / 2, bottom: node.y + height / 2 };
+      return {
+        left: node.x + offset,
+        right: node.x + offset + width,
+        top: node.y - height / 2,
+        bottom: node.y + height / 2,
+      };
     case 'l':
-      return { left: node.x - offset - width, right: node.x - offset, top: node.y - height / 2, bottom: node.y + height / 2 };
+      return {
+        left: node.x - offset - width,
+        right: node.x - offset,
+        top: node.y - height / 2,
+        bottom: node.y + height / 2,
+      };
     case 'br':
-      return { left: node.x + offset * 0.7, right: node.x + offset * 0.7 + width, top: node.y + offset * 0.7, bottom: node.y + offset * 0.7 + height };
+      return {
+        left: node.x + offset * 0.7,
+        right: node.x + offset * 0.7 + width,
+        top: node.y + offset * 0.7,
+        bottom: node.y + offset * 0.7 + height,
+      };
     case 'bl':
-      return { left: node.x - offset * 0.7 - width, right: node.x - offset * 0.7, top: node.y + offset * 0.7, bottom: node.y + offset * 0.7 + height };
+      return {
+        left: node.x - offset * 0.7 - width,
+        right: node.x - offset * 0.7,
+        top: node.y + offset * 0.7,
+        bottom: node.y + offset * 0.7 + height,
+      };
     case 'tr':
-      return { left: node.x + offset * 0.7, right: node.x + offset * 0.7 + width, top: node.y - offset * 0.7 - height, bottom: node.y - offset * 0.7 };
+      return {
+        left: node.x + offset * 0.7,
+        right: node.x + offset * 0.7 + width,
+        top: node.y - offset * 0.7 - height,
+        bottom: node.y - offset * 0.7,
+      };
     default:
-      return { left: node.x - offset * 0.7 - width, right: node.x - offset * 0.7, top: node.y - offset * 0.7 - height, bottom: node.y - offset * 0.7 };
+      return {
+        left: node.x - offset * 0.7 - width,
+        right: node.x - offset * 0.7,
+        top: node.y - offset * 0.7 - height,
+        bottom: node.y - offset * 0.7,
+      };
   }
 }
 
@@ -175,7 +220,7 @@ export function assignLabels(
   return result;
 }
 
-export interface LabelBox extends Box {
+interface LabelBox extends Box {
   readonly id: string;
 }
 

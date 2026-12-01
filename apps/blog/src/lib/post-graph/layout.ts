@@ -8,7 +8,7 @@
  * 힘: 간선 스프링(가중치가 클수록 짧게), 전역 반발(다른 군집끼리 더 강하게), 군집 앵커 인력,
  * 충돌 반경. 시뮬레이션은 처음부터 화면 영역 안에서 돌고, 고립 노드는 아래 띠에 정렬한다.
  */
-export interface LayoutInput {
+interface LayoutInput {
   readonly width: number;
   readonly height: number;
   readonly pad: number;
@@ -16,10 +16,14 @@ export interface LayoutInput {
   readonly radius: readonly number[];
   /** 군집 id. 고립 노드는 `-1`. */
   readonly community: readonly number[];
-  readonly edges: readonly { readonly source: number; readonly target: number; readonly weight: number }[];
+  readonly edges: readonly {
+    readonly source: number;
+    readonly target: number;
+    readonly weight: number;
+  }[];
 }
 
-export interface LayoutResult {
+interface LayoutResult {
   readonly x: readonly number[];
   readonly y: readonly number[];
 }
@@ -97,7 +101,9 @@ export function layoutNodes(input: LayoutInput): LayoutResult {
   }
 
   const maxWeight = edges.reduce((max, edge) => Math.max(max, edge.weight), 0.0001);
-  const links = edges.filter((edge) => community[edge.source] !== -1 && community[edge.target] !== -1);
+  const links = edges.filter(
+    (edge) => community[edge.source] !== -1 && community[edge.target] !== -1,
+  );
   const vx = new Array<number>(count).fill(0);
   const vy = new Array<number>(count).fill(0);
 

@@ -32,7 +32,9 @@ describe('NOR-269 그래프 보기 규칙', () => {
 
     const first = model.nodes.find((node) => node.community === 0);
     expect(first).toBeDefined();
-    const byCommunity = model.nodes.filter((node) => matchesFilter(node, { ...none, community: 0 }));
+    const byCommunity = model.nodes.filter((node) =>
+      matchesFilter(node, { ...none, community: 0 }),
+    );
     expect(byCommunity.length).toBeGreaterThan(0);
     expect(byCommunity.every((node) => node.community === 0)).toBe(true);
 
@@ -69,7 +71,11 @@ describe('NOR-269 그래프 보기 규칙', () => {
     expect(zoomAt(start, 100, 0, 0, model.width, model.height).k).toBe(6);
     expect(zoomAt(start, 0.01, 0, 0, model.width, model.height).k).toBe(1);
 
-    const fit = fitTransform(model.nodes.filter((node) => node.community === 0), model.width, model.height);
+    const fit = fitTransform(
+      model.nodes.filter((node) => node.community === 0),
+      model.width,
+      model.height,
+    );
     expect(fit.k).toBeGreaterThanOrEqual(1);
     expect(fit.k).toBeLessThanOrEqual(6);
   });

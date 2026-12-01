@@ -32,14 +32,14 @@ export interface PostGraphNode {
   readonly labelNarrow: LabelPlacement;
 }
 
-export interface PostGraphEdge {
+interface PostGraphEdge {
   readonly source: number;
   readonly target: number;
   readonly weight: number;
   readonly kinds: readonly RelationKind[];
 }
 
-export interface PostGraphCommunity {
+interface PostGraphCommunity {
   readonly id: number;
   readonly size: number;
   readonly label: CommunityLabel;
@@ -66,7 +66,9 @@ export function buildPostGraph(posts: readonly GraphPostInput[], lang: PostLang)
 
   const maxStrength = Math.max(0.0001, ...relations.nodes.map((node) => node.strength));
   const radius = relations.nodes.map((node) =>
-    node.degree === 0 ? R_MIN - 0.5 : R_MIN + (R_MAX - R_MIN) * Math.sqrt(node.strength / maxStrength),
+    node.degree === 0
+      ? R_MIN - 0.5
+      : R_MIN + (R_MAX - R_MIN) * Math.sqrt(node.strength / maxStrength),
   );
 
   const { x, y } = layoutNodes({
@@ -115,10 +117,15 @@ export function buildPostGraph(posts: readonly GraphPostInput[], lang: PostLang)
   }));
 
   const graphCommunities: PostGraphCommunity[] = communities.map((community) => {
-    const points = community.members.map((member) => nodes[member]).filter((node) => node !== undefined);
+    const points = community.members
+      .map((member) => nodes[member])
+      .filter((node) => node !== undefined);
     const cx = points.reduce((sum, node) => sum + node.x, 0) / Math.max(points.length, 1);
     const cy = points.reduce((sum, node) => sum + node.y, 0) / Math.max(points.length, 1);
-    const spread = Math.max(0, ...points.map((node) => Math.hypot(node.x - cx, node.y - cy) + node.r));
+    const spread = Math.max(
+      0,
+      ...points.map((node) => Math.hypot(node.x - cx, node.y - cy) + node.r),
+    );
     return {
       id: community.id,
       size: community.size,

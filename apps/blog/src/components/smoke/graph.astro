@@ -1,0 +1,24 @@
+---
+/**
+ * 탐색 그래프의 시인성·성능 측정용 화면 (NOR-269). 스모크 빌드에서만 만들어진다.
+ * 운영 글은 몇 편뿐이라 합성 말뭉치(120편)로 실제 규모의 배치를 잰다.
+ */
+import PostGraph from '../../islands/PostGraph';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { buildPostGraph } from '../../lib/post-graph/build';
+import { GRAPH_COPY } from '../../lib/post-graph/graph-copy';
+import { buildSyntheticCorpus } from '../../lib/post-graph/synthetic-corpus';
+
+interface Props {
+  lang: 'ko' | 'en';
+}
+const { lang } = Astro.props;
+const model = buildPostGraph(buildSyntheticCorpus(120, lang), lang);
+---
+
+<BaseLayout title="그래프 스모크 테스트">
+  <main id="main-content" class="list-page">
+    <h1 class="display-heading page-title">Graph smoke</h1>
+    <PostGraph client:load model={model} copy={GRAPH_COPY[lang]} />
+  </main>
+</BaseLayout>

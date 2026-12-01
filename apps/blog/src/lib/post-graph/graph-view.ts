@@ -5,7 +5,7 @@
 import type { CommunityLabel } from './communities';
 import type { PostGraphModel, PostGraphNode } from './build';
 
-export interface Neighbour {
+interface Neighbour {
   readonly index: number;
   readonly weight: number;
   readonly kinds: readonly string[];
@@ -23,7 +23,8 @@ export function buildAdjacency(model: Pick<PostGraphModel, 'edges'>): Map<number
     push(edge.source, edge.target, edge.weight, edge.kinds);
     push(edge.target, edge.source, edge.weight, edge.kinds);
   }
-  for (const list of adjacency.values()) list.sort((a, b) => b.weight - a.weight || a.index - b.index);
+  for (const list of adjacency.values())
+    list.sort((a, b) => b.weight - a.weight || a.index - b.index);
   return adjacency;
 }
 
@@ -66,7 +67,8 @@ export function nextNodeInDirection(
     if (node === undefined) continue;
     const dx = node.x - origin.x;
     const dy = node.y - origin.y;
-    const along = direction === 'left' ? -dx : direction === 'right' ? dx : direction === 'up' ? -dy : dy;
+    const along =
+      direction === 'left' ? -dx : direction === 'right' ? dx : direction === 'up' ? -dy : dy;
     const across = direction === 'left' || direction === 'right' ? Math.abs(dy) : Math.abs(dx);
     if (along <= 0.5) continue;
     if (across > along * 2.2) continue;
@@ -85,8 +87,8 @@ export interface ViewTransform {
   readonly y: number;
 }
 
-export const MIN_ZOOM = 1;
-export const MAX_ZOOM = 6;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 6;
 
 /** 그래프가 화면을 벗어나 빈 곳만 보이지 않도록 이동 범위를 묶는다. */
 export function clampTransform(t: ViewTransform, width: number, height: number): ViewTransform {
@@ -126,7 +128,10 @@ export function fitTransform(
   const bottom = Math.max(...nodes.map((n) => n.y + n.r));
   const k = Math.min(
     MAX_ZOOM,
-    Math.max(MIN_ZOOM, 0.88 * Math.min(width / Math.max(right - left, 1), height / Math.max(bottom - top, 1))),
+    Math.max(
+      MIN_ZOOM,
+      0.88 * Math.min(width / Math.max(right - left, 1), height / Math.max(bottom - top, 1)),
+    ),
   );
   return clampTransform(
     { k, x: width / 2 - ((left + right) / 2) * k, y: height / 2 - ((top + bottom) / 2) * k },

@@ -29,7 +29,7 @@ export interface GraphPostInput {
 
 export type RelationKind = 'link' | 'series' | 'tag' | 'text' | 'category';
 
-export interface RelationNode {
+interface RelationNode {
   /** 글 slug. 언어 안에서 유일하다. */
   readonly id: string;
   readonly title: string;
@@ -47,7 +47,7 @@ export interface RelationNode {
   readonly strength: number;
 }
 
-export interface RelationEdge {
+interface RelationEdge {
   /** 노드 배열의 인덱스. 항상 `source < target`. */
   readonly source: number;
   readonly target: number;
@@ -62,7 +62,7 @@ export interface RelationGraph {
   readonly edges: readonly RelationEdge[];
 }
 
-export interface RelationOptions {
+interface RelationOptions {
   /** 노드마다 남기는 상위 이웃 수. */
   readonly k?: number;
   /** 이 점수 미만의 쌍은 간선이 아니다. */
@@ -71,7 +71,7 @@ export interface RelationOptions {
   readonly maxDegree?: number;
 }
 
-export const SIGNAL_WEIGHTS = {
+const SIGNAL_WEIGHTS = {
   link: 1,
   series: 0.8,
   tag: 0.6,
@@ -123,7 +123,8 @@ function tfidfVectors(texts: readonly string[]): Vector[] {
     return counts;
   });
   const df = new Map<string, number>();
-  for (const counts of documents) for (const token of counts.keys()) df.set(token, (df.get(token) ?? 0) + 1);
+  for (const counts of documents)
+    for (const token of counts.keys()) df.set(token, (df.get(token) ?? 0) + 1);
 
   return documents.map((counts) => {
     const vector: Vector = new Map();
@@ -168,11 +169,14 @@ export function buildPostRelations(
 
   // 태그 IDF: 흔한 태그일수록 작다. 모든 글이 가진 태그도 0 이 되지 않게 1 을 더한다.
   const tagDf = new Map<string, number>();
-  for (const post of posts) for (const tag of new Set(post.tags)) tagDf.set(tag, (tagDf.get(tag) ?? 0) + 1);
+  for (const post of posts)
+    for (const tag of new Set(post.tags)) tagDf.set(tag, (tagDf.get(tag) ?? 0) + 1);
   const idf = (tag: string): number => Math.log(1 + count / (tagDf.get(tag) ?? 1));
 
   const linked = posts.map((post) => extractLinkedSlugs(post.body));
-  const vectors = tfidfVectors(posts.map((post) => `${post.title} ${post.title} ${post.description}`));
+  const vectors = tfidfVectors(
+    posts.map((post) => `${post.title} ${post.title} ${post.description}`),
+  );
 
   interface Candidate {
     readonly source: number;
@@ -244,9 +248,7 @@ export function buildPostRelations(
   }
   const kept = new Set<Candidate>(candidates.filter((candidate) => candidate.isLink));
   for (const list of incident) {
-    list.sort(
-      (x, y) => y.score - x.score || x.source - y.source || x.target - y.target,
-    );
+    list.sort((x, y) => y.score - x.score || x.source - y.source || x.target - y.target);
     for (const candidate of list.slice(0, k)) kept.add(candidate);
   }
 
@@ -260,7 +262,10 @@ export function buildPostRelations(
     .filter((candidate) => !candidate.isLink)
     .sort((x, y) => x.score - y.score || y.source - x.source || y.target - x.target);
   for (const candidate of removable) {
-    if ((degree[candidate.source] ?? 0) > maxDegree || (degree[candidate.target] ?? 0) > maxDegree) {
+    if (
+      (degree[candidate.source] ?? 0) > maxDegree ||
+      (degree[candidate.target] ?? 0) > maxDegree
+    ) {
       kept.delete(candidate);
       degree[candidate.source] = (degree[candidate.source] ?? 0) - 1;
       degree[candidate.target] = (degree[candidate.target] ?? 0) - 1;

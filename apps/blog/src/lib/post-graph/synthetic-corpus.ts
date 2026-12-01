@@ -7,10 +7,26 @@
 import type { GraphPostInput } from './relations';
 
 const TOPICS = [
-  { name: 'dotnet', category: 'Programming', words: ['CIL', '어셈블리', 'JIT', '메타데이터', '스택', '디버깅'] },
-  { name: 'web', category: 'Programming', words: ['Astro', '렌더링', '번들', '하이드레이션', '라우팅', '캐시'] },
-  { name: 'algo', category: 'Algorithm', words: ['백준', '그래프', '탐색', '정렬', '동적계획', '재귀'] },
-  { name: 'infra', category: 'Infra', words: ['Cloudflare', '배포', '도메인', '인증서', '캐시', '로그'] },
+  {
+    name: 'dotnet',
+    category: 'Programming',
+    words: ['CIL', '어셈블리', 'JIT', '메타데이터', '스택', '디버깅'],
+  },
+  {
+    name: 'web',
+    category: 'Programming',
+    words: ['Astro', '렌더링', '번들', '하이드레이션', '라우팅', '캐시'],
+  },
+  {
+    name: 'algo',
+    category: 'Algorithm',
+    words: ['백준', '그래프', '탐색', '정렬', '동적계획', '재귀'],
+  },
+  {
+    name: 'infra',
+    category: 'Infra',
+    words: ['Cloudflare', '배포', '도메인', '인증서', '캐시', '로그'],
+  },
   { name: 'design', category: 'Design', words: ['타이포', '간격', '색상', '대비', '리듬', '토큰'] },
   { name: 'life', category: 'Life', words: ['회고', '독서', '습관', '기록', '목표', '휴식'] },
 ] as const;
@@ -62,11 +78,15 @@ export function buildSyntheticCorpus(count = 120, lang: 'ko' | 'en' = 'ko'): Gra
       description: isolated ? `unrelated words ${i} qwerty${i}` : `${pick()} 와 ${pick()} 이야기`,
       category: isolated ? `Misc${i}` : topic.category,
       tags: [...new Set(tags)],
-      ...(seriesIndex >= 0 ? { series: `series-${topic.name}`, seriesName: `${topic.name} 시리즈`, seriesOrder: i + 1 } : {}),
+      ...(seriesIndex >= 0
+        ? { series: `series-${topic.name}`, seriesName: `${topic.name} 시리즈`, seriesOrder: i + 1 }
+        : {}),
       publishedAt: new Date(Date.UTC(2024, 0, 1 + i * 3)),
       lang,
       draft: false,
-      body: links.map((target) => `[관련](/${lang === 'en' ? 'en/' : ''}blog/${target})`).join('\n'),
+      body: links
+        .map((target) => `[관련](/${lang === 'en' ? 'en/' : ''}blog/${target})`)
+        .join('\n'),
     });
     if (!isolated) peers.push(slug);
   }

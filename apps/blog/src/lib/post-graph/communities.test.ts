@@ -19,12 +19,22 @@ function post(slug: string, over: Partial<GraphPostInput> = {}): GraphPostInput 
 
 function twoClusters(): GraphPostInput[] {
   const left = ['l1', 'l2', 'l3', 'l4'].map((slug) =>
-    post(slug, { category: 'L', tags: ['alpha', 'beta'], series: 'left', seriesName: '왼쪽 시리즈', seriesOrder: Number(slug.slice(1)) }),
+    post(slug, {
+      category: 'L',
+      tags: ['alpha', 'beta'],
+      series: 'left',
+      seriesName: '왼쪽 시리즈',
+      seriesOrder: Number(slug.slice(1)),
+    }),
   );
   const right = ['r1', 'r2', 'r3', 'r4'].map((slug) =>
     post(slug, { category: 'R', tags: ['gamma', 'delta', 'ruby'] }),
   );
-  return [...left, ...right, post('solo', { category: 'S', tags: ['zzz'], title: 'qq ww', description: 'ee rr' })];
+  return [
+    ...left,
+    ...right,
+    post('solo', { category: 'S', tags: ['zzz'], title: 'qq ww', description: 'ee rr' }),
+  ];
 }
 
 describe('NOR-269 군집 검출', () => {
@@ -41,7 +51,9 @@ describe('NOR-269 군집 검출', () => {
 
     const names = result.communities.map((c) => c.label);
     expect(names).toContainEqual({ kind: 'series', value: '왼쪽 시리즈' });
-    expect(names.some((n) => n.kind === 'tag' && ['gamma', 'delta', 'ruby'].includes(n.value))).toBe(true);
+    expect(
+      names.some((n) => n.kind === 'tag' && ['gamma', 'delta', 'ruby'].includes(n.value)),
+    ).toBe(true);
 
     expect(detectCommunities(graph)).toEqual(result);
   });

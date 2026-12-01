@@ -20,7 +20,8 @@ function edgeBetween(graph: ReturnType<typeof buildPostRelations>, a: string, b:
   const ia = graph.nodes.findIndex((node) => node.id === a);
   const ib = graph.nodes.findIndex((node) => node.id === b);
   return graph.edges.find(
-    (edge) => (edge.source === ia && edge.target === ib) || (edge.source === ib && edge.target === ia),
+    (edge) =>
+      (edge.source === ia && edge.target === ib) || (edge.source === ib && edge.target === ia),
   );
 }
 
@@ -76,10 +77,7 @@ describe('NOR-269 관계 산정', () => {
   });
 
   it('NOR-269 AC-4: 카테고리만 같은 쌍은 간선이 아니고, 같으면 점수만 조금 오른다', () => {
-    const only = buildPostRelations(
-      [post('a', { tags: ['x'] }), post('b', { tags: ['y'] })],
-      'ko',
-    );
+    const only = buildPostRelations([post('a', { tags: ['x'] }), post('b', { tags: ['y'] })], 'ko');
     expect(only.edges).toHaveLength(0);
 
     const same = buildPostRelations(
@@ -87,10 +85,14 @@ describe('NOR-269 관계 산정', () => {
       'ko',
     );
     const diff = buildPostRelations(
-      [post('a', { category: 'P', tags: ['x', 'y', 'z'] }), post('b', { category: 'Q', tags: ['x', 'y', 'w'] })],
+      [
+        post('a', { category: 'P', tags: ['x', 'y', 'z'] }),
+        post('b', { category: 'Q', tags: ['x', 'y', 'w'] }),
+      ],
       'ko',
     );
-    const gain = (edgeBetween(same, 'a', 'b')?.weight ?? 0) - (edgeBetween(diff, 'a', 'b')?.weight ?? 0);
+    const gain =
+      (edgeBetween(same, 'a', 'b')?.weight ?? 0) - (edgeBetween(diff, 'a', 'b')?.weight ?? 0);
     expect(gain).toBeGreaterThan(0);
     expect(gain).toBeLessThan(0.2);
   });
@@ -98,9 +100,24 @@ describe('NOR-269 관계 산정', () => {
   it('NOR-269 AC-5: 제목·요약이 비슷하면 text 신호로 간선이 된다', () => {
     const graph = buildPostRelations(
       [
-        post('a', { category: 'P', tags: ['x'], title: 'Cloudflare 배포 캐시 설정', description: '배포 캐시 무효화 도메인' }),
-        post('b', { category: 'Q', tags: ['y'], title: 'Cloudflare 배포 캐시 설정 정리', description: '배포 캐시 무효화 도메인 인증서' }),
-        post('c', { category: 'R', tags: ['z'], title: '독서 기록 습관', description: '책 읽는 시간 만들기' }),
+        post('a', {
+          category: 'P',
+          tags: ['x'],
+          title: 'Cloudflare 배포 캐시 설정',
+          description: '배포 캐시 무효화 도메인',
+        }),
+        post('b', {
+          category: 'Q',
+          tags: ['y'],
+          title: 'Cloudflare 배포 캐시 설정 정리',
+          description: '배포 캐시 무효화 도메인 인증서',
+        }),
+        post('c', {
+          category: 'R',
+          tags: ['z'],
+          title: '독서 기록 습관',
+          description: '책 읽는 시간 만들기',
+        }),
       ],
       'ko',
     );
@@ -133,7 +150,9 @@ describe('NOR-269 관계 산정', () => {
       'ko',
     );
     expect(graph.nodes.map((node) => node.id)).not.toContain('secret');
-    const ids = new Set(graph.edges.flatMap((e) => [graph.nodes[e.source]?.id, graph.nodes[e.target]?.id]));
+    const ids = new Set(
+      graph.edges.flatMap((e) => [graph.nodes[e.source]?.id, graph.nodes[e.target]?.id]),
+    );
     expect(ids.has('secret')).toBe(false);
     expect(graph.edges.some((e) => e.kinds.includes('link'))).toBe(false);
   });
@@ -154,7 +173,11 @@ describe('NOR-269 관계 산정', () => {
 
   it('NOR-269 AC-9: 입력 순서가 달라도 결과가 같다', () => {
     const posts = Array.from({ length: 12 }, (_, i) =>
-      post(`p${i}`, { category: i % 2 === 0 ? 'A' : 'B', tags: [`t${i % 3}`, `u${i % 4}`], body: i > 0 ? `[x](/blog/p${i - 1})` : '' }),
+      post(`p${i}`, {
+        category: i % 2 === 0 ? 'A' : 'B',
+        tags: [`t${i % 3}`, `u${i % 4}`],
+        body: i > 0 ? `[x](/blog/p${i - 1})` : '',
+      }),
     );
     const forward = buildPostRelations(posts, 'ko');
     const reversed = buildPostRelations([...posts].reverse(), 'ko');

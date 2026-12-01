@@ -5,43 +5,36 @@ import { describe, expect, it } from 'vitest';
 const readSource = (relativePath: string) =>
   readFileSync(join(process.cwd(), relativePath), 'utf8');
 
-describe('/topics 탐색 계약 (NOR-152)', () => {
+describe('/topics 탐색 계약 (NOR-152, NOR-269)', () => {
   const pageSource = readSource('src/pages/topics.astro');
-  const mapSource = readSource('src/islands/TaxonomyMap.tsx');
+  const graphSource = readSource('src/islands/PostGraph.tsx');
 
-  it('지도 없이도 갈 수 있도록 정적 목록을 지도 앞뒤에 둔다', () => {
+  it('그래프 없이도 갈 수 있도록 정적 목록을 그래프 앞뒤에 둔다', () => {
     const categories = pageSource.indexOf('<TaxonomyCategoryList');
-    const map = pageSource.indexOf('<TaxonomyMap');
+    const graph = pageSource.indexOf('<PostGraph');
     const tags = pageSource.indexOf('<TaxonomyTagList');
 
     expect(categories).toBeGreaterThan(-1);
-    expect(categories).toBeLessThan(map);
-    expect(map).toBeLessThan(tags);
+    expect(categories).toBeLessThan(graph);
+    expect(graph).toBeLessThan(tags);
   });
 
-  it('선택 이후의 행동(글 목록)을 서버에서 만들어 넘긴다', () => {
-    expect(pageSource).toContain("import { buildTaxonomyDetails } from '../lib/taxonomy-list'");
-    expect(pageSource).toContain('buildTaxonomyDetails(categories, tags)');
-  });
-
-  it('좌표는 빌드타임에 고정한다', () => {
-    expect(pageSource).toContain('buildTaxonomyMap(buildTaxonomyGraph(posts))');
-    expect(mapSource).not.toContain('Math.random');
+  it('관계 계산과 배치는 빌드 타임에 끝나고, 클라이언트는 난수를 쓰지 않는다', () => {
+    expect(pageSource).toContain('getPostGraph(lang)');
+    expect(graphSource).not.toContain('Math.random');
   });
 
   it('노드는 실제 링크이고, 새 탭으로 여는 조작은 브라우저에 맡긴다', () => {
-    expect(mapSource).toContain('href={nodeDetail?.href');
-    expect(mapSource).toContain('event.metaKey || event.ctrlKey || event.shiftKey');
+    expect(graphSource).toContain('href={href(node)}');
+    expect(graphSource).toContain('event.metaKey || event.ctrlKey || event.shiftKey');
   });
 
-  it('전체 보기로 돌아가는 길을 항상 제공한다', () => {
-    expect(mapSource).toContain('선택 해제');
-    expect(mapSource).toContain('select(null)');
+  it('영어 경로는 같은 페이지를 그리며 언어를 경로에서 읽는다', () => {
+    expect(readSource('src/pages/en/topics.astro')).toContain("from '../topics.astro'");
+    expect(pageSource).toContain('langFromPath(Astro.url.pathname)');
   });
 
-  it('노드와 간선이 같은 좌표 배열을 쓴다', () => {
-    // 간선은 노드 좌표를 조회해서 긋는다. 각자 계산하면 선 끝이 노드에서 어긋난다.
-    expect(mapSource).toContain('nodePositions.get(edge.sourceId)');
-    expect(mapSource).toContain('nodePositions.get(edge.targetId)');
+  it('그래프 밖에서도 같은 글을 고를 수 있도록 글 목록(details)을 함께 낸다', () => {
+    expect(graphSource).toContain('post-graph__list');
   });
 });

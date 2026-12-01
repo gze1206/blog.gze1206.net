@@ -14,7 +14,7 @@ export type CommunityLabel =
   | { readonly kind: 'tag'; readonly value: string }
   | { readonly kind: 'category'; readonly value: string };
 
-export interface Community {
+interface Community {
   /** 0 부터. 크기 내림차순이다. */
   readonly id: number;
   readonly size: number;
@@ -23,7 +23,7 @@ export interface Community {
   readonly label: CommunityLabel;
 }
 
-export interface CommunityResult {
+interface CommunityResult {
   /** 노드 인덱스 → 군집 id. 고립 노드는 `-1`. */
   readonly assignment: readonly number[];
   readonly communities: readonly Community[];
@@ -32,7 +32,11 @@ export interface CommunityResult {
 type Adjacency = Map<number, number>[];
 
 /** 한 수준의 지역 이동. 노드를 이웃 군집으로 옮겨 모듈성이 오르면 옮긴다. */
-function localMoving(adjacency: Adjacency, selfLoops: readonly number[], totalWeight: number): number[] {
+function localMoving(
+  adjacency: Adjacency,
+  selfLoops: readonly number[],
+  totalWeight: number,
+): number[] {
   const size = adjacency.length;
   const community = Array.from({ length: size }, (_, index) => index);
   const degree = adjacency.map((neighbours, index) => {
@@ -78,13 +82,22 @@ function localMoving(adjacency: Adjacency, selfLoops: readonly number[], totalWe
   return community;
 }
 
-function louvain(nodeCount: number, edges: readonly { source: number; target: number; weight: number }[]): number[] {
+function louvain(
+  nodeCount: number,
+  edges: readonly { source: number; target: number; weight: number }[],
+): number[] {
   let adjacency: Adjacency = Array.from({ length: nodeCount }, () => new Map());
   let selfLoops: number[] = new Array<number>(nodeCount).fill(0);
   let totalWeight = 0;
   for (const edge of edges) {
-    adjacency[edge.source]?.set(edge.target, (adjacency[edge.source]?.get(edge.target) ?? 0) + edge.weight);
-    adjacency[edge.target]?.set(edge.source, (adjacency[edge.target]?.get(edge.source) ?? 0) + edge.weight);
+    adjacency[edge.source]?.set(
+      edge.target,
+      (adjacency[edge.source]?.get(edge.target) ?? 0) + edge.weight,
+    );
+    adjacency[edge.target]?.set(
+      edge.source,
+      (adjacency[edge.target]?.get(edge.source) ?? 0) + edge.weight,
+    );
     totalWeight += edge.weight;
   }
 
@@ -120,33 +133,53 @@ function louvain(nodeCount: number, edges: readonly { source: number; target: nu
   return membership;
 }
 
-function chooseLabel(graph: RelationGraph, members: readonly number[], tagDocs: Map<string, number>): CommunityLabel {
+function chooseLabel(
+  graph: RelationGraph,
+  members: readonly number[],
+  tagDocs: Map<string, number>,
+): CommunityLabel {
   const nodes = members.map((index) => graph.nodes[index]).filter((node) => node !== undefined);
 
   const seriesCount = new Map<string, { count: number; name: string }>();
   for (const node of nodes) {
     if (node.series === undefined) continue;
-    const entry = seriesCount.get(node.series) ?? { count: 0, name: node.seriesName ?? node.series };
+    const entry = seriesCount.get(node.series) ?? {
+      count: 0,
+      name: node.seriesName ?? node.series,
+    };
     entry.count += 1;
     seriesCount.set(node.series, entry);
   }
-  const topSeries = [...seriesCount.entries()].sort((a, b) => b[1].count - a[1].count || (a[0] < b[0] ? -1 : 1))[0];
-  if (topSeries !== undefined && topSeries[1].count >= 2 && topSeries[1].count >= nodes.length * 0.6) {
+  const topSeries = [...seriesCount.entries()].sort(
+    (a, b) => b[1].count - a[1].count || (a[0] < b[0] ? -1 : 1),
+  )[0];
+  if (
+    topSeries !== undefined &&
+    topSeries[1].count >= 2 &&
+    topSeries[1].count >= nodes.length * 0.6
+  ) {
     return { kind: 'series', value: topSeries[1].name };
   }
 
   const tagCount = new Map<string, number>();
-  for (const node of nodes) for (const tag of node.tags) tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1);
+  for (const node of nodes)
+    for (const tag of node.tags) tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1);
   const minCount = Math.min(2, nodes.length);
   const tags = [...tagCount.entries()]
     .filter(([, count]) => count >= minCount)
-    .map(([tag, count]) => ({ tag, score: count * Math.log(1 + graph.nodes.length / (tagDocs.get(tag) ?? 1)) }))
+    .map(([tag, count]) => ({
+      tag,
+      score: count * Math.log(1 + graph.nodes.length / (tagDocs.get(tag) ?? 1)),
+    }))
     .sort((a, b) => b.score - a.score || (a.tag < b.tag ? -1 : 1));
   if (tags[0] !== undefined) return { kind: 'tag', value: tags[0].tag };
 
   const categoryCount = new Map<string, number>();
-  for (const node of nodes) categoryCount.set(node.category, (categoryCount.get(node.category) ?? 0) + 1);
-  const category = [...categoryCount.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+  for (const node of nodes)
+    categoryCount.set(node.category, (categoryCount.get(node.category) ?? 0) + 1);
+  const category = [...categoryCount.entries()].sort(
+    (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1),
+  )[0];
   return { kind: 'category', value: category?.[0] ?? '' };
 }
 
@@ -161,10 +194,13 @@ export function detectCommunities(graph: RelationGraph): CommunityResult {
     list.push(node);
     groups.set(group, list);
   });
-  const ordered = [...groups.values()].sort((a, b) => b.length - a.length || (a[0] ?? 0) - (b[0] ?? 0));
+  const ordered = [...groups.values()].sort(
+    (a, b) => b.length - a.length || (a[0] ?? 0) - (b[0] ?? 0),
+  );
 
   const tagDocs = new Map<string, number>();
-  for (const node of graph.nodes) for (const tag of node.tags) tagDocs.set(tag, (tagDocs.get(tag) ?? 0) + 1);
+  for (const node of graph.nodes)
+    for (const tag of node.tags) tagDocs.set(tag, (tagDocs.get(tag) ?? 0) + 1);
 
   const assignment = new Array<number>(nodeCount).fill(-1);
   const communities = ordered.map((members, id): Community => {

@@ -6,7 +6,10 @@ import { buildSyntheticCorpus } from './synthetic-corpus';
 const corpus = buildSyntheticCorpus(120);
 const model = buildPostGraph(corpus, 'ko');
 
-function overlap(a: { left: number; right: number; top: number; bottom: number }, b: typeof a): boolean {
+function overlap(
+  a: { left: number; right: number; top: number; bottom: number },
+  b: typeof a,
+): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
@@ -50,11 +53,15 @@ describe('NOR-269 배치', () => {
     const lengths = model.edges.map((edge) => {
       const a = model.nodes[edge.source];
       const b = model.nodes[edge.target];
-      return { weight: edge.weight, length: Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0)) };
+      return {
+        weight: edge.weight,
+        length: Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0)),
+      };
     });
     const sorted = [...lengths].sort((a, b) => a.weight - b.weight);
     const half = Math.floor(sorted.length / 2);
-    const mean = (list: typeof sorted) => list.reduce((sum, item) => sum + item.length, 0) / list.length;
+    const mean = (list: typeof sorted) =>
+      list.reduce((sum, item) => sum + item.length, 0) / list.length;
     expect(mean(sorted.slice(half))).toBeLessThan(mean(sorted.slice(0, half)));
   });
 
@@ -71,14 +78,21 @@ describe('NOR-269 배치', () => {
         for (const node of model.nodes) {
           const a = boxes[i];
           if (a === undefined) continue;
-          const circle = { left: node.x - node.r, right: node.x + node.r, top: node.y - node.r, bottom: node.y + node.r };
+          const circle = {
+            left: node.x - node.r,
+            right: node.x + node.r,
+            top: node.y - node.r,
+            bottom: node.y + node.r,
+          };
           expect(overlap(a, circle)).toBe(false);
         }
       }
       // 중요한 노드가 먼저 보인다: 보이는 라벨의 평균 연결 세기가 전체 평균보다 높고, 허브는 2.5배 안에 드러난다.
       const strengthById = new Map(model.nodes.map((node) => [node.id, node.strength]));
-      const meanAll = model.nodes.reduce((sum, node) => sum + node.strength, 0) / model.nodes.length;
-      const meanShown = boxes.reduce((sum, box) => sum + (strengthById.get(box.id) ?? 0), 0) / boxes.length;
+      const meanAll =
+        model.nodes.reduce((sum, node) => sum + node.strength, 0) / model.nodes.length;
+      const meanShown =
+        boxes.reduce((sum, box) => sum + (strengthById.get(box.id) ?? 0), 0) / boxes.length;
       expect(meanShown).toBeGreaterThan(meanAll);
       const hubs = [...model.nodes].sort((a, b) => b.strength - a.strength).slice(0, 3);
       const byZoom = new Set(labelBoxes(model, profile, 4).map((box) => box.id));

@@ -2,6 +2,7 @@
 import { SMOKE_ENABLED } from '../../lib/dist-audit';
 import Blocks from '../../components/smoke/blocks.astro';
 import Cil from '../../components/smoke/cil.astro';
+import Graph from '../../components/smoke/graph.astro';
 import Codeblock from '../../components/smoke/codeblock.astro';
 import Markdoc from '../../components/smoke/markdoc.astro';
 import MathMermaid from '../../components/smoke/math-mermaid.astro';
@@ -9,6 +10,8 @@ import Media from '../../components/smoke/media.astro';
 
 const pages = {
   blocks: Blocks,
+  graph: Graph,
+  'graph-en': Graph,
   cil: Cil,
   codeblock: Codeblock,
   markdoc: Markdoc,
@@ -17,12 +20,15 @@ const pages = {
 };
 export function getStaticPaths() {
   return SMOKE_ENABLED
-    ? ['blocks', 'cil', 'codeblock', 'markdoc', 'math-mermaid', 'media'].map((page) => ({
-        params: { page },
-      }))
+    ? ['blocks', 'graph', 'graph-en', 'cil', 'codeblock', 'markdoc', 'math-mermaid', 'media'].map(
+        (page) => ({
+          params: { page },
+        }),
+      )
     : [];
 }
-const Component = pages[Astro.params.page as keyof typeof pages];
+const page = Astro.params.page as keyof typeof pages;
+const Component = pages[page];
 ---
 
-<Component />
+<Component lang={page === 'graph-en' ? 'en' : 'ko'} />
