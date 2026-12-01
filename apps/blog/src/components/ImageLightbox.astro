@@ -469,7 +469,14 @@
       stage.addEventListener('pointercancel', release);
 
       function onTap(event: PointerEvent, type: string): void {
-        if (event.target !== image) {
+        // 포인터를 붙잡으면 대상이 스테이지가 되므로, 이미지 위인지는 좌표로 판단한다.
+        const box = image.getBoundingClientRect();
+        const onImage =
+          event.clientX >= box.left &&
+          event.clientX <= box.right &&
+          event.clientY >= box.top &&
+          event.clientY <= box.bottom;
+        if (!onImage) {
           requestClose();
           return;
         }
@@ -557,7 +564,8 @@
   .lightbox__scrim {
     position: absolute;
     inset: 0;
-    background: rgb(8 8 10 / 0.9);
+    background: rgb(8 8 10 / 0.94);
+    backdrop-filter: blur(8px);
   }
 
   .lightbox__stage {

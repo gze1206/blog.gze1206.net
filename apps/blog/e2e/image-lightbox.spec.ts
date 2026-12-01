@@ -121,3 +121,24 @@ test('NOR-280 AC-10: 움직임 줄이기에서는 애니메이션 없이 열고 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('NOR-280 AC-5: 이미지를 누르면 확대하고 다시 누르면 돌아온다', async ({ page }) => {
+  await page.goto(PROJECT);
+  await page
+    .getByRole('button', { name: /이미지 크게 보기/u })
+    .first()
+    .click();
+  const image = page.locator('.lightbox__img');
+  await expect(image).toBeVisible();
+  // 열리는 모핑이 끝난 뒤의 크기를 잰다.
+  await expect.poll(() => image.evaluate((el) => el.getAnimations().length)).toBe(0);
+  const box = await image.boundingBox();
+  const width = box?.width ?? 0;
+  await page.mouse.click(640, 400);
+  await expect
+    .poll(async () => (await image.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(width * 1.5);
+  await page.mouse.click(640, 400);
+  await expect.poll(async () => (await image.boundingBox())?.width ?? 0).toBeLessThan(width * 1.1);
+  await expect(page.getByRole('dialog', { name: '이미지 보기' })).toBeVisible();
+});
