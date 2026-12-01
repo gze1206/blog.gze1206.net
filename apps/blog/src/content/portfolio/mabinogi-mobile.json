@@ -1,6 +1,6 @@
 {
   "title": "마비노기 모바일",
-  "summary": "데브캣에서 개발에 참여한 모바일 MMORPG. 게임 로직과 최적화, UX 관련 작업을 맡았고 개발 환경을 개선하는 툴도 함께 만들었습니다.",
+  "summary": "데브캣에서 개발에 참여한 모바일 MMORPG입니다. 게임 로직과 최적화, UX 작업을 맡았고 개발 환경을 개선하는 도구도 함께 만들었습니다.",
   "role": "게임 클라이언트 — 게임로직3팀",
   "period": "2022.01 – 2023.08",
   "tagline": "모바일 MMORPG의 게임 로직·UI·UX, 클라이언트 최적화와 제작 도구 개발을 맡았습니다.",
@@ -11,7 +11,7 @@
     {
       "title": "맵·던전 저작과 데이터 검증 도구 개선",
       "situation": "Unity 클라이언트와 C# 서버를 사용하는 모바일 MMORPG에서 게임 기능을 개발하는 동시에, 맵·던전 저작과 그 결과를 검증하는 도구도 유지해야 했습니다.",
-      "task": "게임로직3팀에서 게임 로직과 UI 작업을 맡는 한편, 제작자가 맵·던전을 만들고 데이터를 확인하는 작업 흐름을 개선했습니다.",
+      "task": "게임로직3팀에서 게임 로직과 UI 작업을 맡는 한편, 제작자가 맵·던전을 만들고 데이터를 확인하는 작업 흐름을 개선해야 했습니다.",
       "action": "맵·던전 저작과 데이터 검증 단계에서 필요한 기능을 C# WinForms 기반 도구로 구현했습니다. 콘텐츠를 만드는 작업과 제작한 데이터를 확인하는 작업을 각각 도구에 반영했습니다.",
       "result": "콘텐츠 제작자가 맵과 던전을 저작할 때 쓰는 도구를 개선했고, 저작한 데이터를 확인하는 검증 기능도 제공했습니다."
     },
@@ -36,7 +36,7 @@
   "highlights": [
     "게임 로직과 UX 관련 기능 구현",
     "클라이언트 최적화 작업",
-    "개발 환경 개선을 위한 툴 제작과 작업 공정 개선"
+    "개발 환경 개선을 위한 도구 제작과 작업 공정 개선"
   ],
   "en": {
     "cases": [
@@ -56,7 +56,7 @@
       }
     ],
     "title": "Mabinogi Mobile",
-    "summary": "A mobile MMORPG I worked on at devCAT. I handled game logic, optimization and UX work, and built tools that improved the development environment.",
+    "summary": "A mobile MMORPG I worked on at devCAT. I handled game logic, optimization and UX work, and also built tools that improved the development environment.",
     "role": "Game client — Game Logic Team 3",
     "highlights": [
       "Implemented game logic and UX features",
