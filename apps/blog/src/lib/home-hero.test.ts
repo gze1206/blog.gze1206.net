@@ -44,6 +44,16 @@ describe('NOR-260 주력 기술', () => {
     ).toEqual(['X', 'Y']);
   });
 
+  it('NOR-260 AC-2: 짧은 이름과 .NET 은 대소문자를 구분해 도메인 이름(.net)이나 영어 go 에 걸리지 않는다', () => {
+    const picked = selectCoreSkills({
+      skills: ['Go', '.NET', 'Rust'],
+      groups: [{ title: 'g', items: ['gze1206.net 운영', 'let us go 하자', 'rust 도구'] }],
+      stacks: [],
+      limit: 1,
+    });
+    expect(picked).toEqual(['Rust']);
+  });
+
   it('NOR-260 AC-2: 식별자 경계를 지키고 .NET 은 ASP.NET 도 센다', () => {
     const picked = selectCoreSkills({
       skills: ['Go', '.NET', 'Java'],
@@ -56,6 +66,14 @@ describe('NOR-260 주력 기술', () => {
 });
 
 describe('NOR-260 최근 경력 한 줄', () => {
+  it('NOR-260 AC-3: 영어판은 영어 값이 없으면 한국어로 대신하지 않고 업무 줄을 비운다', () => {
+    const career = { period: '2025.05 – 2025.09', summary: undefined, highlights: ['한국어 업무'] };
+    expect(latestCareerLine(career, 'en', { englishHighlights: undefined }).work).toBeUndefined();
+    expect(latestCareerLine(career, 'en', { englishHighlights: ['Built ads'] }).work).toBe(
+      'Built ads',
+    );
+  });
+
   it('NOR-260 AC-3: summary 가 있으면 그것을, 없으면 highlights 첫 항목을 쓴다', () => {
     const base = { period: '2025.05 – 2025.09', highlights: ['첫 업무', '둘째'] };
     expect(latestCareerLine({ ...base, summary: '요약 문장' }, 'ko')).toEqual({
