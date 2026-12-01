@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { slideFrames, stepIndex, swipeIntent } from './carousel-motion';
+import { settleDelay, slideFrames, stepIndex, swipeIntent } from './carousel-motion';
 
 describe('stepIndex', () => {
   it('NOR-263 AC-1: 다음과 이전은 순환하고 방향을 돌려준다', () => {
@@ -80,5 +80,16 @@ describe('slideFrames', () => {
       }
     }
     expect(frames.timing.slide.duration).toBeLessThanOrEqual(200);
+  });
+});
+
+describe('settleDelay', () => {
+  it('NOR-265 AC-1: 가장 긴 (지연 + 시간)에 여유를 더한 시간이다', () => {
+    for (const reduced of [false, true]) {
+      const { timing } = slideFrames({ direction: 'next', offset: 0, width: 400, reduced });
+      const longest = Math.max(timing.slide.duration, timing.body.delay + timing.body.duration);
+      expect(settleDelay(reduced)).toBeGreaterThan(longest);
+      expect(settleDelay(reduced)).toBeLessThanOrEqual(longest + 500);
+    }
   });
 });
