@@ -2,8 +2,11 @@
 /**
  * 글 상세 본문 뒤의 댓글 영역 (NOR-200).
  *
- * 첫 화면에 외부 스크립트를 넣지 않는다. 영역이 화면에 가까워지면 Comentario 스크립트를 한 번만
- * 붙인다. 사이트 테마가 바뀌면(`themechange`) `theme` 속성을 바꾸고, Comentario 는 그 자리에서 다시 그린다.
+ * 첫 화면에 외부 스크립트를 넣지 않는다. 영역이 화면에 가까워지면(1500px) Comentario 스크립트를 한 번만
+ * 붙인다. 사이트 테마가 바뀌면(`themechange`) `theme` 속성을 바꾸고, Comentario 는 CSS 속성 선택자로 색만 바꾼다(다시 그리지 않는다).
+ *
+ * 위젯은 0px → 푸터 → 자체 스켈레톤(648px) → 실제 내용으로 바뀌어 CLS 와 번쩍임을 만든다(NOR-276).
+ * 그래서 예약된 칸 안에서 숨겨 두었다가 실제 내용이 그려지면 한 번에 드러낸다.
  */
 import { commentsEmbed } from '../lib/comments';
 import { langFromPath, UI } from '../lib/i18n';
@@ -28,29 +31,98 @@ const embed = commentsEmbed(Astro.props.slug, lang, Astro.props.threadPath);
 >
   <h2 id="comments-heading" class="text-body text-lg font-semibold">{ui.comments}</h2>
   <p class="text-muted mt-1 text-sm">{ui.commentsHint}</p>
-  <comentario-comments
-    class="mt-4 block"
-    page-id={embed.pageId}
-    lang={embed.lang}
-    theme="light"
-    max-level="3"
-    no-fonts="true"></comentario-comments>
-  <noscript>
-    <p class="text-muted text-sm">{ui.commentsNoScript}</p>
-  </noscript>
+  <div class="comments-slot" data-loading-text={ui.commentsLoading}>
+    <comentario-comments
+      class="mt-4 block"
+      page-id={embed.pageId}
+      lang={embed.lang}
+      theme="light"
+      max-level="3"
+      no-fonts="true"></comentario-comments>
+    <noscript>
+      <p class="text-muted text-sm">{ui.commentsNoScript}</p>
+    </noscript>
+  </div>
 </section>
 
+<style is:global>
+  /* 예약 칸. 실제 내용(댓글 없음)은 253px 에 위 여백 16px 을 더해 269px 이다. 처음 그릴 때부터 잡아 두어야 JS 가 실행되는 순간 아래 내용이 밀리지 않는다. */
+  .comments-slot {
+    display: flow-root; /* 안내 문구의 위쪽 여백이 칸 밖으로 빠져 아래 내용이 밀리지 않게 한다 */
+    position: relative;
+    min-height: 17rem;
+  }
+  .comments-slot[data-state='loading'] > comentario-comments {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .comments-slot[data-state='ready'] > comentario-comments {
+    animation: comments-in 200ms ease-out;
+  }
+  .comments-slot__loading {
+    font-size: 0.875rem;
+    margin-top: 1rem;
+  }
+  .comments-slot[data-state='ready'] .comments-slot__loading {
+    display: none;
+  }
+  @keyframes comments-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .comments-slot[data-state='ready'] > comentario-comments {
+      animation: none;
+    }
+  }
+</style>
+
 <script>
-  import { commentsTheme } from '../lib/comments';
+  import {
+    COMMENTS_REVEAL_TIMEOUT_MS,
+    COMMENTS_ROOT_MARGIN,
+    COMMENTS_ORIGIN,
+    commentsTheme,
+    isCommentsReady,
+  } from '../lib/comments';
 
   const section = document.querySelector<HTMLElement>('section#comments');
+  const slot = section?.querySelector<HTMLElement>('.comments-slot');
   const tag = section?.querySelector('comentario-comments');
 
-  if (section && tag) {
+  if (section && slot && tag) {
     const syncTheme = () =>
       tag.setAttribute('theme', commentsTheme(document.documentElement.classList.contains('dark')));
     syncTheme();
     window.addEventListener('themechange', syncTheme);
+
+    // 준비되기 전에는 예약 칸 안에 숨겨 두고 문구만 보인다. 준비되면 한 번에 드러낸다.
+    const note = document.createElement('p');
+    note.className = 'comments-slot__loading text-muted';
+    note.setAttribute('aria-hidden', 'true');
+    note.textContent = slot.dataset.loadingText ?? '';
+    slot.prepend(note);
+    slot.dataset.state = 'loading';
+    slot.setAttribute('aria-busy', 'true');
+    let revealed = false;
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      observer.disconnect();
+      window.clearTimeout(timer);
+      slot.dataset.state = 'ready';
+      slot.removeAttribute('aria-busy');
+    };
+    const observer = new MutationObserver(() => {
+      if (isCommentsReady(tag)) reveal();
+    });
+    observer.observe(tag, { childList: true, subtree: true });
+    const timer = window.setTimeout(reveal, COMMENTS_REVEAL_TIMEOUT_MS);
 
     const src = section.dataset.commentsSrc;
     const integrity = section.dataset.commentsIntegrity;
@@ -62,19 +134,35 @@ const embed = commentsEmbed(Astro.props.slug, lang, Astro.props.threadPath);
       script.crossOrigin = 'anonymous';
       script.src = src;
       script.defer = true;
+      script.addEventListener('error', reveal);
       document.body.append(script);
     };
+
+    // 연결(DNS·TLS)만 유휴 시간에 미리 열어 둔다. 스크립트와 API 요청은 영역이 가까워질 때까지 하지 않는다.
+    const preconnect = () => {
+      const link = document.createElement('link');
+      link.rel = 'preconnect';
+      link.href = COMMENTS_ORIGIN;
+      link.crossOrigin = 'anonymous';
+      document.head.append(link);
+    };
+    // Safari 는 requestIdleCallback 이 없다.
+    const idle: ((callback: () => void) => unknown) | undefined =
+      window.requestIdleCallback?.bind(window);
+    if (idle) idle(preconnect);
+    else setTimeout(preconnect, 2000);
+
     if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(
+      const io = new IntersectionObserver(
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) {
-            observer.disconnect();
+            io.disconnect();
             load();
           }
         },
-        { rootMargin: '600px 0px' },
+        { rootMargin: COMMENTS_ROOT_MARGIN },
       );
-      observer.observe(section);
+      io.observe(section);
     } else {
       load();
     }

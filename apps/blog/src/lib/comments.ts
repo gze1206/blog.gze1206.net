@@ -53,3 +53,29 @@ export function commentsEmbed(slug: string, lang: Lang = 'ko', threadPath?: stri
 export function commentsTheme(isDark: boolean): 'dark' | 'light' {
   return isDark ? 'dark' : 'light';
 }
+
+/**
+ * 영역이 화면에 들어오기 한참 전에 스크립트를 붙인다(NOR-276). 위젯이 준비되기까지 1~2초가 걸려서,
+ * 600px 에서 시작하면 빠르게 내려오는 독자가 아직 준비되지 않은 영역에 먼저 도착한다.
+ */
+export const COMMENTS_ROOT_MARGIN = '1500px 0px';
+
+/** 위젯이 이 시간 안에 준비되지 않아도 그대로 드러낸다. 위젯이 자기 오류 문구를 보인다. */
+export const COMMENTS_REVEAL_TIMEOUT_MS = 12_000;
+
+interface QueryRoot {
+  querySelector(selector: string): unknown;
+}
+
+/**
+ * Comentario 가 실제 댓글을 그렸는지 본다(NOR-276). 푸터가 먼저 그려지고, 이어 자체 스켈레톤
+ * (`.comentario-main-area-placeholder`)이 나온 뒤 실제 목록(`ul.comentario-comments`)으로 바뀐다.
+ */
+export function isCommentsReady(root: QueryRoot): boolean {
+  // API 가 실패하면 목록 없이 오류 상자(`role=alert`)만 그려진다. 12초를 기다리지 않고 바로 보인다.
+  if (root.querySelector('.comentario-message-box.comentario-error') !== null) return true;
+  return (
+    root.querySelector('ul.comentario-comments') !== null &&
+    root.querySelector('.comentario-main-area-placeholder') === null
+  );
+}
