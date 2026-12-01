@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { SiteEntryData } from '../api.js';
 import { mergePending, type PendingChange } from './pendingMerge.js';
 
 const published = (data: Record<string, unknown>): PendingChange => ({
@@ -45,5 +46,31 @@ describe('반영 대기 판정', () => {
       expect(merged.pending).toHaveLength(1);
       expect(merged.entries).toEqual([{ collection: 'experience', id: 'aiara', data: sent }]);
     }
+  });
+
+  it('NOR-262 AC-1: 배열 안 객체의 키 순서와 값이 undefined 인 키도 무시한다', () => {
+    const sent = { rows: [{ b: 1, a: 2 }], gone: undefined };
+    const main = { rows: [{ a: 2, b: 1 }] };
+    const merged = mergePending(
+      [{ collection: 'experience', id: 'aiara', data: main }],
+      [published(sent)],
+    );
+    expect(merged.pending).toEqual([]);
+  });
+
+  it('NOR-262 AC-2: 삭제와 이름 바꾸기는 main 에 반영되기 전까지 대기로 남는다', () => {
+    const remove: PendingChange = { key: 'experience/aiara', removed: null, entry: null };
+    const present: SiteEntryData[] = [{ collection: 'experience', id: 'aiara', data: {} }];
+    expect(mergePending(present, [remove]).pending).toHaveLength(1);
+    expect(mergePending([], [remove]).pending).toEqual([]);
+    const rename: PendingChange = {
+      key: 'experience/next',
+      removed: 'experience/aiara',
+      entry: { collection: 'experience', id: 'next', data: { a: 1 } },
+    };
+    const next: SiteEntryData = { collection: 'experience', id: 'next', data: { a: 1 } };
+    const both = [...present, next];
+    expect(mergePending(both, [rename]).pending).toHaveLength(1);
+    expect(mergePending([next], [rename]).pending).toEqual([]);
   });
 });

@@ -25,11 +25,11 @@ function sameValue(left: unknown, right: unknown): boolean {
     return false;
   const a = left as Record<string, unknown>;
   const b = right as Record<string, unknown>;
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => Object.hasOwn(b, key) && sameValue(a[key], b[key]))
-  );
+  // 서버는 값이 undefined 인 키를 파일에 쓰지 않으므로 없는 키로 본다.
+  const keys = (value: Record<string, unknown>) =>
+    Object.keys(value).filter((key) => value[key] !== undefined);
+  const leftKeys = keys(a);
+  return leftKeys.length === keys(b).length && leftKeys.every((key) => sameValue(a[key], b[key]));
 }
 
 /**
