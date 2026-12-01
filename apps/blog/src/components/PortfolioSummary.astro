@@ -6,10 +6,18 @@ interface Props {
   publicProjectIds: readonly string[];
 }
 const { text, publicProjectIds } = Astro.props;
+const siteHosts = new Set(['gze1206.net', 'www.gze1206.net', 'blog.gze1206.net']);
+const isExternal = (href: string): boolean => !siteHosts.has(new URL(href).hostname);
 ---
 
 {
   publicPortfolioSummary(text, publicProjectIds).map((part) =>
-    part.href ? <a href={part.href}>{part.text}</a> : part.text,
+    part.href ? (
+      <a class="inline-link" href={part.href} data-external={isExternal(part.href) || undefined}>
+        {part.text}
+      </a>
+    ) : (
+      part.text
+    ),
   )
 }

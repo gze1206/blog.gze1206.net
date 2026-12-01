@@ -3099,6 +3099,28 @@ pre.astro-code:hover > .code-copy-btn {
   word-break: keep-all;
 }
 
+/* 포트폴리오 본문에서 마크다운 링크가 만든 <a>. 카드 전체가 링크인 곳에는 쓰지 않는다. */
+.inline-link {
+  color: var(--theme-accent-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.inline-link:hover {
+  color: var(--theme-accent);
+  text-decoration-thickness: 2px;
+}
+
+.inline-link[data-external]::after {
+  margin-left: 0.15em;
+  font-size: 0.8em;
+  text-decoration: none;
+  content: '\2197\FE0E' / '';
+  display: inline-block;
+  white-space: nowrap;
+}
+
 .meta-panel {
   border: 1px solid var(--theme-border);
   border-radius: 0.9rem;
