@@ -1,7 +1,7 @@
 ---
 issue: NOR-261
 title: 워크벤치 패널이 창 높이를 끝까지 채우기
-status: in-progress
+status: done
 ---
 
 # NOR-261 — 워크벤치 패널이 창 높이를 끝까지 채우기
