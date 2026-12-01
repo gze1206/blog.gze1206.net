@@ -21,10 +21,11 @@ const en = lang === 'en';
 <section
   class:list={['portfolio-hero', { 'portfolio-hero--compact': compact }]}
   data-portfolio-hero
+  tabindex={entries.length > 1 ? -1 : undefined}
   aria-label={en ? 'Featured projects' : '주요 프로젝트'}
   aria-roledescription={entries.length > 1 ? (en ? 'carousel' : '캐러셀') : undefined}
 >
-  <div class="portfolio-hero__slides">
+  <div class="portfolio-hero__slides" data-viewport>
     {
       entries.map((entry, index) => {
         const image = covers.get(entry.id) ?? entry.data.media[0];
@@ -101,59 +102,187 @@ const en = lang === 'en';
       </div>
     )
   }
+  {
+    entries.length > 1 && (
+      <div class="portfolio-hero__progress" data-progress aria-hidden="true">
+        <span />
+      </div>
+    )
+  }
 </section>
 
 <script>
+  import { slideFrames, stepIndex, swipeIntent, type Direction } from '../lib/carousel-motion';
+
+  /** 자동 넘김 간격(ms). 진행 막대의 길이와 같다. */
+  const AUTO_MS = 7000;
+  /** 끌기로 인정하기 전에 무시하는 거리(px). */
+  const DRAG_SLOP = 8;
+
+  const offsetOf = (element: HTMLElement) =>
+    new DOMMatrixReadOnly(getComputedStyle(element).transform).m41;
+
   function initPortfolioHero() {
     document.querySelectorAll<HTMLElement>('[data-portfolio-hero]').forEach((hero) => {
       if (hero.dataset.ready) return;
       const slides = [...hero.querySelectorAll<HTMLElement>('[data-slide]')];
+      const viewport = hero.querySelector<HTMLElement>('[data-viewport]');
       const controls = hero.querySelector<HTMLElement>('[data-controls]');
       const previous = hero.querySelector<HTMLButtonElement>('[data-prev]');
       const next = hero.querySelector<HTMLButtonElement>('[data-next]');
       const pause = hero.querySelector<HTMLButtonElement>('[data-pause]');
       const status = hero.querySelector<HTMLElement>('[data-status]');
-      if (slides.length < 2 || !controls || !previous || !next || !pause || !status) return;
+      const bar = hero.querySelector<HTMLElement>('[data-progress] > span');
+      if (slides.length < 2 || !viewport || !controls || !previous || !next || !pause || !status) {
+        return;
+      }
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const bodyOf = (slide: HTMLElement) =>
+        slide.querySelector<HTMLElement>('.portfolio-hero__body');
       let index = 0;
       let manualPause = motion.matches;
       let hovered = false;
       let focused = false;
+      let dragging = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let progress: Animation | undefined;
+      let animations: Animation[] = [];
+      let epoch = 0;
+      let disposed = false;
+
       const render = () => {
+        // 포커스가 있던 슬라이드가 inert 가 되면 포커스가 사라져 키보드 조작이 끊기므로 캐러셀로 옮긴다.
+        const active = document.activeElement;
+        const shown = slides[index];
+        if (active instanceof HTMLElement && shown && !shown.contains(active)) {
+          if (slides.some((slide) => slide.contains(active))) hero.focus({ preventScroll: true });
+        }
         slides.forEach((slide, i) => {
           slide.inert = i !== index;
           slide.setAttribute('aria-hidden', String(i !== index));
         });
         status.textContent = `${index + 1} / ${slides.length}`;
-        const nextImage = slides[(index + 1) % slides.length]?.querySelector('img');
-        if (nextImage) nextImage.loading = 'eager';
+        for (const step of [1, -1] as const) {
+          const image = slides[stepIndex(index, step, slides.length).index]?.querySelector('img');
+          if (image) image.loading = 'eager';
+        }
         pause.textContent = manualPause
           ? (pause.dataset.playLabel ?? 'Play')
           : (pause.dataset.pauseLabel ?? 'Pause');
       };
+
+      /** 진행 중인 전환과 끌기 흔적을 모두 걷어 내고, 보이는 슬라이드를 하나로 되돌린다. */
+      const settle = () => {
+        epoch += 1;
+        animations.forEach((animation) => animation.cancel());
+        animations = [];
+        slides.forEach((slide) => {
+          slide.style.visibility = '';
+          slide.style.transform = '';
+        });
+      };
+
+      const run = (
+        element: HTMLElement | null,
+        frames: Keyframe[],
+        timing: KeyframeAnimationOptions,
+      ) => {
+        if (!element) return;
+        const animation = element.animate(frames, { ...timing, fill: 'both' });
+        animations.push(animation);
+        return animation;
+      };
+
+      const play = (
+        from: HTMLElement,
+        to: HTMLElement,
+        direction: Direction,
+        offset: number,
+        entryOffset?: number,
+      ) => {
+        const frames = slideFrames({
+          direction,
+          offset,
+          width: viewport.clientWidth,
+          reduced: motion.matches,
+        });
+        // 직전 전환이 끝나기 전에 되돌아온 슬라이드는 그 자리에서 이어서 들어온다.
+        const entering = frames.entering;
+        if (entryOffset !== undefined && entering[0]?.transform) {
+          entering[0] = { ...entering[0], transform: `translateX(${entryOffset}px)` };
+        }
+        from.style.visibility = 'visible';
+        to.style.visibility = 'visible';
+        const token = epoch;
+        const done = [
+          run(from, frames.leaving, frames.timing.slide),
+          run(to, entering, frames.timing.slide),
+          motion.matches ? undefined : run(bodyOf(to), frames.body, frames.timing.body),
+        ];
+        void Promise.all(done.map((animation) => animation?.finished)).then(
+          () => {
+            if (token === epoch) settle();
+          },
+          () => undefined,
+        );
+      };
+
+      const go = (delta: 1 | -1, offset = 0) => {
+        const from = slides[index];
+        if (!from) return;
+        // 끌던 도중 버튼·키보드가 끼어들면 끌기 상태는 버리고 새 전환을 따른다.
+        drag = undefined;
+        dragging = false;
+        neighbor = undefined;
+        // 전환 도중이면 지금 위치를 읽어 두고 정리한 뒤, 그 자리에서 다시 출발한다.
+        const live = animations.length > 0 ? offsetOf(from) : offset;
+        const result = stepIndex(index, delta, slides.length);
+        const target = slides[result.index];
+        if (!target) return;
+        const entryOffset = target.getAnimations().length > 0 ? offsetOf(target) : undefined;
+        settle();
+        index = result.index;
+        render();
+        play(from, target, result.direction, live, entryOffset);
+      };
+
+      const running = () => !manualPause && !hovered && !focused && !dragging && !document.hidden;
+      const showProgress = (active: boolean) => {
+        progress?.cancel();
+        progress = undefined;
+        if (!active || !bar) return;
+        progress = bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+          duration: AUTO_MS,
+          easing: 'linear',
+          fill: 'forwards',
+        });
+      };
       const schedule = () => {
         clearTimeout(timer);
-        if (!manualPause && !hovered && !focused && !document.hidden) {
+        if (disposed) return;
+        const active = running();
+        showProgress(active);
+        if (active) {
           timer = setTimeout(() => {
             status.setAttribute('aria-live', 'off');
-            index = (index + 1) % slides.length;
-            render();
+            go(1);
             schedule();
-          }, 7000);
+          }, AUTO_MS);
         }
       };
-      const move = (delta: number) => {
+      const move = (delta: 1 | -1, offset = 0) => {
         status.setAttribute('aria-live', 'polite');
-        index = (index + delta + slides.length) % slides.length;
-        render();
+        go(delta, offset);
         schedule();
       };
-      const onEnter = () => {
+
+      const onEnter = (event: PointerEvent) => {
+        if (event.pointerType !== 'mouse') return;
         hovered = true;
         schedule();
       };
-      const onLeave = () => {
+      const onLeave = (event: PointerEvent) => {
+        if (event.pointerType !== 'mouse') return;
         hovered = false;
         schedule();
       };
@@ -165,6 +294,13 @@ const en = lang === 'en';
         focused = event.relatedTarget instanceof Node && hero.contains(event.relatedTarget);
         schedule();
       };
+      const onKeydown = (event: KeyboardEvent) => {
+        if (event.repeat || event.isComposing) return;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        move(event.key === 'ArrowRight' ? 1 : -1);
+      };
       const onPrevious = () => move(-1);
       const onNext = () => move(1);
       const onPause = () => {
@@ -173,10 +309,128 @@ const en = lang === 'en';
         render();
         schedule();
       };
-      hero.addEventListener('mouseenter', onEnter);
-      hero.addEventListener('mouseleave', onLeave);
+
+      // 스와이프: 터치·펜만 끌어서 넘긴다. 마우스는 링크와 이미지 끌기를 건드리지 않는다.
+      let drag:
+        { id: number; x: number; y: number; at: number; width: number; dx: number } | undefined;
+      let neighbor: HTMLElement | undefined;
+      let swallowUntil = 0;
+      const neighborFor = (dx: number) =>
+        slides[stepIndex(index, dx < 0 ? 1 : -1, slides.length).index];
+      const onPointerDown = (event: PointerEvent) => {
+        if (event.pointerType === 'mouse' || !event.isPrimary || drag) return;
+        drag = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          at: event.timeStamp,
+          width: viewport.clientWidth,
+          dx: 0,
+        };
+      };
+      const onPointerMove = (event: PointerEvent) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!dragging) {
+          if (Math.abs(dy) > DRAG_SLOP && Math.abs(dy) > Math.abs(dx)) {
+            drag = undefined;
+            return;
+          }
+          if (Math.abs(dx) <= DRAG_SLOP) return;
+          settle();
+          dragging = true;
+          try {
+            viewport.setPointerCapture(event.pointerId);
+          } catch {
+            // 이미 끝난 포인터면 캡처 없이 이어 간다. 놓음·취소 이벤트가 끌기를 정리한다.
+          }
+          schedule();
+        }
+        drag.dx = dx;
+        if (motion.matches) return;
+        const current = slides[index];
+        const side = neighborFor(dx);
+        if (!current || !side) return;
+        if (neighbor && neighbor !== side) {
+          neighbor.style.visibility = '';
+          neighbor.style.transform = '';
+        }
+        neighbor = side;
+        current.style.transform = `translateX(${dx}px)`;
+        side.style.visibility = 'visible';
+        side.style.transform = `translateX(${dx + (dx < 0 ? drag.width : -drag.width)}px)`;
+      };
+      const endDrag = (event: PointerEvent) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const { width, at } = drag;
+        const dx = event.type === 'pointerup' ? event.clientX - drag.x : drag.dx;
+        const wasDragging = dragging;
+        drag = undefined;
+        dragging = false;
+        if (!wasDragging) return;
+        swallowUntil = event.timeStamp + 400;
+        const current = slides[index];
+        const side = neighbor;
+        neighbor = undefined;
+        const intent =
+          event.type !== 'pointerup'
+            ? 'stay'
+            : swipeIntent({ dx, dy: 0, width, elapsedMs: event.timeStamp - at });
+        if (intent === 'stay') {
+          // 모자라게 끌었으면 놓은 자리에서 제자리로 돌아간다.
+          const rest = side ? (dx < 0 ? width : -width) : 0;
+          if (current) current.style.transform = '';
+          if (side) side.style.transform = '';
+          if (!motion.matches && current && side) {
+            const timing = { duration: 240, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' };
+            run(
+              current,
+              [{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0px)' }],
+              timing,
+            );
+            const back = run(
+              side,
+              [{ transform: `translateX(${dx + rest}px)` }, { transform: `translateX(${rest}px)` }],
+              timing,
+            );
+            const token = epoch;
+            void back?.finished.then(
+              () => token === epoch && settle(),
+              () => undefined,
+            );
+          } else {
+            settle();
+          }
+          schedule();
+          return;
+        }
+        if (current && side) {
+          current.style.transform = '';
+          side.style.transform = '';
+        }
+        move(intent === 'next' ? 1 : -1, motion.matches ? 0 : dx);
+      };
+      const onClickCapture = (event: MouseEvent) => {
+        if (event.timeStamp > swallowUntil) return;
+        event.preventDefault();
+        event.stopPropagation();
+      };
+
+      hero.addEventListener('pointerenter', onEnter);
+      hero.addEventListener('pointerleave', onLeave);
       hero.addEventListener('focusin', onFocusIn);
       hero.addEventListener('focusout', onFocusOut);
+      hero.addEventListener('keydown', onKeydown);
+      viewport.addEventListener('pointerdown', onPointerDown);
+      viewport.addEventListener('pointermove', onPointerMove);
+      viewport.addEventListener('pointerup', endDrag);
+      viewport.addEventListener('pointercancel', endDrag);
+      viewport.addEventListener('lostpointercapture', (event) => {
+        // 터치의 암묵적 캡처가 viewport 로 옮겨질 때 자식에서 올라오는 이벤트는 끌기의 끝이 아니다.
+        if (event.target === viewport) endDrag(event);
+      });
+      viewport.addEventListener('click', onClickCapture, true);
       previous.addEventListener('click', onPrevious);
       next.addEventListener('click', onNext);
       pause.addEventListener('click', onPause);
@@ -193,7 +447,10 @@ const en = lang === 'en';
       document.addEventListener(
         'astro:before-swap',
         () => {
+          disposed = true;
           clearTimeout(timer);
+          settle();
+          progress?.cancel();
           motion.removeEventListener('change', onMotionChange);
           document.removeEventListener('visibilitychange', schedule);
         },

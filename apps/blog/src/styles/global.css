@@ -3164,3 +3164,29 @@ pre.astro-code:hover > .code-copy-btn {
     padding: 0 1.25rem 1rem;
   }
 }
+
+/* --- 캐러셀 전환 (NOR-263) ---
+   슬라이드 이동은 스크립트가 Web Animations 로 건 transform·opacity 뿐이라 레이아웃이 움직이지
+   않는다. 가로로 끌 때 세로 스크롤은 브라우저에 맡긴다. */
+.portfolio-hero__slides {
+  touch-action: pan-y;
+}
+.portfolio-hero__progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  pointer-events: none;
+}
+.portfolio-hero__progress > span {
+  display: block;
+  height: 100%;
+  background: var(--theme-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.portfolio-hero:not([data-ready]) .portfolio-hero__progress {
+  display: none;
+}
+.portfolio-hero:focus {
+  outline: none;
+}
