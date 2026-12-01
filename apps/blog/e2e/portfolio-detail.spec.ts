@@ -49,7 +49,7 @@ test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 �
     }
     if (path.endsWith('/portfolio')) {
       await expect(
-        page.getByRole('link', { name: /Glitch Trick (플레이하기|Play)/u }),
+        page.getByRole('link', { name: /Glitch Trick (데모|Demo|플레이하기|Play)/u }),
       ).toHaveAttribute('href', 'https://noru0806.itch.io/glitch-trick');
     }
   }
