@@ -1,7 +1,7 @@
 ---
 issue: NOR-265
 title: 운영 캐러셀 본문이 비는 현상 방어
-status: in-progress
+status: done
 ---
 
 # NOR-265 — 운영 캐러셀 본문이 비는 현상 방어

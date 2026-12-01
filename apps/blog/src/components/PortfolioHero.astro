@@ -112,7 +112,13 @@ const en = lang === 'en';
 </section>
 
 <script>
-  import { slideFrames, stepIndex, swipeIntent, type Direction } from '../lib/carousel-motion';
+  import {
+    settleDelay,
+    slideFrames,
+    stepIndex,
+    swipeIntent,
+    type Direction,
+  } from '../lib/carousel-motion';
 
   /** 자동 넘김 간격(ms). 진행 막대의 길이와 같다. */
   const AUTO_MS = 7000;
@@ -149,6 +155,7 @@ const en = lang === 'en';
       let animations: Animation[] = [];
       let epoch = 0;
       let disposed = false;
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
 
       const render = () => {
         // 포커스가 있던 슬라이드가 inert 가 되면 포커스가 사라져 키보드 조작이 끊기므로 캐러셀로 옮긴다.
@@ -174,6 +181,7 @@ const en = lang === 'en';
       /** 진행 중인 전환과 끌기 흔적을 모두 걷어 내고, 보이는 슬라이드를 하나로 되돌린다. */
       const settle = () => {
         epoch += 1;
+        clearTimeout(watchdog);
         animations.forEach((animation) => animation.cancel());
         animations = [];
         slides.forEach((slide) => {
@@ -186,9 +194,10 @@ const en = lang === 'en';
         element: HTMLElement | null,
         frames: Keyframe[],
         timing: KeyframeAnimationOptions,
+        fill: FillMode = 'both',
       ) => {
         if (!element) return;
-        const animation = element.animate(frames, { ...timing, fill: 'both' });
+        const animation = element.animate(frames, { ...timing, fill });
         animations.push(animation);
         return animation;
       };
@@ -217,8 +226,15 @@ const en = lang === 'en';
         const done = [
           run(from, frames.leaving, frames.timing.slide),
           run(to, entering, frames.timing.slide),
-          motion.matches ? undefined : run(bodyOf(to), frames.body, frames.timing.body),
+          motion.matches
+            ? undefined
+            : run(bodyOf(to), frames.body, frames.timing.body, 'backwards'),
         ];
+        // 어떤 이유로든 전환이 끝나지 않고 멈춰도 본문이 투명한 채 남지 않도록 감시한다.
+        clearTimeout(watchdog);
+        watchdog = setTimeout(() => {
+          if (token === epoch) settle();
+        }, settleDelay(motion.matches));
         void Promise.all(done.map((animation) => animation?.finished)).then(
           () => {
             if (token === epoch) settle();
@@ -443,16 +459,29 @@ const en = lang === 'en';
         schedule();
       };
       motion.addEventListener('change', onMotionChange);
-      document.addEventListener('visibilitychange', schedule);
+      const onVisibility = () => {
+        if (!document.hidden) settle();
+        schedule();
+      };
+      const onPageShow = (event: PageTransitionEvent) => {
+        if (event.persisted) {
+          settle();
+          schedule();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('pageshow', onPageShow);
       document.addEventListener(
         'astro:before-swap',
         () => {
           disposed = true;
           clearTimeout(timer);
+          clearTimeout(watchdog);
           settle();
           progress?.cancel();
           motion.removeEventListener('change', onMotionChange);
-          document.removeEventListener('visibilitychange', schedule);
+          document.removeEventListener('visibilitychange', onVisibility);
+          window.removeEventListener('pageshow', onPageShow);
         },
         { once: true },
       );
