@@ -1,34 +1,34 @@
 {
   "id": "boss-toss",
   "title": "Boss Toss",
-  "summary": "AI·SW 마에스트로 17기 '광기의 폭풍' 팀에서 개발한, 1~4인이 함께하는 보스 레이드 게임입니다. 보스가 던진 공을 받아쳐 동료와 주고받고, 강화한 공을 보스에게 되돌려 쓰러뜨립니다. 저장소의 첫 커밋부터 기술 스택과 서버 구조, 개발·배포 인프라를 맡았습니다. 서버와 클라이언트 개발에도 참여했고, 전체 커밋의 절반 이상을 작성했습니다. 팀은 2026년 10월 Steam Next Fest에 체험판으로 참가했고, 11월에는 스트리머 3인의 합동 홍보 방송이 있었습니다.",
+  "summary": "1~4인이 함께하는 협동 보스 레이드 게임입니다. 보스가 던진 공을 받아쳐 동료와 주고받다가, 강화한 공을 보스에게 되돌려 쓰러뜨립니다. 개발팀은 2026년 10월 Steam Next Fest에 체험판으로 참가했고, 11월에는 스트리머 3인의 합동 홍보 방송이 진행됐습니다.",
   "role": "PM / 인프라·아키텍처 / 서버·클라이언트 개발 참여",
   "period": "2026.04 – 2026.12",
-  "tagline": "공 랠리 협동 보스 레이드 게임의 기술 스택을 선정하고, 서버 구조와 개발·배포 인프라, 관측 환경을 설계했습니다.",
+  "tagline": "공 랠리 협동 보스 레이드 게임에서 기술 스택 선정, 서버 구조와 개발·배포 인프라, 관측 환경 설계를 맡았습니다.",
   "team": "AI·SW 마에스트로 17기 '광기의 폭풍' 팀",
-  "achievement": "서버 이미지 빌드부터 서버 배포까지 이어지는 파이프라인을 만들어, 체험판 빌드와 서버를 같은 커밋으로 맞춰 공개할 수 있게 했습니다.",
+  "achievement": "서버 이미지 빌드부터 배포까지 이어지는 파이프라인을 만들어, 체험판 클라이언트 빌드와 서버를 같은 커밋 기준으로 맞춰 공개할 수 있게 했습니다.",
   "priority": 0,
   "cases": [
     {
       "title": "서버 이미지부터 체험판 서버까지 이어지는 배포 환경 구축",
       "situation": "Unity 클라이언트와 .NET 게임 서버를 함께 개발하는 소규모 팀이었고, 공유할 빌드와 배포 환경은 아직 없었습니다. 팀원 누구나 어떤 빌드를 어느 서버에 올렸는지 확인할 수 있는 흐름이 필요했고, 체험판 서버는 공개한 클라이언트와 같은 버전이어야 했습니다.",
       "task": "PM 겸 인프라 담당으로서 서버와 클라이언트의 CI, 서버 이미지 배포, 개발 서버와 체험판 서버의 운영 절차를 정해야 했습니다.",
-      "action": "배포 대상인 OCI 인스턴스와 CI 러너용 미니 PC를 준비하고, 서버는 Docker Compose로 구성했습니다. GitHub Actions로 변경 감지, 서버 테스트, 컨테이너 이미지 빌드와 GHCR 게시, 클라이언트 EditMode 테스트까지 이어지는 CI를 구성했습니다. 이미지에 커밋 해시 태그를 붙여 게시한 뒤 dev·demo 채널 태그로 승격하고, Tailscale SSH로 OCI 서버에 접속해 개발 서버와 체험판(demo) 서버에 각각 배포했습니다. 배포 단계에서는 빌드 커밋과 배포된 이미지가 일치하는지, 적용된 서버 설정이 맞는지, 서버가 정상적으로 기동해 요청을 받을 수 있는지 확인하고 결과를 팀 채널로 알렸습니다. 실패했을 때 직전 정상 이미지로 되돌리는 절차는 문서로 남겼습니다. 11월 합동 방송에 대비해서는 AWS 서울·버지니아 두 리전의 서버 구성(ECS Fargate, RDS PostgreSQL, NLB)을 OpenTofu 코드로 작성하고, 변경 계획을 검토하고 승인한 뒤 GitHub Actions로 적용했습니다.",
-      "result": "병합한 서버 코드를 하나의 절차로 개발 서버와 체험판 서버에 배포했고, 체험판 서버는 공개 빌드와 이미지의 커밋이 같은지 확인한 뒤 갱신했습니다. 2026년 10월 19일 Steam 체험판 공개와 이어진 10월 Steam Next Fest 기간에는 OCI 인스턴스에서 서버를 운영했고, 11월 스트리머 3인의 합동 홍보 방송 기간에는 AWS에서 운영했습니다. 방송이 끝난 뒤에는 다시 OCI 인스턴스로 되돌렸습니다."
+      "action": "배포 대상인 OCI 인스턴스와 CI 러너용 미니 PC를 준비하고, 서버는 Docker Compose로 구성했습니다. GitHub Actions로 변경 감지, 서버 테스트, 컨테이너 이미지 빌드와 GHCR 게시, 클라이언트 EditMode 테스트까지 이어지는 CI를 만들었습니다. 이미지에는 커밋 해시 태그를 붙여 게시한 뒤 dev·demo 채널 태그로 승격했고, Tailscale SSH로 OCI 서버에 접속해 개발 서버와 체험판(demo) 서버에 각각 배포했습니다. 배포 단계에서는 빌드 커밋과 배포된 이미지가 일치하는지, 적용된 서버 설정이 맞는지, 서버가 정상적으로 기동해 요청을 받을 수 있는지 확인하고 결과를 팀 채널로 알렸습니다. 실패했을 때 직전 정상 이미지로 되돌리는 절차는 문서로 남겼습니다. 11월 합동 방송에 대비해서는 AWS 서울·버지니아 두 리전의 서버 구성(ECS Fargate, RDS PostgreSQL, NLB)을 OpenTofu 코드로 작성하고, 변경 계획을 검토·승인한 뒤 GitHub Actions로 적용했습니다.",
+      "result": "병합한 서버 코드는 같은 절차로 개발 서버와 체험판 서버에 배포됐고, 체험판 서버는 공개 빌드와 이미지의 커밋이 같은지 확인한 뒤 갱신했습니다. 2026년 10월 19일 Steam 체험판 공개와 이어진 10월 Steam Next Fest 기간에는 OCI 인스턴스에서 서버를 운영했고, 11월 스트리머 3인의 합동 홍보 방송 기간에는 AWS에서 운영했습니다. 방송이 끝난 뒤에는 다시 OCI 인스턴스로 되돌렸습니다."
     },
     {
       "title": "서버 권위 전투 구조 재구축과 보스 행동 작성 방식의 전환(JSON → C#)",
       "situation": "협동 보스 전투는 여러 클라이언트가 같은 전투 상태를 보아야 했고, 보스 패턴을 계속 바꿔 가며 실험해야 했습니다. 처음에는 보스 행동을 스텝 단위의 JSON 프로그램으로 작성하기로 팀과 합의했습니다. 그러나 조건에 따라 스텝 구성 자체가 달라지는 패턴이 나오면서, JSON으로 표현하려면 제어 흐름 요소를 스키마에 계속 늘려야 했습니다.",
       "task": "팀이 정한 서버 권위 전투 모델(고정 틱)을 유지하면서, 보스 패턴을 빠르게 만들고 바꿀 수 있는 작성 방식을 다시 정해야 했습니다.",
-      "action": "보스 행동을 JSON 대신 C# 코드로 작성하도록 바꾸고 전투 구조를 다시 짰습니다. 전투 객체를 컴포넌트 구조로 통일하고, 상태 변경은 한 경로(op와 applicator 구조)로 모았습니다. 보스 액션은 소환·연출·이동·공 발사·대기의 다섯 종류 스텝으로만 구성하게 했습니다. 이전 합의 가운데 상대 지연 모델과 틱마다 일어나는 전이·스폰 수의 상한은 유지했고, 폐기한 항목과 이유는 설계 결정 문서(ADR)에 항목별로 남겼습니다.",
-      "result": "이후 팀은 이 구조 위에서 여러 보스의 패턴을 서버 코드로 구현했습니다."
+      "action": "보스 행동을 JSON 대신 C# 코드로 작성하도록 바꾸고 전투 구조를 다시 구축했습니다. 전투 객체를 컴포넌트 구조로 통일하고, 상태 변경은 한 경로(op와 applicator 구조)로 모았습니다. 보스 행동은 소환·연출·이동·공 발사·대기의 다섯 종류 스텝으로만 이루어지도록 제한했습니다. 이전 합의 가운데 상대 지연 모델과 틱마다 일어나는 전이·스폰 수의 상한은 유지했고, 폐기한 항목과 이유는 설계 결정 문서(ADR)에 항목별로 남겼습니다.",
+      "result": "이후 팀은 이 구조를 바탕으로 여러 보스의 패턴을 서버 코드로 구현했습니다."
     },
     {
       "title": "개발과 운영을 함께 보는 관측 환경 설계",
-      "situation": "협동 게임에서 문제가 생기면 플레이 화면만으로는 서버의 어떤 동작이 원인인지 알기 어려웠습니다. 개발 중에 확인할 정보와 서비스 중에 계속 살펴야 할 정보도 달랐고, 개발자 로컬과 개발 서버의 데이터까지 Grafana Cloud 무료 한도에 담기에는 부족했습니다.",
-      "task": "개발과 운영에 공통으로 적용할 계측 방식을 정하고, 환경마다 알맞은 수집 백엔드를 나누어 관측 환경을 설계해야 했습니다.",
+      "situation": "협동 게임에서 문제가 생기면 플레이 화면만으로는 서버의 어떤 동작이 원인인지 알기 어려웠습니다. 개발 중에 확인할 정보와 서비스 중에 계속 살펴야 할 정보도 달랐고, 개발자 로컬과 개발 서버의 데이터까지 모두 Grafana Cloud 무료 한도에 담을 수는 없었습니다.",
+      "task": "개발과 운영에 공통으로 적용할 계측 방식을 정하고, 환경별로 수집 백엔드를 나눠 관측 환경을 설계해야 했습니다.",
       "action": "서버가 트레이스·지표·로그를 OpenTelemetry 하나로 내보내게 하고, 수집 백엔드만 환경별로 나눴습니다. 로컬과 개발 서버는 Aspire Dashboard로, 체험판과 서비스 서버는 Grafana Cloud로 보냈습니다. 지표 라벨은 값이 정해진 열거형으로 제한해 시계열이 불어나지 않게 했습니다. 문제가 보고된 세션만 지목해 서버 재시작 없이 틱 상세 추적을 켜는 진단 스위치도 만들었습니다. Grafana 대시보드와 경보 규칙은 저장소에 파일로 두었습니다.",
-      "result": "개발에서는 별도 계정 없이 로컬 대시보드로 바로 확인할 수 있었습니다. 서비스 서버는 같은 계측 데이터를 Grafana Cloud에서 확인하도록 구성했습니다."
+      "result": "개발 중에는 별도 계정 없이 로컬 대시보드로 바로 확인할 수 있었습니다. 서비스 서버의 계측 데이터도 같은 방식으로 Grafana Cloud에서 확인할 수 있게 구성했습니다."
     }
   ],
   "stack": [
@@ -57,33 +57,34 @@
   ],
   "media": [],
   "highlights": [
-    "기술 스택 선정과 저장소 초기 구조 설계",
-    "서버 권위 전투 구조 재구축과 보스 행동 저작 방식 전환(JSON → C#)",
-    "CI/CD와 이미지 승격, Tailscale SSH 배포, 개발용 OCI와 미니 PC 구축",
+    "저장소 첫 커밋부터 기술 스택 선정과 초기 구조 설계",
+    "서버 권위 전투 구조 재구축과 보스 행동 작성 방식 전환(JSON → C#)",
+    "CI/CD와 이미지 승격, Tailscale SSH 배포 구성, 개발용 OCI 인스턴스·CI 러너용 미니 PC 구축",
     "AWS 서울·버지니아 서버 구성을 OpenTofu로 작성",
-    "OpenTelemetry 기반 관측 설계(개발은 Aspire Dashboard, 서비스는 Grafana Cloud)",
-    "다중 방 부하 측정과 서버 사양·비용 산정"
+    "OpenTelemetry 기반 관측 환경 설계(개발은 Aspire Dashboard, 서비스는 Grafana Cloud)",
+    "다중 방 부하 측정과 서버 사양·비용 산정",
+    "서버·클라이언트 개발 참여(전체 커밋의 절반 이상 작성)"
   ],
   "thumbnail": "/img/portfolio/thumbnail-b-bosses-61aabe146105502e.webp",
   "en": {
-    "summary": "A co-op boss raid game for one to four players, developed by team “Storm of Madness” (광기의 폭풍) in the 17th AI·SW Maestro program. Players hit back the balls the boss throws, rally them between teammates, and return the powered-up ball to defeat the boss. From the repository's first commit, I was responsible for the tech stack, the server architecture and the development and delivery infrastructure. I also contributed to server and client development, and wrote more than half of all commits. In October 2026 the team joined Steam Next Fest with the demo, and in November a joint promotional broadcast with three streamers took place.",
+    "summary": "A co-op boss raid game for one to four players. Players hit back the balls the boss throws, rally them between teammates, and return the powered-up ball to defeat the boss. The team joined Steam Next Fest in October 2026 with the demo, and in November a joint promotional broadcast with three streamers took place.",
     "role": "PM / Infrastructure and architecture / Server and client development contributor",
-    "tagline": "Chose the tech stack and designed the server architecture, the delivery infrastructure and the observability of a ball-rally co-op boss raid game.",
+    "tagline": "Chose the tech stack and designed the server architecture, delivery infrastructure and observability for a ball-rally co-op boss raid game.",
     "team": "AI·SW Maestro 17th cohort, team “Storm of Madness”",
-    "achievement": "Built a pipeline from server image builds to server deployment, so the demo build and its server could be released from the same commit.",
+    "achievement": "Built a pipeline from server image build to deployment, so the demo client build and its server could be released from the same commit.",
     "cases": [
       {
         "title": "Building the delivery path from server image to demo server",
         "situation": "We were a small team building a Unity client and a .NET game server together, with no shared build or deployment environment. Everyone needed to see which build was running on which server, and the demo server had to match the client we released.",
         "task": "As PM and infrastructure lead, I needed to define the CI, the server image delivery, and the operating procedure for the development and demo servers.",
-        "action": "I prepared the OCI instance as the deployment target and a mini PC as a CI runner, and configured the server with Docker Compose. I set up CI with GitHub Actions: change detection, server tests, container image builds published to GHCR, and client EditMode tests. I published images with a commit-hash tag and promoted them to dev and demo channel tags, then deployed to the OCI server over Tailscale SSH, separately for the development and demo servers. Each deployment checked that the deployed image matched the build commit, that the applied server settings were correct, and that the server started and could accept requests, and it reported the result to the team channel. I also documented how to roll back to the last good image. Ahead of the November joint broadcast, I wrote the AWS infrastructure for Seoul and Virginia (ECS Fargate, RDS PostgreSQL, NLB) as OpenTofu code and applied it through GitHub Actions after reviewing and approving the plan.",
+        "action": "I prepared the OCI instance as the deployment target and a mini PC as a CI runner, and set up the server with Docker Compose. I built CI with GitHub Actions: change detection, server tests, container image builds published to GHCR, and client EditMode tests. I published images with a commit-hash tag and promoted them to dev and demo channel tags, then deployed to the OCI server over Tailscale SSH, separately for the development and demo servers. Each deployment checked that the deployed image matched the build commit, that the applied server settings were correct, and that the server started and could accept requests, and it reported the result to the team channel. I also documented how to roll back to the last good image. Ahead of the November joint broadcast, I wrote the AWS infrastructure for Seoul and Virginia (ECS Fargate, RDS PostgreSQL, NLB) as OpenTofu code and applied it through GitHub Actions after reviewing and approving the plan.",
         "result": "Merged server code was deployed to the development and demo servers through a single procedure, and the demo server was updated after checking that the image matched the commit of the public build. During the Steam demo release on October 19, 2026 and the Steam Next Fest period that followed in October, the server ran on the OCI instance, and during the November joint promotional broadcast with three streamers it ran on AWS. After the broadcast, it moved back to the OCI instance."
       },
       {
         "title": "Rebuilding the server-authoritative battle structure and moving boss authoring from JSON to C#",
         "situation": "In co-op boss battles, every client has to see the same battle state, and boss patterns had to be reworked constantly. We first agreed as a team to author boss behavior as step-based JSON programs. In practice, branching changed the structure of the steps themselves, so expressing it in JSON meant adding more control-flow elements to the schema.",
         "task": "I needed to keep the server-authoritative fixed-tick battle model the team had agreed on, and settle on a way of authoring boss patterns that could be built and changed quickly.",
-        "action": "I moved boss behavior from JSON to C# code and rebuilt the battle structure. I unified battle entities as components, routed state changes through a single path (ops and an applicator), and limited boss actions to a closed set of step kinds: spawn, cue, move, ball launch and wait. Of the earlier agreement, I kept the relative-delay model and the per-tick caps on transitions and spawns, and recorded in an ADR which items were dropped and why.",
+        "action": "I moved boss behavior from JSON to C# code and rebuilt the battle structure. I unified battle entities as components, routed state changes through a single path (ops and an applicator), and limited boss behavior to a closed set of step kinds: spawn, cue, move, ball launch and wait. Of the earlier agreement, I kept the relative-delay model and the per-tick caps on transitions and spawns, and recorded in an ADR which items were dropped and why.",
         "result": "The team then implemented the patterns of several bosses in server code on this structure."
       },
       {
@@ -113,12 +114,13 @@
       "Tailscale"
     ],
     "highlights": [
-      "Chose the tech stack and designed the initial repository structure",
+      "Chose the tech stack and designed the initial repository structure from the first commit",
       "Rebuilt the server-authoritative battle structure and moved boss authoring from JSON to C#",
-      "Built CI/CD, image promotion, Tailscale SSH deployment, and the OCI and mini PC development infrastructure",
+      "Built CI/CD, image promotion, Tailscale SSH deployment, the OCI development instance and the mini PC CI runner",
       "Wrote the AWS Seoul and Virginia server setup as OpenTofu code",
       "Designed OpenTelemetry-based observability (Aspire Dashboard for development, Grafana Cloud for the service)",
-      "Measured multi-room load and estimated server specs and cost"
+      "Measured multi-room load and estimated server specs and cost",
+      "Contributed to server and client development, writing more than half of all commits"
     ],
     "media": []
   }
