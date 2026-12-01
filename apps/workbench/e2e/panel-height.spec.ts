@@ -54,3 +54,22 @@ test('NOR-261 AC-3: 모바일 폭에서도 루트가 뷰포트를 채운다', as
   await page.getByRole('button', { name: /메뉴/ }).first().click();
   await expect(page.locator('aside')).toBeVisible();
 });
+
+test('NOR-261 AC-4: 값을 고치고 검토를 눌러도 패널이 뷰포트를 채운다', async ({ page }) => {
+  await page.setViewportSize({ width: 1357, height: 1300 });
+  await openSite(page);
+  const site = page.getByRole('region', { name: '사이트 콘텐츠' });
+  await site.getByRole('button', { name: 'Glitch Trick' }).click();
+  await page.addStyleTag({ content: '.h-dvh { height: 850px !important; }' });
+  await site.getByRole('button', { name: '링크 추가' }).click();
+  await site.getByLabel('링크 1 데모').fill('https://noru0806.itch.io/glitch-trick');
+  for (const step of ['편집', '검토']) {
+    if (step === '검토') await site.getByRole('button', { name: '검토' }).click();
+    await expect(site).toBeVisible();
+    const result = await bottoms(page);
+    expect(result.root).toBe(result.viewport);
+    expect(result.sidebar).toBe(result.viewport);
+    expect(result.panel).toBe(result.viewport);
+    expect(result.scrollHeight).toBe(result.viewport);
+  }
+});
