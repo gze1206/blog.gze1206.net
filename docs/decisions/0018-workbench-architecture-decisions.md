@@ -8,6 +8,8 @@ related: [NOR-139, NOR-143, NOR-195]
 
 # 0018. 워크벤치 아키텍처 결정 D1~D6
 
+> 일정 Markdown의 정본 및 편집 경계는 [ADR 0020](./0020-schedule-single-file.md)에서 한정적으로 개정했다. 다른 문서에는 이 결정이 유지된다.
+
 ## 맥락 (Context)
 
 워크벤치 아키텍처 스펙([2026-08-12-personal-workbench-architecture.md](../spec/workbench/2026-08-12-personal-workbench-architecture.md))은

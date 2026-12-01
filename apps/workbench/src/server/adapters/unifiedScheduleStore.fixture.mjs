@@ -4,6 +4,10 @@ import { UnifiedScheduleStore } from './unifiedScheduleStore.js';
 
 const [, , root, target] = process.argv;
 const store = new UnifiedScheduleStore(root, (step) => {
+  if (step.name === 'file-synced' && target === 'hold') {
+    process.stdout.write('LOCKED\n');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10000);
+  }
   if (step.name === target) process.kill(process.pid, 'SIGKILL');
 });
 await store.runExclusive((tx) =>

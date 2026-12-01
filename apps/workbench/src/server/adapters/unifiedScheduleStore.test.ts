@@ -153,7 +153,11 @@ describe('NOR-258 isolated unified schedule store', () => {
     try {
       const store = new UnifiedScheduleStore(root);
       await store.migrate();
-      await store.runExclusive((tx) => tx.write(event));
+      await store.runExclusive(async (tx) => {
+        await tx.write(event);
+        await tx.setSync(ID, { id: 'remote-test', etag: '"version-test"', base: 'snapshot-test' });
+        await tx.setPending(ID, 'update');
+      });
       await store.runExclusive((tx) => tx.remove(ID));
       await expect(store.runExclusive((tx) => tx.write(event))).rejects.toThrow();
       expect(await store.inspect(ID)).toMatchObject({ deleted: true, revision: 2 });
@@ -167,7 +171,11 @@ describe('NOR-258 isolated unified schedule store', () => {
     try {
       const store = new UnifiedScheduleStore(root);
       await store.migrate();
-      await store.runExclusive((tx) => tx.write(event));
+      await store.runExclusive(async (tx) => {
+        await tx.write(event);
+        await tx.setSync(ID, { id: 'remote-test', etag: '"version-test"', base: 'snapshot-test' });
+        await tx.setPending(ID, 'update');
+      });
       await writeFile(
         path.join(restored, 'schedule', 'state-v2.json'),
         await readFile(path.join(root, 'schedule', 'state-v2.json')),
@@ -175,6 +183,23 @@ describe('NOR-258 isolated unified schedule store', () => {
       expect(await new UnifiedScheduleStore(restored).read(ID)).toEqual(event);
       expect(await new UnifiedScheduleStore(restored).exportMarkdown()).toEqual({
         [ID]: serializeEvent(event),
+      });
+      expect(await new UnifiedScheduleStore(restored).inspect(ID)).toMatchObject({
+        pending: 'update',
+        sync: { id: 'remote-test' },
+      });
+      await store.runExclusive(async (tx) => {
+        await tx.remove(ID);
+        await tx.setPending(ID, 'delete');
+      });
+      await writeFile(
+        path.join(restored, 'schedule', 'state-v2.json'),
+        await readFile(path.join(root, 'schedule', 'state-v2.json')),
+      );
+      expect(await new UnifiedScheduleStore(restored).inspect(ID)).toMatchObject({
+        deleted: true,
+        pending: 'delete',
+        sync: { id: 'remote-test' },
       });
     } finally {
       await rm(root, { recursive: true, force: true });
