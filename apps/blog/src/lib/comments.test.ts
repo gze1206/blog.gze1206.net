@@ -39,3 +39,25 @@ describe('NOR-254 번역판 댓글 묶음', () => {
     });
   });
 });
+
+describe('NOR-276 댓글 깜빡임 제거', () => {
+  const root = (present: readonly string[]) => ({
+    querySelector: (selector: string) => (present.includes(selector) ? {} : null),
+  });
+
+  it('NOR-276 AC-1: 댓글 목록이 있고 위젯 스켈레톤이 없을 때만 준비된 것으로 본다', async () => {
+    const { isCommentsReady } = await import('./comments.ts');
+    expect(isCommentsReady(root([]))).toBe(false);
+    expect(isCommentsReady(root(['.comentario-footer']))).toBe(false);
+    expect(
+      isCommentsReady(root(['ul.comentario-comments', '.comentario-main-area-placeholder'])),
+    ).toBe(false);
+    expect(isCommentsReady(root(['ul.comentario-comments']))).toBe(true);
+  });
+
+  it('NOR-276 AC-2: 교차 관찰 여백은 위아래 1500px 이상이다', async () => {
+    const { COMMENTS_ROOT_MARGIN } = await import('./comments.ts');
+    const px = Number.parseInt(COMMENTS_ROOT_MARGIN, 10);
+    expect(px).toBeGreaterThanOrEqual(1500);
+  });
+});
