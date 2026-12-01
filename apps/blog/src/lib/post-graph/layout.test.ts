@@ -75,8 +75,14 @@ describe('NOR-269 배치', () => {
           expect(overlap(a, circle)).toBe(false);
         }
       }
-      const hub = [...model.nodes].sort((a, b) => b.strength - a.strength)[0];
-      expect(boxes.some((box) => box.id === hub?.id)).toBe(true);
+      // 중요한 노드가 먼저 보인다: 보이는 라벨의 평균 연결 세기가 전체 평균보다 높고, 허브는 2.5배 안에 드러난다.
+      const strengthById = new Map(model.nodes.map((node) => [node.id, node.strength]));
+      const meanAll = model.nodes.reduce((sum, node) => sum + node.strength, 0) / model.nodes.length;
+      const meanShown = boxes.reduce((sum, box) => sum + (strengthById.get(box.id) ?? 0), 0) / boxes.length;
+      expect(meanShown).toBeGreaterThan(meanAll);
+      const hubs = [...model.nodes].sort((a, b) => b.strength - a.strength).slice(0, 3);
+      const byZoom = new Set(labelBoxes(model, profile, 4).map((box) => box.id));
+      for (const hub of hubs) expect(byZoom.has(hub.id)).toBe(true);
 
       let previous = 0;
       for (const zoom of LABEL_ZOOMS) {
