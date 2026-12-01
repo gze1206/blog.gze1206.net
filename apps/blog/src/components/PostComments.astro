@@ -46,11 +46,11 @@ const embed = commentsEmbed(Astro.props.slug, lang, Astro.props.threadPath);
 </section>
 
 <style is:global>
-  /* 예약 칸. 실제 내용(댓글 없음)은 253px 이다. 처음 그릴 때부터 잡아 두어야 JS 가 실행되는 순간 아래 내용이 밀리지 않는다. */
+  /* 예약 칸. 실제 내용(댓글 없음)은 253px 에 위 여백 16px 을 더해 269px 이다. 처음 그릴 때부터 잡아 두어야 JS 가 실행되는 순간 아래 내용이 밀리지 않는다. */
   .comments-slot {
     display: flow-root; /* 안내 문구의 위쪽 여백이 칸 밖으로 빠져 아래 내용이 밀리지 않게 한다 */
     position: relative;
-    min-height: 16rem;
+    min-height: 17rem;
   }
   .comments-slot[data-state='loading'] > comentario-comments {
     position: absolute;
