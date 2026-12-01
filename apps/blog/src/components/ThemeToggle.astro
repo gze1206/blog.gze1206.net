@@ -62,6 +62,7 @@ const initial = getThemeTogglePresentation('light');
     window.dispatchEvent(new CustomEvent('themechange', { detail: { preference, resolved } }));
   }
 
+  let themeTransitions = 0;
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')];
   apply(storedPreference());
   for (const button of buttons) {
@@ -79,8 +80,11 @@ const initial = getThemeTogglePresentation('light');
         // 전환 동안만 표지를 붙여 CSS 가 페이지 이동 연출 대신 교차 페이드만 하게 한다.
         const root = document.documentElement;
         root.dataset['vt'] = 'theme';
+        // 연타하면 앞선 전환이 건너뛰어지며 먼저 끝난다. 그때 표지를 걷으면 뒤 전환이 페이지 이동 연출을 탄다.
+        themeTransitions += 1;
+        const mine = themeTransitions;
         const clear = () => {
-          delete root.dataset['vt'];
+          if (mine === themeTransitions) delete root.dataset['vt'];
         };
         document.startViewTransition(() => apply(next)).finished.then(clear, clear);
       } else {

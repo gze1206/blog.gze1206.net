@@ -153,6 +153,14 @@ describe('NOR-275 토큰 값', () => {
   });
 });
 
+describe('NOR-275 스프링 폴백', () => {
+  it('NOR-275 AC-2: linear() 를 모르는 브라우저를 위해 @supports not 으로 감속 곡선을 대신 쓴다', () => {
+    expect(css).toMatch(
+      /@supports\s+not\s*\(transition-timing-function:\s*linear\(0,\s*1\)\)\s*\{\s*:root\s*\{\s*--motion-ease-spring:\s*cubic-bezier\(/u,
+    );
+  });
+});
+
 describe('NOR-275 등장', () => {
   it('NOR-275 AC-3: 지연은 0 에서 시작해 줄지 않고 간격이 일정하지 않으며 상한이 있다', () => {
     const delays = [0, 1, 2, 3, 4, 5, 9].map(revealDelay);
@@ -228,14 +236,16 @@ describe('NOR-275 호버·누름', () => {
 
 describe('NOR-275 하드코딩 제거', () => {
   it('NOR-275 AC-9: 글 관계 그래프 밖의 전환·애니메이션은 모두 토큰을 쓴다', () => {
+    // 토큰 정의와 var(--motion-*) 참조를 걷어 낸 뒤에도 0 이 아닌 시간 리터럴이 남으면 하드코딩이다.
     const found = rules
-      .filter(
-        (rule) =>
-          !rule.selectors.some((selector) => selector.includes('post-graph')) &&
-          !rule.body.includes('--motion-'),
-      )
+      .filter((rule) => !rule.selectors.some((selector) => selector.includes('post-graph')))
       .filter((rule) =>
-        /(?<![\w.-])\d*\.?\d+m?s\b/u.test(rule.body.replace(/\/\*[\s\S]*?\*\//gu, '')),
+        /(?<![\w.-])(?!0+(?:\.0+)?m?s\b)\d*\.?\d+m?s\b/u.test(
+          rule.body
+            .replace(/\/\*[\s\S]*?\*\//gu, '')
+            .replace(/--motion-[\w-]+\s*:[^;]+;/gu, '')
+            .replace(/var\(--motion-[\w-]+\)/gu, ''),
+        ),
       )
       .map((rule) => rule.selectors.join(', '));
     expect(found).toEqual([]);
@@ -245,6 +255,7 @@ describe('NOR-275 하드코딩 제거', () => {
     const hero = source('../components/PortfolioHero.astro');
     expect(hero).not.toMatch(/duration:\s*\d/u);
     expect(hero).not.toMatch(/cubic-bezier/u);
+    expect(hero).toMatch(/swallowUntil\s*=\s*event\.timeStamp\s*\+\s*MOTION\.duration\.slow/u);
     expect(MOTION.duration.slow).toBe(480);
   });
 });

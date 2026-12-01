@@ -404,7 +404,7 @@ const en = lang === 'en';
         drag = undefined;
         dragging = false;
         if (!wasDragging) return;
-        swallowUntil = event.timeStamp + 400;
+        swallowUntil = event.timeStamp + MOTION.duration.slow;
         const current = slides[index];
         const side = neighbor;
         neighbor = undefined;

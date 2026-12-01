@@ -152,6 +152,41 @@ test('NOR-275 AC-6 테마 전환 동안만 data-vt 표지가 붙고 끝나면 �
   expect(seen).toEqual(supported ? ['theme'] : []);
 });
 
+test('NOR-275 AC-6 테마를 연타해도 마지막 전환이 끝나기 전에 data-vt 를 걷지 않는다', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const log: (string | undefined)[] = [];
+    (window as unknown as { __vtLog: typeof log }).__vtLog = log;
+    const original = document.startViewTransition?.bind(document);
+    if (original) {
+      document.startViewTransition = ((update: () => void) => {
+        const transition = original(update);
+        // 컴포넌트의 정리 처리기가 먼저 돌도록 마이크로태스크를 한 번 더 넘긴 뒤 읽는다.
+        void transition.finished
+          .then(() => undefined)
+          .then(() => log.push(document.documentElement.dataset['vt']));
+        return transition;
+      }) as typeof document.startViewTransition;
+    }
+  });
+  await page.goto('/');
+  const supported = await page.evaluate(() => typeof document.startViewTransition === 'function');
+  test.skip(!supported, 'View Transition 을 지원하지 않는 브라우저');
+  await page.evaluate(() => {
+    const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+    button?.click();
+    button?.click();
+  });
+  await expect(page.locator('html')).not.toHaveAttribute('data-vt', /./u);
+  const log = await page.evaluate(
+    () => (window as unknown as { __vtLog: (string | undefined)[] }).__vtLog,
+  );
+  expect(log.length).toBe(2);
+  expect(log[0]).toBe('theme');
+  expect(log[1]).toBeUndefined();
+});
+
 test('NOR-267 AC-9 동작 줄이기에서는 테마가 즉시 바뀐다', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
