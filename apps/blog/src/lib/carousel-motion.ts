@@ -3,15 +3,17 @@
  * 오프셋은 모두 가로 px 이고, 오른쪽이 양수다.
  */
 
+import { MOTION } from './motion';
+
 export type Direction = 'next' | 'prev';
 type SwipeIntent = Direction | 'stay';
 
 /** 슬라이드 이동 시간(ms)과 이징. 300~500ms 범위를 지킨다. */
-const SLIDE_MS = 400;
-const SLIDE_EASING = 'cubic-bezier(0.22, 0.8, 0.3, 1)';
+const SLIDE_MS = MOTION.duration.slow;
+const SLIDE_EASING = MOTION.ease.emphasized;
 /** 본문(제목·요약·기간)이 슬라이드보다 늦게 따라오는 시간과 이동량. */
-const BODY_DELAY_MS = 120;
-const BODY_SHIFT_PX = 16;
+const BODY_DELAY_MS = MOTION.duration.fast;
+const BODY_SHIFT_PX = MOTION.distance.md;
 /** 동작 줄이기에서 쓰는 교차 페이드 시간. */
 const REDUCED_MS = 160;
 /** 스와이프로 인정하는 이동 비율과 속도(px/ms). */
