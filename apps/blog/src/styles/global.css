@@ -3474,6 +3474,8 @@ pre.astro-code:hover > .code-copy-btn {
   font-size: clamp(1rem, 11cqw, 2.75rem);
   line-height: 1.15;
   text-wrap: balance;
+  /* 한글은 띄어쓰기에서만 줄을 바꿔 단어가 중간에서 끊기지 않게 한다(NOR-272). 넘칠 때만 글자 단위로 끊는다. */
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 .image-placeholder__stack {
