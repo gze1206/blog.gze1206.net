@@ -176,6 +176,29 @@ export function layoutNodes(input: LayoutInput): LayoutResult {
     }
   }
 
+  // 글이 적으면 배치가 가운데 한 점에 모여 캔버스 대부분이 빈다. 모양은 그대로 두고 균일하게
+  // 키워 영역을 채운다(상한을 둔다. 많은 글은 이미 영역을 채우므로 키우지 않는다).
+  if (connected.length > 1) {
+    const left = Math.min(...connected.map((n) => (x[n] ?? 0) - (radius[n] ?? 0)));
+    const right = Math.max(...connected.map((n) => (x[n] ?? 0) + (radius[n] ?? 0)));
+    const top = Math.min(...connected.map((n) => (y[n] ?? 0) - (radius[n] ?? 0)));
+    const bottom = Math.max(...connected.map((n) => (y[n] ?? 0) + (radius[n] ?? 0)));
+    const grow = Math.min(
+      connected.length <= 12 ? 3 : 1.6,
+      regionW / Math.max(right - left, 1),
+      regionH / Math.max(bottom - top, 1),
+    );
+    if (grow > 1) {
+      const midX = (left + right) / 2;
+      const midY = (top + bottom) / 2;
+      for (const node of connected) {
+        x[node] = region.left + regionW / 2 + ((x[node] ?? 0) - midX) * grow;
+        y[node] = region.top + regionH / 2 + ((y[node] ?? 0) - midY) * grow;
+        clamp(node);
+      }
+    }
+  }
+
   // 겹침 풀기: 원과 원이 닿지 않을 때까지 서로 민다.
   for (let pass = 0; pass < COLLISION_PASSES; pass += 1) {
     let moved = false;

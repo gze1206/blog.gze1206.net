@@ -65,10 +65,13 @@ export function buildPostGraph(posts: readonly GraphPostInput[], lang: PostLang)
   const count = relations.nodes.length;
 
   const maxStrength = Math.max(0.0001, ...relations.nodes.map((node) => node.strength));
-  const radius = relations.nodes.map((node) =>
-    node.degree === 0
-      ? R_MIN - 0.5
-      : R_MIN + (R_MAX - R_MIN) * Math.sqrt(node.strength / maxStrength),
+  // 글이 적으면 노드가 점처럼 작아 보이므로 조금 키운다.
+  const sizeBoost = count >= 60 ? 1 : Math.min(1.5, Math.sqrt(60 / Math.max(count, 1)));
+  const radius = relations.nodes.map(
+    (node) =>
+      (node.degree === 0
+        ? R_MIN - 0.5
+        : R_MIN + (R_MAX - R_MIN) * Math.sqrt(node.strength / maxStrength)) * sizeBoost,
   );
 
   const { x, y } = layoutNodes({
