@@ -83,11 +83,11 @@ describe('NOR-269 관계 산정', () => {
     expect(only.edges).toHaveLength(0);
 
     const same = buildPostRelations(
-      [post('a', { tags: ['x', 'z'] }), post('b', { tags: ['x', 'w'] })],
+      [post('a', { tags: ['x', 'y', 'z'] }), post('b', { tags: ['x', 'y', 'w'] })],
       'ko',
     );
     const diff = buildPostRelations(
-      [post('a', { category: 'P', tags: ['x', 'z'] }), post('b', { category: 'Q', tags: ['x', 'w'] })],
+      [post('a', { category: 'P', tags: ['x', 'y', 'z'] }), post('b', { category: 'Q', tags: ['x', 'y', 'w'] })],
       'ko',
     );
     const gain = (edgeBetween(same, 'a', 'b')?.weight ?? 0) - (edgeBetween(diff, 'a', 'b')?.weight ?? 0);
@@ -99,7 +99,7 @@ describe('NOR-269 관계 산정', () => {
     const graph = buildPostRelations(
       [
         post('a', { category: 'P', tags: ['x'], title: 'Cloudflare 배포 캐시 설정', description: '배포 캐시 무효화 도메인' }),
-        post('b', { category: 'Q', tags: ['y'], title: 'Cloudflare 배포 캐시 정리', description: '배포 캐시 도메인 인증서' }),
+        post('b', { category: 'Q', tags: ['y'], title: 'Cloudflare 배포 캐시 설정 정리', description: '배포 캐시 무효화 도메인 인증서' }),
         post('c', { category: 'R', tags: ['z'], title: '독서 기록 습관', description: '책 읽는 시간 만들기' }),
       ],
       'ko',
