@@ -2151,9 +2151,14 @@ pre.astro-code:hover > .code-copy-btn {
   display: block;
   width: 100%;
   height: auto;
-  touch-action: none;
+  /* 확대하기 전에는 세로 스크롤을 페이지에 남긴다. 확대한 뒤에만 손가락을 지도 이동에 쓴다. */
+  touch-action: pan-y;
   cursor: grab;
   user-select: none;
+}
+
+.post-graph__canvas svg[data-pan='true'] {
+  touch-action: none;
 }
 
 .post-graph__edge {
@@ -2215,7 +2220,6 @@ pre.astro-code:hover > .code-copy-btn {
   fill: var(--theme-foreground);
   paint-order: stroke;
   stroke: var(--theme-background);
-  stroke-width: 3px;
   stroke-linejoin: round;
   font-family: var(--font-sans);
   pointer-events: none;

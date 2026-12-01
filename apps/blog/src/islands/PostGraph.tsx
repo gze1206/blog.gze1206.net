@@ -109,6 +109,17 @@ export default function PostGraph({ model, copy }: Props) {
   }, [nodes, filter]);
   const filtered = isFilterActive(filter);
 
+  // 필터에서 빠진 글이 선택·강조로 남지 않게 한다.
+  useEffect(() => {
+    if (selected !== null && !enabled.has(selected)) setSelected(null);
+  }, [enabled, selected]);
+
+  // 보기를 바꾸면 사라진 노드의 호버·포커스 상태가 남지 않게 지운다.
+  useEffect(() => {
+    setHover(null);
+    setFocused(null);
+  }, [view]);
+
   const focusIndex = hover ?? focused ?? selected;
   const focusSet = useMemo(() => {
     if (focusIndex === null) return null;
@@ -154,12 +165,19 @@ export default function PostGraph({ model, copy }: Props) {
   );
 
   // --- 확대·이동: 포인터 하나는 이동, 둘은 핀치 ---
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pointers = useRef(
+    new Map<number, { x: number; y: number; startX: number; startY: number }>(),
+  );
   const gesture = useRef<{ distance: number; k: number } | null>(null);
 
   const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
     if (view !== 'graph') return;
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    pointers.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+      startX: event.clientX,
+      startY: event.clientY,
+    });
     dragged.current = false;
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
@@ -171,7 +189,12 @@ export default function PostGraph({ model, copy }: Props) {
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     const previous = pointers.current.get(event.pointerId);
     if (previous === undefined) return;
-    const current = { x: event.clientX, y: event.clientY };
+    // 버튼을 이미 뗀 마우스가 돌아온 경우: 남은 항목을 지우고 이동을 멈춘다.
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      pointers.current.delete(event.pointerId);
+      return;
+    }
+    const current = { ...previous, x: event.clientX, y: event.clientY };
     pointers.current.set(event.pointerId, current);
 
     if (pointers.current.size === 2 && gesture.current !== null) {
@@ -191,8 +214,21 @@ export default function PostGraph({ model, copy }: Props) {
     if (rect === undefined || rect.width === 0) return;
     const dx = current.x - previous.x;
     const dy = current.y - previous.y;
-    if (!dragged.current && Math.hypot(dx, dy) < 3) return;
+    // 임계값은 시작점부터의 누적 거리로 잰다. 천천히 끌어도 이동이 시작된다.
+    if (
+      !dragged.current &&
+      Math.hypot(current.x - previous.startX, current.y - previous.startY) < 4
+    )
+      return;
     if (transform.k <= 1.001) return;
+    if (!dragged.current) {
+      // 끌기가 시작된 뒤에만 캡처한다. 처음부터 캡처하면 노드로 가야 할 click 이 svg 로 간다.
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // 이미 끝난 포인터면 캡처 없이 계속한다.
+      }
+    }
     dragged.current = true;
     const ratio = width / rect.width;
     setTransform((t) =>
@@ -247,11 +283,6 @@ export default function PostGraph({ model, copy }: Props) {
     });
   };
 
-  const chooseCommunity = (id: number | null) => {
-    setFilter((f) => ({ ...f, community: f.community === id ? null : id }));
-    setSelected(null);
-  };
-
   const enterCommunity = (id: number) => {
     setFilter((f) => ({ ...f, community: id }));
     setSelected(null);
@@ -263,6 +294,19 @@ export default function PostGraph({ model, copy }: Props) {
         height,
       ),
     );
+  };
+
+  const chooseCommunity = (id: number) => {
+    if (filter.community === id) {
+      setFilter((f) => ({ ...f, community: null }));
+      setSelected(null);
+    } else if (view === 'summary') {
+      // 요약 보기에서는 필터가 보이지 않는다. 그 묶음의 그래프로 들어가 결과를 보여 준다.
+      enterCommunity(id);
+    } else {
+      setFilter((f) => ({ ...f, community: id }));
+      setSelected(null);
+    }
   };
 
   const onNodeKeyDown = (event: React.KeyboardEvent<HTMLAnchorElement>, index: number) => {
@@ -301,6 +345,12 @@ export default function PostGraph({ model, copy }: Props) {
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], lang));
   }, [nodes, lang]);
   const isolatedCount = nodes.filter((node) => node.community === -1).length;
+  const summaryLines = useMemo(() => summaryEdges(model), [model]);
+  const communitySizes = useMemo(
+    () => new Map(communities.map((c) => [c.id, c.size])),
+    [communities],
+  );
+  const communityById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities]);
 
   // 키보드 탭 정지점은 하나다. 노드가 수십 개여도 탭 한 번에 지나가고, 안에서는 화살표로 움직인다.
   const tabStop = useMemo(() => {
@@ -358,7 +408,7 @@ export default function PostGraph({ model, copy }: Props) {
   const isoR = Math.max(18, 13 / scale);
   const isoX = 10 / scale + isoR;
   const isoY = height - 10 / scale - isoR;
-  const communityCount = (id: number) => nodes.filter((node) => node.community === id).length;
+  const communityCount = (id: number) => communitySizes.get(id) ?? 0;
 
   return (
     <section
@@ -475,6 +525,8 @@ export default function PostGraph({ model, copy }: Props) {
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           data-zoom={transform.k.toFixed(2)}
+          data-pan={view === 'graph' && transform.k > 1.001 ? 'true' : 'false'}
+          role="group"
         >
           <title id="post-graph-svg-title">{copy.svgTitle}</title>
           <desc id="post-graph-svg-desc">{copy.svgDesc}</desc>
@@ -505,7 +557,7 @@ export default function PostGraph({ model, copy }: Props) {
                   ]
                     .filter(Boolean)
                     .join(' ');
-                  const community = communities.find((c) => c.id === node.community);
+                  const community = communityById.get(node.community);
                   return (
                     <a
                       key={node.id}
@@ -520,16 +572,22 @@ export default function PostGraph({ model, copy }: Props) {
                       data-id={node.id}
                       onMouseEnter={() => setHover(index)}
                       onMouseLeave={() => setHover(null)}
-                      onFocus={() => setFocused(index)}
+                      onFocus={() => {
+                        setFocused(index);
+                        ensureVisible(index);
+                      }}
                       onBlur={() => setFocused((current) => (current === index ? null : current))}
                       onKeyDown={(event) => onNodeKeyDown(event, index)}
                       onClick={(event) => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
                           return;
-                        if (dragged.current) {
+                        // 끌기 직후의 click 만 막는다. 키보드 Enter(detail 0)는 그대로 통과시킨다.
+                        if (dragged.current && event.detail !== 0) {
+                          dragged.current = false;
                           event.preventDefault();
                           return;
                         }
+                        dragged.current = false;
                         // 처음 누르면 미리보기, 이미 고른 글을 다시 누르면 글로 이동한다.
                         if (index === selected) return;
                         event.preventDefault();
@@ -549,7 +607,11 @@ export default function PostGraph({ model, copy }: Props) {
                 })}
               </g>
 
-              <g className="post-graph__labels" style={{ fontSize }} aria-hidden="true">
+              <g
+                className="post-graph__labels"
+                style={{ fontSize, strokeWidth: 3 / (scale * transform.k) }}
+                aria-hidden="true"
+              >
                 {labelItems.map(({ index, node, side, lift }) => {
                   const rect = labelRect(node, side, lift, profile, tier);
                   const pad = 3 * labelUnit;
@@ -589,7 +651,7 @@ export default function PostGraph({ model, copy }: Props) {
             </g>
           ) : (
             <g className="post-graph__summary">
-              {summaryEdges(model).map((edge) => {
+              {summaryLines.map((edge) => {
                 const a = communities[edge.a];
                 const b = communities[edge.b];
                 if (a === undefined || b === undefined) return null;
@@ -652,15 +714,11 @@ export default function PostGraph({ model, copy }: Props) {
                   role="button"
                   tabIndex={0}
                   aria-label={`${copy.isolated} · ${isolatedCount} ${copy.postsUnit}`}
-                  onClick={() => {
-                    setFilter((f) => ({ ...f, community: -1 }));
-                    setView('graph');
-                  }}
+                  onClick={() => enterCommunity(-1)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
-                      setFilter((f) => ({ ...f, community: -1 }));
-                      setView('graph');
+                      enterCommunity(-1);
                     }
                   }}
                 >
@@ -691,7 +749,7 @@ export default function PostGraph({ model, copy }: Props) {
         </svg>
 
         {view === 'graph' && (
-          <div className="post-graph__zoom" role="group" aria-label={copy.zoomReset}>
+          <div className="post-graph__zoom" role="group" aria-label={copy.zoomGroup}>
             <button type="button" onClick={() => zoomBy(1.6)} aria-label={copy.zoomIn}>
               +
             </button>
@@ -708,7 +766,10 @@ export default function PostGraph({ model, copy }: Props) {
         </p>
       </div>
 
-      <div className="post-graph__context" aria-live="polite">
+      <p className="sr-only" aria-live="polite">
+        {selectedNode?.title ?? ''}
+      </p>
+      <div className="post-graph__context">
         {selectedNode === undefined || selected === null ? (
           <p className="post-graph__empty">{copy.empty}</p>
         ) : (

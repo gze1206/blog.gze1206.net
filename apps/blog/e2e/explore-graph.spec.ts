@@ -155,6 +155,23 @@ test.describe('데스크톱 1366px', () => {
     await expect(page.locator(`.post-graph__list a[href$="/${activeId}"]`)).toHaveCount(1);
   });
 
+  test('NOR-269 AC-20: 지도를 끈 뒤에도 키보드 Enter 로 미리보기가 열린다', async ({ page }) => {
+    await openGraph(page);
+    await page.getByRole('button', { name: '확대' }).click();
+    await page.getByRole('button', { name: '확대' }).click();
+    const svg = page.locator('.post-graph__canvas svg');
+    const box = await svg.boundingBox();
+    if (box === null) throw new Error('svg 영역을 찾을 수 없다');
+    await page.mouse.move(box.x + 300, box.y + 300);
+    await page.mouse.down();
+    for (let step = 1; step <= 12; step += 1)
+      await page.mouse.move(box.x + 300 + step * 5, box.y + 300);
+    await page.mouse.up();
+    await page.locator('.post-graph__node[tabindex="0"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.post-graph__selected')).toBeVisible();
+  });
+
   test('NOR-269 AC-21: 버튼과 ctrl+휠로 확대하고 초기화한다', async ({ page }) => {
     await openGraph(page);
     const svg = page.locator('.post-graph__canvas svg');
@@ -237,6 +254,8 @@ test.describe('모바일 390px', () => {
     );
     expect(overflow).toBeLessThanOrEqual(0);
     await expect(page.locator('.post-graph')).toHaveAttribute('data-view', 'summary');
+    // 확대 전에는 세로 스크롤을 페이지에 남긴다.
+    await expect(page.locator('.post-graph__canvas svg')).toHaveCSS('touch-action', 'pan-y');
     await expect(page.locator('.post-graph__bubble').first()).toBeVisible();
 
     await page.locator('.post-graph__bubble').first().click();

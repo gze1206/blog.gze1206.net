@@ -43,10 +43,9 @@ interface PostGraphCommunity {
   readonly id: number;
   readonly size: number;
   readonly label: CommunityLabel;
-  /** 구성원 좌표의 중심과 퍼짐(요약 보기에서 한 덩어리로 그릴 때 쓴다). */
+  /** 구성원 좌표의 중심(요약 보기에서 한 덩어리로 그릴 때 쓴다). */
   readonly cx: number;
   readonly cy: number;
-  readonly radius: number;
 }
 
 export interface PostGraphModel {
@@ -125,17 +124,12 @@ export function buildPostGraph(posts: readonly GraphPostInput[], lang: PostLang)
       .filter((node) => node !== undefined);
     const cx = points.reduce((sum, node) => sum + node.x, 0) / Math.max(points.length, 1);
     const cy = points.reduce((sum, node) => sum + node.y, 0) / Math.max(points.length, 1);
-    const spread = Math.max(
-      0,
-      ...points.map((node) => Math.hypot(node.x - cx, node.y - cy) + node.r),
-    );
     return {
       id: community.id,
       size: community.size,
       label: community.label,
       cx: Math.round(cx * 100) / 100,
       cy: Math.round(cy * 100) / 100,
-      radius: Math.round(spread * 100) / 100,
     };
   });
 

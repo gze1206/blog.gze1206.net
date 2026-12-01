@@ -24,8 +24,8 @@ export interface LabelPlacement {
 export const LABEL_ZOOMS = [1, 1.6, 2.5, 4] as const;
 
 export const LABEL_PROFILES = {
-  /** 데스크톱: 뷰박스 1000 이 약 900px 로 그려진다. */
-  wide: { scale: 0.9, share: 0.24 },
+  /** 데스크톱: 뷰박스 1000 이 800px 이상으로 그려진다(그보다 작으면 narrow). 넉넉하게 0.8 로 잡는다. */
+  wide: { scale: 0.8, share: 0.24 },
   /** 모바일: 뷰박스 1000 이 약 350px 로 그려진다. 기본 라벨은 일부 허브만. */
   narrow: { scale: 0.36, share: 0.1 },
 } as const satisfies Record<string, { scale: number; share: number }>;
