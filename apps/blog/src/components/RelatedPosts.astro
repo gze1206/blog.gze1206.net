@@ -9,10 +9,10 @@ import type { Post } from '../lib/content';
 
 interface Props {
   posts: Post[];
+  lang: 'ko' | 'en';
 }
 
-const { posts } = Astro.props;
-const lang = posts[0]?.data.lang ?? 'ko';
+const { posts, lang } = Astro.props;
 ---
 
 {

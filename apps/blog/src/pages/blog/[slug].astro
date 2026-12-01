@@ -59,6 +59,6 @@ const detail = derivePostDetail({
 <PostLayout post={post} detail={detail}>
   <Content />
   <SeriesNav slot="after-content" nav={seriesNav} />
-  <RelatedPosts slot="after-content" posts={related} />
+  <RelatedPosts slot="after-content" posts={related} lang="ko" />
   <PostComments slot="after-content" slug={post.data.slug} />
 </PostLayout>

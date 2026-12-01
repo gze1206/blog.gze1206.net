@@ -16,10 +16,19 @@ for (const lang of ['', '/en']) {
       const actions = await top(page, '.about__actions');
       const career = await top(page, '.about__career');
       expect(lead).toBeLessThan(actions);
+      // 리드 바로 뒤에 행동 영역이 온다: 둘은 같은 섹션 안의 이웃이다.
+      expect(
+        await page.locator('.about__lead + .about__actions').count(),
+        'lead 다음 형제가 actions',
+      ).toBe(1);
       expect(actions).toBeLessThan(career);
       expect(await page.locator('.about__actions a').count()).toBeGreaterThanOrEqual(3);
       if ((await page.locator('.about__side').count()) > 0) {
-        expect(await top(page, '.about__side')).toBeGreaterThan(career);
+        const side = await top(page, '.about__side');
+        expect(side).toBeGreaterThan(career);
+        if ((await page.locator('.about__education').count()) > 0) {
+          expect(side).toBeGreaterThan(await top(page, '.about__education'));
+        }
       }
       // 첫 화면 안에 이름·리드·행동이 들어온다.
       // 모바일은 문단이 길게 줄바꿈되므로 행동 영역의 시작이 첫 화면 안이면 된다.
