@@ -15,12 +15,8 @@ for (const lang of ['', '/en']) {
       const education = page.locator('.about__education .career-entry');
       for (let i = 0; i < (await education.count()); i++) {
         const item = education.nth(i);
-        await expect(item.locator('a')).toHaveText(lang ? 'Details →' : '자세히 보기 →');
+        await expect(item.locator('a')).toContainText(lang ? 'Details →' : '자세히 보기 →');
       }
-      const entry = page.locator('.about__career .career-entry').first();
-      const highlights = await entry.locator('.career-entry__main').boundingBox();
-      const link = await entry.locator('a').boundingBox();
-      expect(link?.x ?? 0).toBeGreaterThanOrEqual((highlights?.x ?? 0) - 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );

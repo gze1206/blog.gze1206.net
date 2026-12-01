@@ -22,7 +22,7 @@ for (const lang of ['', '/en']) {
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`${lang}/about`);
-      for (const entry of await page.locator('.about__career .career-entry').all()) {
+      for (const entry of await page.locator('.career-entry').all()) {
         const left = async (selector: string) =>
           (await entry.locator(selector).first().boundingBox())?.x;
         const organization = await left('.career-entry__organization');
@@ -52,7 +52,7 @@ for (const lang of ['', '/en']) {
           const bottom = Math.max(...kids.map((r) => r.bottom));
           return { above: top - box.top, below: box.bottom - bottom };
         });
-        // 첫 줄 글자 위 여백과 마지막 줄 아래 여백의 차이는 한 줄 높이 이내여야 한다.
+        // 위 여백과 아래 여백의 차이는 2px 이내여야 한다.
         expect(Math.abs(gaps.above - gaps.below)).toBeLessThanOrEqual(2);
       }
     });
