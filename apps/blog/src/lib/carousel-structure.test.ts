@@ -10,16 +10,17 @@ const slideRules = [...css.matchAll(/([^{}]*\.portfolio-hero__slide[^{}]*)\{([^}
 );
 
 describe('캐러셀 슬라이드 숨김 구조', () => {
-  it('NOR-271 AC-1: 슬라이드 규칙은 visibility 를 쓰지 않는다', () => {
+  it('NOR-271 AC-1: 슬라이드 규칙은 상속 속성(visibility·pointer-events)을 바꾸지 않는다', () => {
     expect(slideRules.length).toBeGreaterThan(0);
-    const offenders = slideRules.filter((rule) => /(^|[;\s])visibility\s*:/u.test(rule.body));
+    const offenders = slideRules.filter((rule) =>
+      /(^|[;\s])(visibility|pointer-events)\s*:/u.test(rule.body),
+    );
     expect(offenders.map((rule) => rule.selector)).toEqual([]);
   });
 
-  it('NOR-271 AC-1: 비활성 슬라이드는 opacity 와 pointer-events 로 숨긴다', () => {
+  it('NOR-271 AC-1: 비활성 슬라이드는 opacity 0 으로 숨긴다', () => {
     const hidden = slideRules.filter((rule) => rule.selector.includes("[aria-hidden='true']"));
-    expect(hidden.some((rule) => /opacity\s*:\s*0/u.test(rule.body))).toBe(true);
-    expect(hidden.some((rule) => /pointer-events\s*:\s*none/u.test(rule.body))).toBe(true);
+    expect(hidden.some((rule) => /opacity\s*:\s*0\s*(;|$)/u.test(rule.body))).toBe(true);
   });
 
   it('NOR-271 AC-1: 스크립트도 슬라이드의 인라인 visibility 를 다루지 않는다', () => {

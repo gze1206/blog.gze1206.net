@@ -12,6 +12,10 @@ const PATHS = ['/', '/portfolio'];
 
 interface Reading {
   active: number;
+  slideOpacity: number;
+  slideVisibility: string;
+  /** 보이는 슬라이드의 링크 중심을 눌렀을 때 그 링크가 맞는가(pointer-events 고착 확인). */
+  linkReachable: boolean;
   bodyVisibility: string;
   bodyOpacity: number;
   bodyHeight: number;
@@ -27,8 +31,17 @@ const read = (page: Page): Promise<Reading[]> =>
       );
       const body = active[0]?.querySelector<HTMLElement>('.portfolio-hero__body');
       const style = body ? getComputedStyle(body) : undefined;
+      const link = active[0]?.querySelector<HTMLElement>('a.home-text-link');
+      const box = link?.getBoundingClientRect();
+      const hit =
+        box && box.width > 0
+          ? document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+          : null;
       return {
         active: active.length,
+        slideOpacity: active[0] ? Number(getComputedStyle(active[0]).opacity) : 0,
+        slideVisibility: active[0] ? getComputedStyle(active[0]).visibility : 'missing',
+        linkReachable: hit !== null && link !== undefined && link.contains(hit),
         bodyVisibility: style?.visibility ?? 'missing',
         bodyOpacity: style ? Number(style.opacity) : 0,
         bodyHeight: body?.getBoundingClientRect().height ?? 0,
@@ -54,6 +67,9 @@ const expectBodyShown = async (page: Page, label: string) => {
   expect(readings.length, label).toBeGreaterThan(0);
   for (const reading of readings) {
     expect(reading.active, `${label}: 보이는 슬라이드 수`).toBe(1);
+    expect(reading.slideOpacity, `${label}: 슬라이드 opacity`).toBe(1);
+    expect(reading.slideVisibility, `${label}: 슬라이드 visibility`).toBe('visible');
+    expect(reading.linkReachable, `${label}: 링크를 누를 수 있다`).toBe(true);
     expect(reading.bodyVisibility, `${label}: 본문 visibility`).toBe('visible');
     expect(reading.bodyOpacity, `${label}: 본문 opacity`).toBe(1);
     expect(reading.bodyHeight, `${label}: 본문 높이`).toBeGreaterThan(20);
@@ -92,13 +108,14 @@ for (const path of PATHS) {
     test(`NOR-271 AC-3 자동 넘김으로 두 바퀴를 돌아도 본문이 보인다 (${path})`, async ({
       page,
     }) => {
-      test.skip(path !== '/', '자동 넘김 관찰은 오래 걸리므로 홈에서만 돈다');
       test.setTimeout(120_000);
       await page.goto(path);
       const count = await page.locator('[data-portfolio-hero] [data-slide]').count();
       await expectBodyShown(page, '처음');
       // 자동 넘김은 7초 간격이다. 한 바퀴 + 첫 슬라이드 이후까지 지켜본다.
-      for (let step = 0; step < count + 2; step++) {
+      // 홈은 두 번째 바퀴까지, 포트폴리오는 세 번 넘어가는 것까지 본다(시간 절약).
+      const steps = path === '/' ? count + 2 : 3;
+      for (let step = 0; step < steps; step++) {
         await page.waitForFunction(
           (previous) =>
             document.querySelector('[data-portfolio-hero] [data-status]')?.textContent !== previous,
@@ -198,7 +215,10 @@ test('NOR-271 AC-4 언어·테마를 바꾸고 여러 페이지를 오가도 본
       .click();
     await page.waitForLoadState('load');
   }
-  await page.goto('/');
+  // 새로고침 없이 로고(홈 링크)로 돌아온다. 같은 문서에서 스크립트가 다시 초기화되는 경로다.
+  await page.getByRole('banner').getByRole('link').first().click();
+  await page.waitForLoadState('load');
+  await expectBodyShown(page, '이동 뒤 홈');
   await page.getByRole('button', { name: /(모드로 전환|Switch to)/u }).click();
   await page.locator('[data-portfolio-hero]').first().hover();
   await soak(page, 60, 130);

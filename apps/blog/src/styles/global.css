@@ -868,10 +868,16 @@ summary:focus-visible {
 }
 .portfolio-hero__slide[aria-hidden='true'] {
   display: grid;
-  /* visibility 는 상속 속성이라 자식(본문)에 애니메이션이 걸리면 Chromium 에서 상속값이 갱신되지
-     않은 채 고착될 수 있다(NOR-271). 숨김은 상속되지 않는 opacity 로만 한다. */
+  /* 부모에서 상속 속성(visibility·pointer-events)을 바꾸면 자식(본문)에 애니메이션이 걸렸을 때
+     Chromium 이 자식의 상속값을 갱신하지 못한 채 고착시킨다. 본문이 안 보이거나 링크가 안 눌리는
+     원인이었다(NOR-271). 숨김은 상속되지 않는 opacity 로만 하고, 입력 차단은 inert 가 맡는다.
+     inert 를 모르는 옛 브라우저를 위해 숨긴 슬라이드는 겹침 순서만 낮춘다(z-index 도 상속 안 됨). */
   opacity: 0;
-  pointer-events: none;
+  z-index: 0;
+}
+.portfolio-hero__slide {
+  position: relative;
+  z-index: 1;
 }
 .portfolio-hero__slide {
   display: grid;
