@@ -47,16 +47,12 @@ describe('NOR-266 관련 글', () => {
   it('NOR-266 AC-2: 태그 겹침 → 카테고리 → 최신 순', () => {
     const current = post('cur', { tags: ['x', 'y'], category: 'A' });
     const list = [
-      post('recent', { day: 9 }),
+      post('recent', { category: 'B', day: 9 }),
       post('cat', { category: 'A', day: 1 }),
       post('one', { tags: ['x'], category: 'B', day: 2 }),
       post('two', { tags: ['x', 'y'], category: 'B', day: 3 }),
     ];
-    expect(buildRelatedPosts(list, current).map((p) => p.data.slug)).toEqual([
-      'two',
-      'one',
-      'cat',
-    ]);
+    expect(buildRelatedPosts(list, current).map((p) => p.data.slug)).toEqual(['two', 'one', 'cat']);
   });
 
   it('NOR-266 AC-3: 후보가 없으면 빈 배열', () => {

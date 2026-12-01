@@ -1,0 +1,38 @@
+---
+/**
+ * 글 끝의 관련 글 (NOR-266). 본문을 다 읽은 독자에게 다음 행동을 준다.
+ * 후보가 없으면 아무것도 그리지 않는다. 판단은 `buildRelatedPosts` 한 곳에서 한다.
+ */
+import { formatDate } from '../lib/i18n';
+import { postPath } from '../lib/routes';
+import type { Post } from '../lib/content';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+const lang = posts[0]?.data.lang ?? 'ko';
+---
+
+{
+  posts.length > 0 && (
+    <section class="related-posts" aria-labelledby="related-posts-heading">
+      <h2 id="related-posts-heading" class="related-posts__heading">
+        {lang === 'en' ? 'Keep reading' : '이어서 읽을 글'}
+      </h2>
+      <ul class="related-posts__list">
+        {posts.map((post) => (
+          <li>
+            <a href={postPath(post.data.slug, post.data.lang)} class="related-posts__link">
+              <span class="related-posts__title">{post.data.title}</span>
+              <span class="related-posts__meta">
+                {formatDate(post.data.publishedAt, post.data.lang)} · {post.data.category}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

@@ -32,6 +32,8 @@
 :root {
   --space-1: 0.25rem;
   --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
   --space-5: 1.5rem;
   --space-section: clamp(2.5rem, 6vw, 4rem);
   /* 기간·메타 열과 본문 열. 본문 열의 왼쪽 끝은 meta + gap 하나뿐이다. */
@@ -546,13 +548,6 @@ summary:focus-visible {
   margin-top: 1.4em;
 }
 
-.about__more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  margin-top: 2rem;
-}
-
 .about__side {
   display: grid;
   gap: 2rem;
@@ -650,32 +645,6 @@ summary:focus-visible {
 
 .about__reading-author {
   color: var(--theme-muted);
-  font-size: 0.75rem;
-}
-
-.about__links {
-  display: grid;
-  gap: 0.1rem;
-  margin-top: 0.5rem;
-}
-
-.about__links a {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-block: 0.65rem;
-  border-bottom: 1px solid var(--theme-border);
-  font-size: 0.9375rem;
-}
-
-.about__links a:hover {
-  color: var(--theme-accent);
-}
-
-.about__handle {
-  color: var(--theme-muted);
-  font-family: var(--font-mono);
   font-size: 0.75rem;
 }
 
@@ -3221,4 +3190,113 @@ img.related-card__thumb {
   .related-card {
     grid-template-columns: 10rem minmax(0, 1fr);
   }
+}
+
+/* --- 소개 첫 화면 (NOR-266) ---
+   이름 → 직함 → 첫 문단(리드) → 행동(포트폴리오·경력서·연락처) → 경력 순으로 시선이 내려간다. */
+.about__lead {
+  color: var(--theme-foreground);
+  font-size: var(--text-lead);
+  line-height: 1.8;
+  word-break: keep-all;
+}
+
+.about__actions {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.about__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.about__cta-primary {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  border-radius: 0.5rem;
+  background: var(--theme-accent);
+  color: var(--theme-accent-foreground);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.about__cta-primary:hover {
+  background: var(--theme-accent-strong);
+}
+
+.about__cta-secondary {
+  color: var(--theme-accent);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.about__cta-secondary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.about__contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  color: var(--theme-muted);
+  font-size: var(--text-small);
+}
+
+.about__contacts a {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.about__contacts a:hover {
+  color: var(--theme-accent);
+}
+
+.about__handle {
+  color: var(--theme-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+}
+
+/* --- 글 끝 관련 글 (NOR-266) --- */
+.related-posts {
+  margin-top: var(--space-section);
+}
+
+.related-posts__heading {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--theme-border);
+  font-size: var(--text-lead);
+  font-weight: 700;
+}
+
+.related-posts__link {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--theme-border);
+}
+
+.related-posts__title {
+  font-size: var(--text-lead);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.related-posts__link:hover .related-posts__title {
+  color: var(--theme-accent);
+}
+
+.related-posts__meta {
+  color: var(--theme-muted);
+  font-size: var(--text-meta);
+}
+
+.about__more {
+  margin-top: var(--space-5);
 }
