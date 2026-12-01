@@ -1,7 +1,8 @@
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { serializeEvent, validateEventInput } from '../../core/schedule/event.js';
@@ -63,6 +64,16 @@ describe('NOR-258 isolated unified schedule store', () => {
       await writeFile(path.join(root, 'schedule', 'state-v2.json'), '{broken');
       await expect(new UnifiedScheduleStore(root).migrate()).rejects.toThrow();
       expect(await readFile(path.join(root, 'schedule', 'state-v2.json'), 'utf8')).toBe('{broken');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  it('NOR-258 AC-19: rejects a state path that is a symlink', async () => {
+    const root = await fixture();
+    try {
+      await writeFile(path.join(root, 'target.json'), '{"format":2,"generation":0,"entries":{}}');
+      await symlink(path.join(root, 'target.json'), path.join(root, 'schedule', 'state-v2.json'));
+      await expect(new UnifiedScheduleStore(root).migrate()).rejects.toThrow();
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -178,6 +189,30 @@ describe('NOR-258 isolated unified schedule store', () => {
         title: 'child',
       });
     } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 15000);
+  it('NOR-258 AC-22: another process cannot update while the first owns the state lock', async () => {
+    const root = await fixture();
+    let child: ReturnType<typeof spawn> | undefined;
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      const script = fileURLToPath(new URL('./unifiedScheduleStore.fixture.mjs', import.meta.url));
+      child = spawn(process.execPath, ['--import', 'tsx', script, root, 'hold'], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      if (!child.stdout) throw new Error('missing child output');
+      const [ready] = await once(child.stdout, 'data');
+      expect(String(ready)).toContain('LOCKED');
+      await expect(store.runExclusive((tx) => tx.write(event))).rejects.toThrow();
+      const ended = once(child, 'exit');
+      child.kill('SIGKILL');
+      await ended;
+      await store.runExclusive((tx) => tx.write(event));
+      expect(await store.read(ID)).toEqual(event);
+    } finally {
+      if (child && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
       await rm(root, { recursive: true, force: true });
     }
   }, 15000);
