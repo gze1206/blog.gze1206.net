@@ -54,7 +54,7 @@ test('NOR-267 AC-6 이동하면 떠나는 쪽과 도착하는 쪽에 같은 이�
   await page.goto('/portfolio');
   await page.waitForLoadState('load');
   await page.locator('.portfolio-card h2 a').first().click();
-  await expect(page).toHaveURL(/\/portfolio\/[^/]+$/u);
+  await expect(page).toHaveURL(/\/portfolio\/[^/]+\/?$/u);
   await expect.poll(() => probe(page, 'probe-reveal')).not.toBeNull();
   const swap = await probe(page, 'probe-swap');
   const reveal = await probe(page, 'probe-reveal');

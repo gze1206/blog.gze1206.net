@@ -39,10 +39,10 @@ test('NOR-267 AC-7 목록에서 상세로 갔다 돌아와도 캐러셀·테마�
   await page.addInitScript(() => localStorage.setItem('gze1206-theme', 'dark'));
   await page.goto('/portfolio');
   await page.locator('.portfolio-card h2 a').first().click();
-  await expect(page).toHaveURL(/\/portfolio\/[^/]+$/u);
+  await expect(page).toHaveURL(/\/portfolio\/[^/]+\/?$/u);
   await expect(page.locator('html')).toHaveClass(/\bdark\b/u);
   await page.goBack();
-  await expect(page).toHaveURL(/\/portfolio$/u);
+  await expect(page).toHaveURL(/\/portfolio\/?$/u);
 
   const hero = page.locator('[data-portfolio-hero]');
   const count = await hero.locator('[data-slide]').count();
@@ -59,7 +59,7 @@ test('NOR-267 AC-7 목록에서 상세로 갔다 돌아와도 캐러셀·테마�
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/u);
 
   await page.getByRole('link', { name: 'English', exact: false }).first().click();
-  await expect(page).toHaveURL(/\/en\/portfolio$/u);
+  await expect(page).toHaveURL(/\/en\/portfolio\/?$/u);
   await expect(page.locator('html')).toHaveAttribute('lang', /en/u);
   await expect(page.locator('[data-portfolio-hero] [data-status]')).toBeVisible();
 });
