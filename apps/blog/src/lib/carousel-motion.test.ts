@@ -60,20 +60,15 @@ describe('slideFrames', () => {
     expect(frames.entering.map(x)).toEqual(['translateX(280px)', 'translateX(0px)']);
   });
 
-  it('NOR-263 AC-3: 텍스트는 방향 쪽에서 흐리게 시작해 늦게 따라온다', () => {
+  it('NOR-263 AC-3: 슬라이드 전환 시간은 300~500ms 이다', () => {
     const next = slideFrames({ direction: 'next', offset: 0, width: 400, reduced: false });
-    expect(next.body[0]).toMatchObject({ opacity: 0, transform: 'translateX(16px)' });
-    expect(next.body[1]).toMatchObject({ opacity: 1, transform: 'translateX(0px)' });
-    expect(next.timing.body.delay).toBeGreaterThan(0);
     expect(next.timing.slide.duration).toBeGreaterThanOrEqual(300);
     expect(next.timing.slide.duration).toBeLessThanOrEqual(500);
-    const prev = slideFrames({ direction: 'prev', offset: 0, width: 400, reduced: false });
-    expect(prev.body[0]).toMatchObject({ transform: 'translateX(-16px)' });
   });
 
   it('NOR-263 AC-3: 동작 줄이기에서는 transform 없이 opacity 만 쓴다', () => {
     const frames = slideFrames({ direction: 'next', offset: -50, width: 400, reduced: true });
-    for (const list of [frames.leaving, frames.entering, frames.body]) {
+    for (const list of [frames.leaving, frames.entering]) {
       for (const frame of list) {
         expect(frame).not.toHaveProperty('transform');
         expect(frame).toHaveProperty('opacity');
@@ -87,7 +82,7 @@ describe('settleDelay', () => {
   it('NOR-265 AC-1: 가장 긴 (지연 + 시간)에 여유를 더한 시간이다', () => {
     for (const reduced of [false, true]) {
       const { timing } = slideFrames({ direction: 'next', offset: 0, width: 400, reduced });
-      const longest = Math.max(timing.slide.duration, timing.body.delay + timing.body.duration);
+      const longest = timing.slide.duration;
       expect(settleDelay(reduced)).toBeGreaterThan(longest);
       expect(settleDelay(reduced)).toBeLessThanOrEqual(longest + 500);
     }

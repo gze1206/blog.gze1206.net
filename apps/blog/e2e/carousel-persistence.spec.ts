@@ -41,7 +41,7 @@ const read = (page: Page): Promise<Reading[]> =>
         active: active.length,
         slideOpacity: active[0] ? Number(getComputedStyle(active[0]).opacity) : 0,
         slideVisibility: active[0] ? getComputedStyle(active[0]).visibility : 'missing',
-        linkReachable: hit !== null && link !== undefined && link.contains(hit),
+        linkReachable: hit !== null && link != null && link.contains(hit),
         bodyVisibility: style?.visibility ?? 'missing',
         bodyOpacity: style ? Number(style.opacity) : 0,
         bodyHeight: body?.getBoundingClientRect().height ?? 0,

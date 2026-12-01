@@ -151,8 +151,6 @@ const en = lang === 'en';
         return;
       }
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const bodyOf = (slide: HTMLElement) =>
-        slide.querySelector<HTMLElement>('.portfolio-hero__body');
       let index = 0;
       let manualPause = motion.matches;
       let hovered = false;
@@ -251,11 +249,8 @@ const en = lang === 'en';
         const done = [
           run(from, frames.leaving, frames.timing.slide),
           run(to, entering, frames.timing.slide),
-          motion.matches
-            ? undefined
-            : run(bodyOf(to), frames.body, frames.timing.body, 'backwards'),
         ];
-        // 어떤 이유로든 전환이 끝나지 않고 멈춰도 본문이 투명한 채 남지 않도록 감시한다.
+        // 어떤 이유로든 전환이 끝나지 않고 멈춰도 슬라이드가 어긋난 채 남지 않도록 감시한다.
         armWatchdog(token);
         void Promise.all(done.map((animation) => animation?.finished)).then(
           () => {

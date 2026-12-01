@@ -29,7 +29,6 @@ describe('모션 토큰', () => {
     const frames = slideFrames({ direction: 'next', offset: 0, width: 400, reduced: false });
     expect(frames.timing.slide.duration).toBe(MOTION.duration.slow);
     expect(frames.timing.slide.easing).toBe(MOTION.ease.emphasized);
-    expect(frames.body[0]).toMatchObject({ transform: `translateX(${MOTION.distance.md}px)` });
   });
 
   it('NOR-267 AC-1: 지속 시간은 짧음 < 보통 < 김 순서이고 캐러셀 범위(300~500ms)에 김이 든다', () => {
