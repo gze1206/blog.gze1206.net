@@ -272,3 +272,14 @@ describe('NOR-277 링크 표시명 칸', () => {
     );
   });
 });
+
+describe('NOR-279 링크 종류 칸', () => {
+  it('NOR-279 AC-3: 포트폴리오 링크 행에 play·store 열이 있다', async () => {
+    const { SITE_FIELDS } = await form();
+    const links = SITE_FIELDS.portfolio.find((field) => field.key === 'links');
+    if (links?.type !== 'rows') throw new Error('links 는 rows 여야 한다');
+    expect(links.columns.map((column) => column.key)).toEqual(
+      expect.arrayContaining(['play', 'store']),
+    );
+  });
+});
