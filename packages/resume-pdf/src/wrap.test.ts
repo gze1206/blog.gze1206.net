@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { wrapText } from './wrap.ts';
+
+/** 글자마다 폭 10 인 고정폭 측정. */
+const measure = (value: string) => value.length * 10;
+
+describe('wrapText', () => {
+  it('NOR-273 AC-5: 한글 단어를 중간에서 끊지 않고 띄어쓰기에서만 줄을 바꾼다', () => {
+    const text = '플레이어블 광고를 만들며 타입스크립트와 엔티티 컴포넌트 시스템을 도입했습니다';
+    const lines = wrapText(text, 120, measure);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.join(' ').split(/\s+/u)).toEqual(text.split(/\s+/u));
+    for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(120);
+  });
+
+  it('NOR-273 AC-5: 줄 끝에 문장부호만 홀로 남지 않는다', () => {
+    const lines = wrapText('가나다라마바사아자차, 카타파하', 100, measure);
+    for (const line of lines) expect(line.trim()).not.toMatch(/^[,.)]$/u);
+    expect(lines.join(' ').split(/\s+/u)).toEqual(['가나다라마바사아자차,', '카타파하']);
+  });
+
+  it('NOR-273 AC-5: 한 줄보다 긴 단어는 글자 단위로 끊어 넘치지 않게 한다', () => {
+    const lines = wrapText('가'.repeat(30), 100, measure);
+    expect(lines.join('')).toBe('가'.repeat(30));
+    for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(100);
+  });
+
+  it('NOR-273 AC-5: 줄바꿈 문자는 문단을 나누고 영문 단어도 온전히 넘긴다', () => {
+    expect(wrapText('첫째\n둘째', 100, measure)).toEqual(['첫째', '둘째']);
+    const lines = wrapText('use TypeScript and Phaser.js today', 150, measure);
+    expect(lines.join(' ').split(/\s+/u)).toEqual(['use', 'TypeScript', 'and', 'Phaser.js', 'today']);
+  });
+});
