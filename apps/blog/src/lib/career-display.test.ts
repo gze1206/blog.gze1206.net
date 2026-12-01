@@ -94,13 +94,13 @@ describe('NOR-277 팀 라벨과 링크 표시명', () => {
     ];
     expect(portfolioLinks(links, 'ko').map((link) => link.label)).toEqual([
       '스팀 상점 페이지',
-      '영상',
       '저장소',
+      '영상',
     ]);
     expect(portfolioLinks(links, 'en').map((link) => link.label)).toEqual([
       'Steam store page',
-      'Video',
       'Repository',
+      'Video',
     ]);
     expect(portfolioLinks(links, 'ko')[0]).toMatchObject({
       kind: 'demo',
@@ -116,6 +116,6 @@ describe('NOR-277 팀 라벨과 링크 표시명', () => {
 
   it('NOR-277 AC-5: 한 항목에 여러 URL 이 있으면 모두 종류별 기본 표시명으로 낸다', () => {
     const links = [{ repo: 'https://github.com/x', demo: 'https://example.test/' }];
-    expect(portfolioLinks(links, 'ko').map((link) => link.label)).toEqual(['저장소', '데모']);
+    expect(portfolioLinks(links, 'ko').map((link) => link.label)).toEqual(['데모', '저장소']);
   });
 });

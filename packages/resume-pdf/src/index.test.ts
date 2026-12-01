@@ -500,3 +500,40 @@ it('NOR-257 AC-6: 인코딩된 자사 상세 링크의 PDF 주석만 없애고 �
     text.mockRestore();
   }
 });
+
+it('NOR-279 AC-4: 링크가 있는 프로젝트에 링크 행과 링크 주석을 그린다', async () => {
+  const base = { summary: '소개', stack: ['C#'] };
+  const text = vi.spyOn(PDFDocument.prototype, 'text');
+  try {
+    const bytes = await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [],
+        projects: [
+          {
+            id: 'glitch',
+            data: {
+              ...base,
+              title: '링크있음',
+              links: [
+                { video: 'https://youtu.be/abc' },
+                { play: 'https://noru0806.itch.io/glitch-trick' },
+              ],
+            },
+          },
+          { id: 'plain', data: { ...base, title: '링크없음' } },
+        ],
+      }),
+    );
+    const drawn = text.mock.calls.map(([value]) => String(value));
+    expect(drawn.filter((value) => value === '링크')).toHaveLength(1);
+    const row = drawn.find((value) => value.includes('플레이하기'));
+    expect(row).toBeDefined();
+    expect(row?.indexOf('플레이하기')).toBeLessThan(row?.indexOf('영상') ?? -1);
+    const body = bytes.toString('latin1');
+    expect(body).toContain('/URI (https://noru0806.itch.io/glitch-trick)');
+    expect(body).toContain('/URI (https://youtu.be/abc)');
+  } finally {
+    text.mockRestore();
+  }
+});

@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import PDFDocument from 'pdfkit';
 import { createRequire } from 'node:module';
 import { publicPortfolioSummary } from '@gze1206/content-contract/portfolio-summary';
+import { portfolioLinkItems } from '@gze1206/content-contract/portfolio-links';
 import { wrapText } from './wrap.ts';
 
 export interface ResumeSource {
@@ -459,6 +460,14 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       row(data.stack.join(', '), { label: '기술 스택' });
       if (data.role) row(data.role, { label: '역할' });
       if (data.achievement) row(data.achievement, { label: '대표 성과' });
+      const linkItems = portfolioLinkItems(data.links, 'ko');
+      if (linkItems.length > 0) {
+        const linkParts = linkItems.flatMap((item, index) => [
+          ...(index > 0 ? [{ text: ' · ' }] : []),
+          { text: item.label, href: item.url },
+        ]);
+        row(linkParts.map((part) => part.text).join(''), { label: '링크', parts: linkParts });
+      }
       const caseLines = new Set(
         data.cases
           .flatMap((item) => [item.situation, item.task, item.action, item.result])

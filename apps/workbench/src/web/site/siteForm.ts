@@ -225,6 +225,8 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
       label: '링크',
       type: 'rows',
       columns: [
+        { key: 'play', label: '플레이(본편)', optional: true },
+        { key: 'store', label: '스토어', optional: true },
         { key: 'repo', label: '저장소', optional: true },
         { key: 'demo', label: '데모', optional: true },
         { key: 'video', label: '영상', optional: true },

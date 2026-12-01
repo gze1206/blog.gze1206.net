@@ -35,6 +35,20 @@ describe('NOR-277 링크 표시명', () => {
   });
 });
 
+describe('NOR-279 링크 종류 play·store', () => {
+  it('NOR-279 AC-1: play·store 는 http(s) 만 받고 URL 개수와 label 규칙에 포함한다', async () => {
+    const { portfolioSchema } = await import('./index.ts');
+    const base = { title: 't', summary: 's', stack: ['C#'] };
+    const ok = (links: unknown[]) => portfolioSchema.safeParse({ ...base, links }).success;
+    const game = 'https://noru0806.itch.io/glitch-trick';
+    expect(ok([{ play: game }])).toBe(true);
+    expect(ok([{ store: game, label: '스토어', labelEn: 'Store' }])).toBe(true);
+    expect(ok([{ play: 'javascript:alert(1)' }])).toBe(false);
+    expect(ok([{ store: 'mailto:a@b.test' }])).toBe(false);
+    expect(ok([{ play: game, store: game, label: '둘' }])).toBe(false);
+  });
+});
+
 describe('사이트 콘텐츠 계약', () => {
   it('사례와 중요도는 검증하고 입력 순서를 보존한다', async () => {
     const { portfolioSchema } = await import('./index.ts');

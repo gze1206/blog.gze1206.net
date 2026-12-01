@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./portfolio-summary": "./src/portfolio-summary.ts"
+    "./portfolio-summary": "./src/portfolio-summary.ts",
+    "./portfolio-links": "./src/portfolio-links.ts"
   },
   "scripts": {
     "test": "vitest run",
