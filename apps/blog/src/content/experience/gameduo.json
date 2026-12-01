@@ -3,15 +3,26 @@
   "role": "GL팀",
   "period": "2025.05 – 2025.09",
   "endDate": "2025-09-01",
-  "highlights": ["플레이어블 광고 제작"],
-  "summary": "플레이어블 광고를 제작했습니다.",
-  "stack": ["TypeScript", "Phaser.js"],
+  "highlights": [
+    "Phaser.js로 플레이어블 광고 5~6편 정도 개발",
+    "두 번째 광고부터 JavaScript 코드를 TypeScript로 점진적으로 교체하고, 세 번째 광고부터는 빌드 파이프라인도 타입 기반으로 바꿔 안정적인 도구 제작",
+    "서너 번째 광고부터 중복 코드를 줄이고 컴포넌트 조합으로 콘텐츠를 풀어내기 위해 ECS 방식을 쓰기 시작하고, 마지막 프로젝트 전후로 Pure ECS 프레임워크(컴포넌트 스토어, 세대와 식별 정보를 정수 하나에 담는 EntityId 등) 도입. 계층 구조는 ECS 레이어에서 관리하고 그 결과를 Phaser.js에 반영",
+    "서너 번째 광고부터 작업 속도가 눈에 띄게 빨라졌고, 스킬과 적 등을 데이터 드리븐으로 기술할 수 있게 되어 변경 요청에 빠르게 대응"
+  ],
+  "summary": "Phaser.js로 플레이어블 광고를 만들며 JavaScript를 TypeScript로 점진적으로 교체하고, 타입 기반 빌드 파이프라인과 Pure ECS 프레임워크로 개발 방식을 단계적으로 개선했습니다.",
+  "stack": ["TypeScript", "Phaser.js", "ECS"],
+  "projects": ["gameduo-playable-ads"],
   "visible": true,
   "en": {
     "organization": "GameDuo",
     "role": "GL Team",
-    "highlights": ["Built playable ads"],
-    "summary": "Built playable ads.",
-    "stack": ["TypeScript", "Phaser.js"]
+    "highlights": [
+      "Developed around five or six playable ads with Phaser.js",
+      "Gradually replaced JavaScript with TypeScript from the second ad, and from the third ad rebuilt the build pipeline on TypeScript types to build stable tools",
+      "Began using an ECS approach from around the third or fourth ad to cut duplicate code and build content from combinations of components, and, around the final project, introduced a Pure ECS framework (component stores, an EntityId that packs generation and identity into one integer). Hierarchies were managed in the ECS layer and the results applied to Phaser.js",
+      "Work became noticeably faster from around the third or fourth ad, and skills, enemies and more could be described in a data-driven way, so change requests could be handled quickly"
+    ],
+    "summary": "Built playable ads with Phaser.js, gradually replacing JavaScript with TypeScript and improving the workflow step by step with a type-based build pipeline and a Pure ECS framework.",
+    "stack": ["TypeScript", "Phaser.js", "ECS"]
   }
 }
