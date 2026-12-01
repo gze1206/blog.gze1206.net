@@ -33,7 +33,8 @@ const sitePathSchema = z
   })
   .refine((value) => !value.split('/').includes('..'), { message: '.. 은 쓸 수 없습니다' });
 
-const LINK_KINDS = ['repo', 'demo', 'video', 'article'] as const;
+/** 링크 종류. 화면에 내는 순서이기도 하다(NOR-279): 본편으로 가는 링크가 가장 앞이다. */
+export const LINK_KINDS = ['play', 'store', 'demo', 'repo', 'article', 'video'] as const;
 
 /**
  * 링크 항목. `label`·`labelEn` 은 종류별 기본 표시명 대신 쓸 문구다(NOR-277).
@@ -41,6 +42,10 @@ const LINK_KINDS = ['repo', 'demo', 'video', 'article'] as const;
  */
 const portfolioLinkSchema = z
   .object({
+    /** 본편으로 바로 가는 링크(무료 웹게임 등). */
+    play: httpUrl.optional(),
+    /** 상점·스토어 페이지. */
+    store: httpUrl.optional(),
     repo: httpUrl.optional(),
     demo: httpUrl.optional(),
     video: httpUrl.optional(),

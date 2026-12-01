@@ -160,9 +160,9 @@ const metaRows = [
             <dt>{en ? 'Links' : '링크'}</dt>
             <dd>
               <ul class="meta-panel__links">
-                {links.map(({ url, label }) => (
+                {links.map(({ kind, url, label }) => (
                   <li>
-                    <a href={url} target="_blank" rel="noopener noreferrer">
+                    <a href={url} data-kind={kind} target="_blank" rel="noopener noreferrer">
                       {label}
                     </a>
                   </li>

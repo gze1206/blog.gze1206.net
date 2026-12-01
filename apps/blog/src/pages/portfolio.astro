@@ -124,9 +124,10 @@ const pair = localizePath(en ? 'ko' : 'en', '/portfolio');
                     </p>
                     {entry.data.links.length > 0 && (
                       <div class="portfolio-card__links">
-                        {portfolioLinks(entry.data.links, lang).map(({ url, label }) => (
+                        {portfolioLinks(entry.data.links, lang).map(({ kind, url, label }) => (
                           <a
                             href={url}
+                            data-kind={kind}
                             target="_blank"
                             rel="noopener noreferrer"
                             class="home-text-link"
