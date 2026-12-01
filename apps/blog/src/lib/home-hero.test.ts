@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { latestCareerLine, selectCoreSkills } from './home-hero';
 
 const groups = [
-  { title: 'C#과 게임 개발', items: ['Unity로 게임 제작', 'WinForms로 도구 제작', '.NET과 .NET Core'] },
+  {
+    title: 'C#과 게임 개발',
+    items: ['Unity로 게임 제작', 'WinForms로 도구 제작', '.NET과 .NET Core'],
+  },
   { title: '웹과 서버', items: ['TypeScript로 API 구현', 'ASP.NET Core 서버 구성, Go를 사용'] },
   { title: '배포', items: ['Docker Compose 구성'] },
 ];
@@ -63,9 +66,9 @@ describe('NOR-260 최근 경력 한 줄', () => {
   });
 
   it('NOR-260 AC-3: 기간은 같은 달을 한 번만 쓰고 영어는 현재를 Present 로 쓴다', () => {
-    expect(
-      latestCareerLine({ period: '2025.05 – 2025.05', highlights: ['a'] }, 'ko').period,
-    ).toBe('2025.05');
+    expect(latestCareerLine({ period: '2025.05 – 2025.05', highlights: ['a'] }, 'ko').period).toBe(
+      '2025.05',
+    );
     expect(latestCareerLine({ period: '2025.05 – 현재', highlights: ['a'] }, 'en').period).toBe(
       '2025.05 – Present',
     );

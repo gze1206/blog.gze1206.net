@@ -7,7 +7,7 @@ it('visible experience loader가 없는 홈을 거부한다', () => {
     getProfile
     profile.data.headline
     profile.data.introduction
-    latestExperience &&
+    career &&
   `;
 
   expect(verifyHomeContentIntegration(source)).toEqual([
@@ -17,7 +17,12 @@ it('visible experience loader가 없는 홈을 거부한다', () => {
 });
 
 it('홈은 프로필과 공개 경력을 콘텐츠 경계로 연결한다', async () => {
-  const source = await readFile(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
+  const sources = await Promise.all(
+    ['../src/pages/index.astro', '../src/components/HomeHero.astro'].map((path) =>
+      readFile(new URL(path, import.meta.url), 'utf8'),
+    ),
+  );
+  const source = sources.join('\n');
 
   expect(verifyHomeContentIntegration(source)).toEqual([]);
 });
@@ -29,7 +34,7 @@ it('홈이 experience 컬렉션을 직접 읽으면 거부한다', () => {
     profile.data.headline
     profile.data.introduction
     profile.data.skills
-    latestExperience &&
+    career &&
     getCollection('experience')
   `;
 

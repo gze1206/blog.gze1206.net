@@ -3029,3 +3029,136 @@ pre.astro-code:hover > .code-copy-btn {
     margin-left: 0;
   }
 }
+
+/* --- 홈 히어로 좌우 균형 (NOR-260) ---
+   위에서 아래로 쌓는 것이 기본이다. 48rem 부터 소개(왼쪽)와 미니 캐러셀(오른쪽)이 한 줄에 놓인다. */
+.home-hero {
+  grid-template-areas:
+    'lead'
+    'showcase'
+    'facts'
+    'shortcuts';
+}
+.home-hero__lead {
+  grid-area: lead;
+}
+.home-hero__showcase {
+  grid-area: showcase;
+  min-width: 0;
+}
+.home-hero .home-facts {
+  grid-area: facts;
+}
+.home-hero .home-shortcuts {
+  grid-area: shortcuts;
+}
+.home-fact__main,
+.home-fact__sub {
+  display: block;
+}
+.home-fact__main {
+  color: var(--theme-muted-strong);
+}
+.home-fact__sub {
+  margin-top: 0.2rem;
+}
+.home-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.home-section--reading {
+  max-width: var(--spacing-reading);
+}
+
+/* 미니 캐러셀: 모바일에서는 썸네일을 옆에 둔 낮은 카드다. */
+.portfolio-hero--compact {
+  margin-bottom: 0;
+}
+.portfolio-hero--compact .portfolio-hero__slide,
+.portfolio-hero--compact .portfolio-hero__slide[aria-hidden='true'] {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+}
+.portfolio-hero--compact .portfolio-hero__image {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+.portfolio-hero--compact .portfolio-hero__body {
+  min-width: 0;
+  padding: 0.85rem 1rem;
+}
+.portfolio-hero--compact .portfolio-hero__body h2 {
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+.portfolio-hero--compact .portfolio-hero__body .portfolio-hero__tagline {
+  display: -webkit-box;
+  margin: 0.3rem 0 0.2rem;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.portfolio-hero--compact .portfolio-hero__body .portfolio-hero__meta {
+  margin: 0 0 0.4rem;
+}
+/* 제어는 카드 아래 한 줄로 둔다. 본문 위에 겹치지 않으므로 아래 여백을 따로 비우지 않는다. */
+.portfolio-hero--compact .portfolio-hero__controls {
+  position: static;
+  gap: 0.4rem;
+  padding: 0 0.75rem 0.75rem;
+  border: 0;
+  background: none;
+  font-size: 0.8125rem;
+}
+.portfolio-hero--compact .portfolio-hero__controls button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.55rem;
+}
+.portfolio-hero--compact .portfolio-hero__body {
+  padding-bottom: 0.5rem;
+}
+
+@media (min-width: 48rem) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    grid-template-areas:
+      'lead showcase'
+      'facts facts'
+      'shortcuts shortcuts';
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+  }
+  .home-hero[data-solo] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'lead'
+      'facts'
+      'shortcuts';
+  }
+  /* 두 칸 높이가 다르므로 둘 다 가운데 맞춰 위쪽이나 아래쪽이 비어 보이지 않게 한다. */
+  .home-hero__lead,
+  .home-hero__showcase {
+    align-self: center;
+  }
+  .portfolio-hero--compact .portfolio-hero__slide,
+  .portfolio-hero--compact .portfolio-hero__slide[aria-hidden='true'] {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .portfolio-hero--compact .portfolio-hero__image {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+  }
+  .portfolio-hero--compact .portfolio-hero__body {
+    padding: 1rem 1.25rem 0.25rem;
+  }
+  .portfolio-hero--compact .portfolio-hero__controls {
+    padding: 0 1.25rem 1rem;
+  }
+}
