@@ -82,7 +82,9 @@ const SIGNAL_WEIGHTS = {
 const SERIES_FAR = 0.7;
 const DEFAULTS = { k: 3, minScore: 0.2, maxDegree: 8 } as const;
 
-const LINK_PATTERN = /(?:https?:\/\/(?:www\.)?gze1206\.net)?(?:\/en)?\/blog\/([a-z0-9][a-z0-9-]*)/g;
+// 우리 사이트 주소이거나 상대 경로일 때만 센다. 외부 주소의 `/blog/x` 는 앞 글자가 있어 걸러진다.
+const LINK_PATTERN =
+  /(?:https?:\/\/(?:www\.)?gze1206\.net|(?<![\w.:/-]))(?:\/en)?\/blog\/([a-z0-9][a-z0-9-]*)/g;
 
 function round3(value: number): number {
   return Math.round(value * 1000) / 1000;
@@ -91,7 +93,8 @@ function round3(value: number): number {
 function extractLinkedSlugs(body: string | undefined): Set<string> {
   const slugs = new Set<string>();
   if (body === undefined) return slugs;
-  for (const match of body.matchAll(LINK_PATTERN)) {
+  // 코드 블록 안의 예시 경로는 링크가 아니다.
+  for (const match of body.replace(/```[\s\S]*?```/g, '').matchAll(LINK_PATTERN)) {
     const slug = match[1];
     if (slug !== undefined) slugs.add(slug);
   }
@@ -247,10 +250,13 @@ export function buildPostRelations(
     incident[candidate.target]?.push(candidate);
   }
   const kept = new Set<Candidate>(candidates.filter((candidate) => candidate.isLink));
-  for (const list of incident) {
-    list.sort((x, y) => y.score - x.score || x.source - y.source || x.target - y.target);
+  incident.forEach((list, self) => {
+    // 동점이면 자기 번호에서 순환 거리가 가까운 쪽. 번호가 앞선 글로만 쏠리는 것을 막는다.
+    const ring = (candidate: Candidate): number =>
+      ((candidate.source === self ? candidate.target : candidate.source) - self + count) % count;
+    list.sort((x, y) => y.score - x.score || ring(x) - ring(y));
     for (const candidate of list.slice(0, k)) kept.add(candidate);
-  }
+  });
 
   // 희소화 2: 허브 하나에 모든 것이 몰리지 않게 연결 상한을 둔다. 직접 링크는 저자가 직접 이은 관계라 지우지 않는다.
   const degree = new Array<number>(count).fill(0);
@@ -262,10 +268,11 @@ export function buildPostRelations(
     .filter((candidate) => !candidate.isLink)
     .sort((x, y) => x.score - y.score || y.source - x.source || y.target - x.target);
   for (const candidate of removable) {
-    if (
-      (degree[candidate.source] ?? 0) > maxDegree ||
-      (degree[candidate.target] ?? 0) > maxDegree
-    ) {
+    const over =
+      (degree[candidate.source] ?? 0) > maxDegree || (degree[candidate.target] ?? 0) > maxDegree;
+    // 지우면 한쪽 글이 고립되는 간선은 남긴다. 상한보다 연결이 끊기는 쪽이 더 나쁘다.
+    const safe = (degree[candidate.source] ?? 0) > 1 && (degree[candidate.target] ?? 0) > 1;
+    if (over && safe) {
       kept.delete(candidate);
       degree[candidate.source] = (degree[candidate.source] ?? 0) - 1;
       degree[candidate.target] = (degree[candidate.target] ?? 0) - 1;
