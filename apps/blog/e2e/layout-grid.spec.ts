@@ -73,7 +73,10 @@ test('NOR-264 AC-4: 본문 왼쪽 끝은 읽기 열 하나다', async ({ page })
 test('NOR-264 AC-5: 같은 역할의 제목은 같은 크기다', async ({ page }) => {
   const size = async (path: string, selector: string) => {
     await page.goto(path);
-    return page.locator(selector).first().evaluate((el) => getComputedStyle(el).fontSize);
+    return page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontSize);
   };
   const title = await size('/blog', 'main h1');
   expect(await size('/privacy', 'main h1')).toBe(title);
