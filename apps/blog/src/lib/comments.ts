@@ -72,6 +72,8 @@ interface QueryRoot {
  * (`.comentario-main-area-placeholder`)이 나온 뒤 실제 목록(`ul.comentario-comments`)으로 바뀐다.
  */
 export function isCommentsReady(root: QueryRoot): boolean {
+  // API 가 실패하면 목록 없이 오류 상자(`role=alert`)만 그려진다. 12초를 기다리지 않고 바로 보인다.
+  if (root.querySelector('.comentario-message-box.comentario-error') !== null) return true;
   return (
     root.querySelector('ul.comentario-comments') !== null &&
     root.querySelector('.comentario-main-area-placeholder') === null

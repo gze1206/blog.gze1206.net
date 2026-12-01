@@ -53,6 +53,8 @@ describe('NOR-276 댓글 깜빡임 제거', () => {
       isCommentsReady(root(['ul.comentario-comments', '.comentario-main-area-placeholder'])),
     ).toBe(false);
     expect(isCommentsReady(root(['ul.comentario-comments']))).toBe(true);
+    // API 오류 상자도 준비된 것으로 본다(오류 문구를 12초 숨기지 않는다).
+    expect(isCommentsReady(root(['.comentario-message-box.comentario-error']))).toBe(true);
   });
 
   it('NOR-276 AC-2: 교차 관찰 여백은 위아래 1500px 이상이다', async () => {

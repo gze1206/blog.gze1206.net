@@ -3,7 +3,7 @@
  * 글 상세 본문 뒤의 댓글 영역 (NOR-200).
  *
  * 첫 화면에 외부 스크립트를 넣지 않는다. 영역이 화면에 가까워지면(1500px) Comentario 스크립트를 한 번만
- * 붙인다. 사이트 테마가 바뀌면(`themechange`) `theme` 속성을 바꾸고, Comentario 는 그 자리에서 다시 그린다.
+ * 붙인다. 사이트 테마가 바뀌면(`themechange`) `theme` 속성을 바꾸고, Comentario 는 CSS 속성 선택자로 색만 바꾼다(다시 그리지 않는다).
  *
  * 위젯은 0px → 푸터 → 자체 스켈레톤(648px) → 실제 내용으로 바뀌어 CLS 와 번쩍임을 만든다(NOR-276).
  * 그래서 예약된 칸 안에서 숨겨 두었다가 실제 내용이 그려지면 한 번에 드러낸다.
@@ -48,6 +48,7 @@ const embed = commentsEmbed(Astro.props.slug, lang, Astro.props.threadPath);
 <style is:global>
   /* 예약 칸. 실제 내용(댓글 없음)은 253px 이다. 처음 그릴 때부터 잡아 두어야 JS 가 실행되는 순간 아래 내용이 밀리지 않는다. */
   .comments-slot {
+    display: flow-root; /* 안내 문구의 위쪽 여백이 칸 밖으로 빠져 아래 내용이 밀리지 않게 한다 */
     position: relative;
     min-height: 16rem;
   }
@@ -107,6 +108,7 @@ const embed = commentsEmbed(Astro.props.slug, lang, Astro.props.threadPath);
     note.textContent = slot.dataset.loadingText ?? '';
     slot.prepend(note);
     slot.dataset.state = 'loading';
+    slot.setAttribute('aria-busy', 'true');
     let revealed = false;
     const reveal = () => {
       if (revealed) return;
@@ -114,6 +116,7 @@ const embed = commentsEmbed(Astro.props.slug, lang, Astro.props.threadPath);
       observer.disconnect();
       window.clearTimeout(timer);
       slot.dataset.state = 'ready';
+      slot.removeAttribute('aria-busy');
     };
     const observer = new MutationObserver(() => {
       if (isCommentsReady(tag)) reveal();
