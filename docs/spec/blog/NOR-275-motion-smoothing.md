@@ -98,3 +98,60 @@ NOR-267 로 들어온 모션(페이지 전환·공유 요소 모핑·호버·등
 3. 토큰·CSS·`motion.ts`·`PortfolioHero`·`ThemeToggle`·`PageMotion`을 바꿔 통과시킨다(green).
 4. 비교 데모와 캡처, 성능 확인.
 5. 셀프 리뷰, 독립 검수, PR.
+
+## 비교 자료와 측정 결과
+
+### 곡선 수치
+
+진행률은 이동·불투명도가 시작 후 해당 시각에 도달한 비율이다. 후에는 같은 시각에 덜 움직여서 출발이 부드럽고, 끝나는 시각이 늦어 안착이 길다.
+
+| 항목                                     | 80ms | 160ms | 240ms | 320ms | 400ms |
+| ---------------------------------------- | ---- | ----- | ----- | ----- | ----- |
+| 모핑 위치·크기 전 (400ms, 옛 emphasized) | 61%  | 87%   | 96%   | 99%   | 100%  |
+| 모핑 위치·크기 후 (480ms, glide)         | 24%  | 70%   | 87%   | 95%   | 99%   |
+| 등장 이동 전 (240ms)                     | 81%  | 98%   | 100%  | 100%  | 100%  |
+| 등장 이동 후 (480ms, emphasized)         | 69%  | 90%   | 97%   | 99%   | 100%  |
+| 등장 불투명도 전 (240ms)                 | 46%  | 92%   | 100%  | 100%  | 100%  |
+| 등장 불투명도 후 (320ms)                 | 58%  | 87%   | 98%   | 100%  | 100%  |
+
+모핑은 이동이 80ms 에 61% 까지 튀던 것이 24% 로 줄어 천천히 출발한다. 등장은 불투명도가 320ms 에, 이동이 480ms 에 끝나 겹치며 이어진다. 캐러셀은 같은 emphasized 곡선을 쓰되 400 → 480ms 로 안착이 길어졌다.
+
+### 프레임 비교
+
+교차 문서 전환은 합성기가 중간 프레임을 내보내지 않아 자동화로 잡히지 않는다. 그래서 같은 CSS 를 같은 문서 안에서 돌리는 로컬 데모(`NOR-275-captures/lab/`, 빌드에 포함하지 않는다)로 대신한다. 전은 `origin/main` 의 모션 CSS(`lab/before-motion.css`), 후는 이 브랜치의 `global.css` 를 그대로 주입한다. 애니메이션을 일시정지하고 `currentTime` 을 40ms 씩 옮겨 찍으므로 프레임이 결정적이다. 다시 만들려면 `node docs/spec/blog/NOR-275-captures/lab/capture.mjs <출력 디렉터리>` 를 돌린다(Playwright·ffmpeg 필요).
+
+각 시나리오는 접촉 시트(`*.jpg`, 80ms 간격, 왼쪽 전·오른쪽 후)와 0.25 배속 영상(`*.mp4`, 40ms 프레임을 10fps 로 재생)이 있다.
+
+| 시나리오                        | 시트                                                           | 영상                                                           |
+| ------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------- |
+| 페이지 전환 + 모핑(목록 → 상세) | [page](./NOR-275-captures/page-before-after.jpg)               | [page](./NOR-275-captures/page-before-after.mp4)               |
+| 페이지 전환 + 모핑(상세 → 목록) | [pageBack](./NOR-275-captures/pageBack-before-after.jpg)       | [pageBack](./NOR-275-captures/pageBack-before-after.mp4)       |
+| 테마 전환                       | [theme](./NOR-275-captures/theme-before-after.jpg)             | [theme](./NOR-275-captures/theme-before-after.mp4)             |
+| 검색 창 열기                    | [search](./NOR-275-captures/search-before-after.jpg)           | [search](./NOR-275-captures/search-before-after.mp4)           |
+| 검색 창 닫기                    | [searchClose](./NOR-275-captures/searchClose-before-after.jpg) | [searchClose](./NOR-275-captures/searchClose-before-after.mp4) |
+| 스크롤 등장                     | [reveal](./NOR-275-captures/reveal-before-after.jpg)           | [reveal](./NOR-275-captures/reveal-before-after.mp4)           |
+| 카드 호버 켜짐                  | [hoverOn](./NOR-275-captures/hoverOn-before-after.jpg)         | [hoverOn](./NOR-275-captures/hoverOn-before-after.mp4)         |
+| 카드 호버 꺼짐                  | [hoverOff](./NOR-275-captures/hoverOff-before-after.jpg)       | [hoverOff](./NOR-275-captures/hoverOff-before-after.mp4)       |
+
+관찰:
+
+- 페이지 전환·모핑: 40ms 에 전은 이미지가 이미 절반 가까이 이동했지만 후는 막 출발한다. 160ms 에 전은 거의 도착했고 후는 절반쯤이다. 후는 목록면이 짧게 빠지는 동안 상세면이 불투명도를 먼저 채우고 8px 올라온다. 두 면이 겹치는 80ms 부근에서 배경이 약하게 비치는 구간이 남는다(약 10% 이내).
+- 호버: 전은 켜짐·꺼짐이 같은 120ms 로 대칭이었다. 후는 켜질 때 180ms, 꺼질 때 320ms 로 천천히 내려앉는다.
+- 검색 창: 열 때 패널이 불투명도를 먼저 채우고 이동이 이어지며, 닫을 때는 200ms 로 부드럽게 끝난다(전은 120ms 가속 곡선).
+
+### 프레임 드롭
+
+빌드한 실제 사이트를 헤드리스 Chromium(1280×800)에서 `requestAnimationFrame` 간격으로 쟀다. 16.7ms 가 정상(60fps)이다.
+
+| 동작                        | 프레임 | 중앙값 | p95    | 최대   | 25ms 초과 |
+| --------------------------- | ------ | ------ | ------ | ------ | --------- |
+| 테마 전환                   | 59     | 16.7ms | 16.7ms | 66.7ms | 1         |
+| 검색 창 열기                | 59     | 16.7ms | 16.7ms | 16.7ms | 0         |
+| 캐러셀 다음                 | 49     | 16.7ms | 16.8ms | 16.8ms | 0         |
+| 카드 호버 켜짐·꺼짐         | 88     | 16.7ms | 16.8ms | 16.8ms | 0         |
+| 스크롤 등장                 | 85     | 16.7ms | 16.7ms | 16.8ms | 0         |
+| 페이지 이동(교차 문서 전환) | 68     | 16.7ms | 16.7ms | 50ms   | 1         |
+
+- 모두 중앙값과 p95 가 한 프레임이다. 25ms 를 넘긴 프레임은 테마 전환과 페이지 이동의 시작에서 한 번씩이다. 전환 시작에서 브라우저가 화면 스냅샷을 만드는 비용이고, 이동한 문서의 로드 작업과 겹치는 한 번이다. 이어지는 애니메이션 구간에서는 드롭이 없다.
+- 움직이는 속성은 `transform`·`opacity` 뿐이다(호버 그림자·테두리 색 전환은 합성 영향이 작다). 새 곡선과 `linear()` 은 속성 종류를 바꾸지 않는다.
+- 전후 번들 변화는 모션 토큰 값과 규칙 몇 줄이라 무시할 만하다.
