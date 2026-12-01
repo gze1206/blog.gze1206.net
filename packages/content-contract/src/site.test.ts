@@ -113,4 +113,18 @@ describe('사이트 콘텐츠 주소 검사', () => {
     expect(ok({ thumbnail: '/img/a.webp' })).toBe(true);
     expect(ok({ thumbnail: 'javascript:alert(1)' })).toBe(false);
   });
+
+  it('NOR-272 AC-1: placeholderLabel 은 선택이고 빈 문자열과 16자 초과는 거절한다', async () => {
+    const { portfolioSchema } = await import('./index.ts');
+    const ok = (extra: Record<string, unknown>) =>
+      portfolioSchema.safeParse(portfolio(extra)).success;
+    expect(ok({})).toBe(true);
+    expect(ok({ placeholderLabel: '플레이어블 광고' })).toBe(true);
+    expect(ok({ placeholderLabel: '' })).toBe(false);
+    expect(ok({ placeholderLabel: 'a'.repeat(17) })).toBe(false);
+    const en = (extra: Record<string, unknown>) => ok({ en: { summary: 's', ...extra } });
+    expect(en({ placeholderLabel: 'Playable Ads' })).toBe(true);
+    expect(en({ placeholderLabel: '' })).toBe(false);
+    expect(en({ placeholderLabel: 'a'.repeat(17) })).toBe(false);
+  });
 });
