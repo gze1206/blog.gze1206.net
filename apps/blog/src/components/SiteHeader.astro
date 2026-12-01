@@ -22,13 +22,14 @@ const otherLang = lang === 'ko' ? 'en' : 'ko';
 const switchHref = Astro.props.languageSwitch ?? homePath(otherLang);
 
 // 시리즈는 글에서 자연스럽게 이어지므로 상단에서 뺐다. 푸터에서 접근할 수 있다.
-// 영어 페이지는 영어로 있는 곳만 둔다(분류 탐색은 한국어 글만 다룬다).
+// 영어 페이지는 영어로 있는 곳만 둔다. 탐색은 영어 글만으로 그래프를 보여 준다(NOR-269).
 const NAV_ITEMS =
   lang === 'en'
     ? [
         { href: blogPagePath(1, 'en'), label: ui.navBlog },
         { href: localizePath('en', aboutPath()), label: ui.navAbout },
         { href: localizePath('en', portfolioPath()), label: ui.navPortfolio },
+        { href: localizePath('en', topicsPath()), label: ui.navTopics },
       ]
     : [
         { href: '/blog', label: ui.navBlog },

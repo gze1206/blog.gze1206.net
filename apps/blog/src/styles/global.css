@@ -1946,57 +1946,198 @@ pre.astro-code:hover > .code-copy-btn {
   }
 }
 
-/* --- 분류 관계 지도 (NOR-152) ---
-   지도는 장식이 아니라 탐색 도구다. 그래서 눈에 띄는 것은 효과가 아니라 **관계의 굵기**여야
-   한다. 선의 굵기·농도는 그 조합의 글 수, 노드 크기는 그 분류의 글 수를 뜻한다. */
-.taxonomy-map {
-  margin-block: clamp(2.5rem, 6vw, 4rem);
+/* --- 글 관계 그래프 (NOR-269) ---
+   그래프는 장식이 아니라 탐색 도구다. 노드 크기는 연결 세기, 선 굵기·농도는 관계 가중치,
+   색은 같은 주제 묶음이다. 색은 범례 칩(이름·개수)과 함께 쓰므로 색에만 의존하지 않는다.
+   모든 노드 색은 배경 대비 3:1 이상이고 글자는 전경색을 쓴다. */
+.post-graph {
+  --pg-c0: #3d7364;
+  --pg-c1: #b4532a;
+  --pg-c2: #3b62b5;
+  --pg-c3: #8a4a9e;
+  --pg-c4: #8c6d00;
+  --pg-c5: #c2416c;
+  --pg-c6: #1f7a8c;
+  --pg-c7: #6b7a1f;
+  --pg-iso: #8b847b;
+  margin-block: var(--space-section);
   overflow: hidden;
   border: 1px solid var(--theme-border);
   border-radius: 1rem;
   background: var(--theme-surface);
 }
 
-.taxonomy-map__bar {
+.dark .post-graph {
+  --pg-c0: #9fd0bb;
+  --pg-c1: #f0a37a;
+  --pg-c2: #8fb2f5;
+  --pg-c3: #d3a0e6;
+  --pg-c4: #e6c76a;
+  --pg-c5: #f08aa8;
+  --pg-c6: #7fd0e0;
+  --pg-c7: #c3cf7a;
+  --pg-iso: #8d857c;
+}
+
+.post-graph .c0 {
+  --pg-color: var(--pg-c0);
+}
+.post-graph .c1 {
+  --pg-color: var(--pg-c1);
+}
+.post-graph .c2 {
+  --pg-color: var(--pg-c2);
+}
+.post-graph .c3 {
+  --pg-color: var(--pg-c3);
+}
+.post-graph .c4 {
+  --pg-color: var(--pg-c4);
+}
+.post-graph .c5 {
+  --pg-color: var(--pg-c5);
+}
+.post-graph .c6 {
+  --pg-color: var(--pg-c6);
+}
+.post-graph .c7 {
+  --pg-color: var(--pg-c7);
+}
+.post-graph .iso {
+  --pg-color: var(--pg-iso);
+}
+
+.post-graph__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem 1rem;
-  padding: 1rem 1.35rem;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-5);
   border-bottom: 1px solid var(--theme-border);
 }
 
-.taxonomy-map__title {
+.post-graph__title {
   color: var(--theme-accent);
   font-family: var(--font-sans);
-  font-size: 0.8125rem;
+  font-size: var(--text-meta);
   font-weight: 700;
-  /* 한글 라벨이다. 영문 eyebrow 용 넓은 자간은 한글을 흩어 놓는다(NOR-202). */
   letter-spacing: 0.02em;
 }
 
-.taxonomy-map__hint {
+.post-graph__hint {
+  flex: 1 1 18rem;
   color: var(--theme-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-meta);
 }
 
-.taxonomy-map__clear {
-  margin-left: auto;
-  padding: 0.35rem 0.7rem;
+.post-graph__view {
+  display: inline-flex;
+  overflow: hidden;
   border: 1px solid var(--theme-border-strong);
   border-radius: 9999px;
+}
+
+.post-graph__view button,
+.post-graph__reset {
+  padding: 0.4rem 0.8rem;
   background: var(--theme-background);
   color: var(--theme-muted-strong);
   cursor: pointer;
   font-size: 0.75rem;
 }
 
-.taxonomy-map__clear:hover {
-  border-color: var(--theme-accent);
-  color: var(--theme-accent);
+.post-graph__view button[aria-pressed='true'] {
+  background: var(--theme-accent);
+  color: var(--theme-accent-foreground);
 }
 
-.taxonomy-map__canvas {
+.post-graph__reset {
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 9999px;
+}
+
+.post-graph__filters {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--theme-border);
+}
+
+.post-graph__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* 좁은 화면에서는 범례를 한 줄로 두고 옆으로 넘긴다. 칩이 세로 공간을 먹으면 그래프가 접힌 아래로 밀린다. */
+@media (max-width: 40rem) {
+  .post-graph__legend {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scrollbar-width: thin;
+  }
+
+  .post-graph__chip {
+    flex: none;
+  }
+}
+
+.post-graph__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 9999px;
+  background: var(--theme-background);
+  color: var(--theme-foreground);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+
+.post-graph__chip[aria-pressed='true'] {
+  border-color: var(--pg-color);
+  box-shadow: inset 0 0 0 1px var(--pg-color);
+}
+
+.post-graph__dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 9999px;
+  background: var(--pg-color);
+}
+
+.post-graph__chip-count {
+  color: var(--theme-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.post-graph__selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.post-graph__selects select {
+  max-width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 0.5rem;
+  background: var(--theme-background);
+  color: var(--theme-foreground);
+  font-size: 0.8125rem;
+}
+
+.post-graph__count {
+  min-height: 1.1em;
+  color: var(--theme-muted);
+  font-size: 0.75rem;
+}
+
+.post-graph__canvas {
+  position: relative;
   background:
     radial-gradient(
       circle at 50% 45%,
@@ -2006,85 +2147,181 @@ pre.astro-code:hover > .code-copy-btn {
     var(--theme-background);
 }
 
-.taxonomy-map__canvas svg {
+.post-graph__canvas svg {
   display: block;
   width: 100%;
   height: auto;
+  /* 확대하기 전에는 세로 스크롤을 페이지에 남긴다. 확대한 뒤에만 손가락을 지도 이동에 쓴다. */
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
 }
 
-.taxonomy-map__edge {
-  fill: none;
+.post-graph__canvas svg[data-pan='true'] {
+  touch-action: none;
+}
+
+.post-graph__edge {
   stroke: var(--theme-muted);
   stroke-linecap: round;
-  transition: opacity 0.18s ease;
+  stroke-opacity: var(--pg-edge-opacity, 0.3);
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity 0.16s ease;
 }
 
-/* 태그끼리의 보조선은 카테고리–태그 관계와 성격이 다르므로 점선으로 구분한다. */
-.taxonomy-map__edge--co {
-  stroke: var(--theme-accent);
-  stroke-dasharray: 3 5;
+.post-graph__edge.is-active {
+  stroke: var(--theme-foreground);
+  stroke-opacity: 0.9;
 }
 
-.taxonomy-map__node circle {
-  stroke: var(--theme-border-strong);
-  stroke-width: 1;
-  fill: var(--theme-surface);
-  transition:
-    fill 0.18s ease,
-    stroke 0.18s ease,
-    opacity 0.18s ease;
+.post-graph__edge.is-dim {
+  stroke-opacity: 0.05;
 }
 
-.taxonomy-map__node text {
-  fill: var(--theme-muted-strong);
-  font-size: 11px;
-  paint-order: stroke;
-  /* 배경색으로 글자 테두리를 그려 선 위에 겹쳐도 읽히게 한다. */
+.post-graph__node {
+  cursor: pointer;
+  outline: none;
+}
+
+.post-graph__node .post-graph__dot-node {
+  fill: var(--pg-color);
   stroke: var(--theme-background);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  transition:
+    opacity 0.16s ease,
+    stroke 0.16s ease;
+}
+
+.post-graph__hit {
+  fill: transparent;
+}
+
+.post-graph__node:hover .post-graph__dot-node,
+.post-graph__node:focus-visible .post-graph__dot-node {
+  stroke: var(--theme-foreground);
+  stroke-width: 2.5px;
+}
+
+.post-graph__node.is-selected .post-graph__dot-node {
+  stroke: var(--theme-foreground);
   stroke-width: 3px;
 }
 
-.taxonomy-map__node--category circle {
-  stroke: var(--theme-accent);
-  fill: var(--theme-accent);
+.post-graph__node.is-dim .post-graph__dot-node {
+  opacity: 0.18;
 }
 
-.taxonomy-map__node--category text {
+.post-graph__node.is-filtered .post-graph__dot-node {
+  opacity: 0.1;
+}
+
+.post-graph__labels text {
   fill: var(--theme-foreground);
-  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--theme-background);
+  stroke-linejoin: round;
+  font-family: var(--font-sans);
+  pointer-events: none;
+}
+
+.post-graph__labels .is-focus text {
   font-weight: 700;
 }
 
-.taxonomy-map__node:hover circle,
-.taxonomy-map__node:focus-visible circle {
-  stroke: var(--theme-accent);
-  stroke-width: 2;
+.post-graph__leader {
+  stroke: var(--theme-muted);
+  stroke-width: 1px;
+  stroke-opacity: 0.7;
+  vector-effect: non-scaling-stroke;
 }
 
-.taxonomy-map__node.is-selected circle {
-  stroke: var(--theme-accent);
-  stroke-width: 3;
+.post-graph__bubble {
+  cursor: pointer;
+  outline: none;
 }
 
-.taxonomy-map__node.is-dimmed {
-  opacity: 0.16;
+.post-graph__bubble circle {
+  fill: var(--pg-color);
+  fill-opacity: 0.85;
+  stroke: var(--theme-background);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
 }
 
-.taxonomy-map__context {
+.post-graph__bubble:hover circle,
+.post-graph__bubble:focus-visible circle {
+  stroke: var(--theme-foreground);
+  stroke-width: 3px;
+}
+
+.post-graph__bubble text {
+  fill: var(--theme-foreground);
+  paint-order: stroke;
+  stroke: var(--theme-background);
+  stroke-width: 3px;
+  font-weight: 600;
+}
+
+.post-graph__bubble .post-graph__bubble-count {
+  fill: var(--theme-background);
+  stroke: none;
+  font-weight: 800;
+}
+
+.post-graph__zoom {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
   display: grid;
-  gap: 1.5rem;
-  padding: 1.35rem;
+  overflow: hidden;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 0.6rem;
+  background: var(--theme-surface);
+}
+
+.post-graph__zoom button {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--theme-foreground);
+  cursor: pointer;
+  font-size: 1.05rem;
+}
+
+.post-graph__zoom button + button {
+  border-top: 1px solid var(--theme-border);
+}
+
+.post-graph__zoom button:hover {
+  background: var(--theme-accent-soft);
+}
+
+.post-graph__canvas-hint {
+  padding: 0.5rem var(--space-5);
+  color: var(--theme-muted);
+  font-size: 0.75rem;
+}
+
+.post-graph__context {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
   border-top: 1px solid var(--theme-border);
   background: var(--theme-surface-sunken);
 }
 
-.taxonomy-map__empty {
+.post-graph__empty,
+.post-graph__empty-graph {
   color: var(--theme-muted);
   font-size: 0.875rem;
   line-height: 1.7;
 }
 
-.taxonomy-map__label {
+.post-graph__empty-graph {
+  padding: var(--space-5);
+}
+
+.post-graph__label {
   color: var(--theme-accent);
   font-family: var(--font-mono);
   font-size: 0.625rem;
@@ -2092,22 +2329,29 @@ pre.astro-code:hover > .code-copy-btn {
   letter-spacing: 0.07em;
 }
 
-.taxonomy-map__selected {
+.post-graph__selected {
   margin-top: 0.4rem;
-  font-size: 1.5rem;
+  font-size: var(--text-lead);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
-.taxonomy-map__signals {
+.post-graph__desc {
+  margin-top: 0.4rem;
+  color: var(--theme-body);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.post-graph__signals {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
   margin-top: 0.85rem;
 }
 
-.taxonomy-map__signals span {
-  padding: 0.35rem 0.55rem;
+.post-graph__signals span {
+  padding: 0.3rem 0.55rem;
   border: 1px solid var(--theme-border-strong);
   border-radius: 9999px;
   background: var(--theme-surface);
@@ -2115,67 +2359,126 @@ pre.astro-code:hover > .code-copy-btn {
   font-size: 0.6875rem;
 }
 
-.taxonomy-map__signals b {
+.post-graph__signals b {
   color: var(--theme-accent);
+}
+
+.post-graph__action {
+  margin-top: 1rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
-.taxonomy-map__action {
+.post-graph__action a {
+  color: var(--theme-accent);
+}
+
+.post-graph__related {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+}
+
+.post-graph__related li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.post-graph__related button {
+  color: var(--theme-body);
+  cursor: pointer;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.post-graph__related button:hover {
+  color: var(--theme-accent);
+  text-decoration: underline;
+}
+
+.post-graph__related span,
+.post-graph__none {
+  color: var(--theme-muted);
+  font-size: 0.6875rem;
+}
+
+.post-graph__list {
+  border-top: 1px solid var(--theme-border);
+  padding: var(--space-2) var(--space-5);
+}
+
+.post-graph__list summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+  color: var(--theme-muted-strong);
+  font-size: 0.8125rem;
+}
+
+.post-graph__list h3 {
   margin-top: 1rem;
   font-size: 0.8125rem;
   font-weight: 700;
 }
 
-.taxonomy-map__action a {
-  color: var(--theme-accent);
-}
-
-.taxonomy-map__articles {
+.post-graph__list ul {
   display: grid;
-  gap: 0.6rem;
-  margin-top: 0.65rem;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
 }
 
-.taxonomy-map__articles li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.taxonomy-map__articles a {
-  color: var(--theme-body);
+.post-graph__list li {
   font-size: 0.875rem;
 }
 
-.taxonomy-map__articles a:hover {
+.post-graph__list li span {
+  color: var(--theme-muted);
+  font-size: 0.75rem;
+}
+
+.post-graph__list a:hover {
   color: var(--theme-accent);
   text-decoration: underline;
 }
 
-.taxonomy-map__articles span {
-  color: var(--theme-muted);
-  font-size: 0.6875rem;
-  white-space: nowrap;
+.post-graph a:focus-visible,
+.post-graph button:focus-visible,
+.post-graph select:focus-visible,
+.post-graph summary:focus-visible,
+.post-graph__bubble:focus-visible,
+.post-graph__node:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
 }
 
 @media (min-width: 48rem) {
-  .taxonomy-map__context {
+  .post-graph__context {
     grid-template-columns: 1fr 1fr;
     gap: 2rem;
   }
 }
 
+@media (max-width: 40rem) {
+  .post-graph__bar,
+  .post-graph__filters,
+  .post-graph__context,
+  .post-graph__list {
+    padding-inline: 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .taxonomy-map__edge,
-  .taxonomy-map__node circle {
+  .post-graph__edge,
+  .post-graph__node .post-graph__dot-node {
     transition: none;
   }
 }
 
 /* --- 분류 목록 (NOR-152) --- */
 .taxonomy-section + .taxonomy-section,
-.taxonomy-map + .taxonomy-section {
+.post-graph + .taxonomy-section {
   margin-top: var(--space-section);
 }
 

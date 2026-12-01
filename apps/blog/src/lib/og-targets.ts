@@ -155,6 +155,12 @@ export function buildOgTargets(input: OgTargetsInput): OgTarget[] {
         description: 'Game client and server developer.',
         brand,
       }),
+      target('/en/topics', {
+        kind: 'list',
+        title: 'Topics',
+        description: 'Explore posts by how they relate.',
+        brand,
+      }),
       target('/en/portfolio', {
         kind: 'list',
         title: 'Portfolio',

@@ -27,6 +27,7 @@ import {
 } from './posts';
 import { buildSeriesLabels, type SeriesLabel } from './series-nav';
 import { findTranslation, type Lang } from './i18n';
+import { buildPostGraph, type PostGraphModel } from './post-graph/build';
 
 export type Post = CollectionEntry<'posts'>;
 export type Series = CollectionEntry<'series'>;
@@ -164,4 +165,29 @@ export async function getSeriesWithPosts(): Promise<SeriesWithPosts[]> {
     .map((series) => ({ series, posts: selectSeriesPosts(posts, series.id) }))
     .filter((entry) => entry.posts.length > 0)
     .sort((a, b) => a.series.data.name.localeCompare(b.series.data.name, 'ko'));
+}
+
+/**
+ * 탐색 페이지의 글 관계 그래프 (NOR-269). 한 언어의 노출 대상 글만 쓰며, 계산은 빌드 때 끝난다.
+ * 본문은 직접 링크를 찾는 데만 쓰고 결과에는 싣지 않는다.
+ */
+export async function getPostGraph(lang: Lang = 'ko'): Promise<PostGraphModel> {
+  const [posts, labels] = await Promise.all([getVisiblePosts(lang), getSeriesLabels(lang)]);
+  return buildPostGraph(
+    posts.map((post) => ({
+      slug: post.data.slug,
+      title: post.data.title,
+      description: post.data.description,
+      category: post.data.category,
+      tags: post.data.tags,
+      series: post.data.series,
+      seriesName: labels.get(post.data.slug)?.name,
+      seriesOrder: post.data.seriesOrder,
+      publishedAt: post.data.publishedAt,
+      lang: post.data.lang,
+      draft: post.data.draft,
+      body: post.body,
+    })),
+    lang,
+  );
 }
