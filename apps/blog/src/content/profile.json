@@ -2,7 +2,7 @@
   "name": "김명식",
   "headline": "게임 클라이언트·서버 개발자",
   "tagline": "게임을 사랑하는 게임 개발자",
-  "introduction": "게임 회사와 IT 외주 업체에서 근무한 이력이 있는 개발자입니다. C#과 Unity를 사용한 프로젝트를 주로 진행했고, 클라이언트와 서버를 모두 다뤘습니다. 업무를 진행하면서 '사고 흐름을 메모하는 습관'과 '완성된 모습을 상상하고, 우려되는 점과 더 개선할 수 있는 점을 미리 챙기는 습관'이 좋은 평가를 받았고, 실제 업무에서도 큰 도움이 되었습니다. 스팀 계정에 800개 이상의 게임을 보유하고 있고, 오락실을 다니거나 동창들과 보드게임 모임을 운영하면서 게이머의 삶을 충실히 즐기고 있습니다.",
+  "introduction": "게임 회사와 IT 외주 업체에서 근무한 이력이 있는 개발자입니다. C#과 Unity를 사용한 프로젝트를 주로 진행했고, 클라이언트와 서버를 모두 다뤘습니다. 업무를 진행하면서 '사고 흐름을 메모하는 습관'과 '완성된 모습을 상상하고, 우려되는 점과 더 개선할 수 있는 점을 미리 챙기는 습관'이 좋은 평가를 받았고, 실제 업무에서도 큰 도움이 되었습니다. Steam 계정에 800개 이상의 게임을 보유하고 있고, 오락실을 다니거나 동창들과 보드게임 모임을 운영하면서 게이머의 삶을 충실히 즐기고 있습니다.",
   "skills": [
     "C#",
     "Unity",
@@ -31,7 +31,7 @@
       "title": "웹과 서버",
       "items": [
         "TypeScript·JavaScript, Node.js와 Express로 HTTP(S) API 및 Socket.IO 기반 기능 구현",
-        "Vue·Vuetify 및 Nuxt로 서비스·관리자 페이지 제작. React 사용 경험",
+        "Vue·Vuetify, Nuxt로 서비스·관리자 페이지 제작, React 사용 경험",
         "ASP.NET Core와 MagicOnion으로 협력 게임 서버 구성, Go를 사용한 서버 개발 경험"
       ]
     },
@@ -45,10 +45,10 @@
     }
   ],
   "about": [
-    "게임 회사와 IT 외주 업체를 거치며 C#과 Unity 프로젝트를 주로 진행했습니다. 클라이언트와 서버를 모두 다뤘지만 대체로 서버보다는 클라이언트 위주의 작업이 많았습니다. 마비노기 모바일에서는 게임 로직과 최적화, UX 작업을 맡았고, 테라 오리진에서는 서버와 DB, 전투 로직을 다뤘습니다. 각 유저의 세상을 동기화하고 상호작용할 수 있게 해 주는 서버 개발에도 흥미가 있습니다. 최근에는 게임듀오에서 TypeScript와 Phaser.js로 플레이어블 광고를 만들었고, 개인·팀 프로젝트로 Boss Toss와 Glitch Trick을 진행했습니다.",
-    "제 강점은 두 가지 습관이라고 생각합니다. 하나는 업무를 진행하면서 사고 흐름과 작업 과정을 메모하는 습관이고, 다른 하나는 완성된 모습을 상상하며 우려되는 점과 더 개선할 수 있는 점을 미리 챙기는 습관입니다. 메모는 문서화 과정에서 의사 결정 맥락을 정리할 때 유용했고, 완성된 모습을 상상하는 습관은 개발 도구를 만들 때 사용성을 미리 고려하며 작업 방향을 잡는 데 큰 도움이 되었습니다. 데브캣에서 데이터 패키지 시스템을 구현할 때도 API 명세와 구현 방안을 먼저 문서로 공유한 뒤 작업에 착수했고, 그 문서가 좋은 평가를 받았습니다.",
+    "게임 회사와 IT 외주 업체를 거치며 C#과 Unity 프로젝트를 주로 진행했습니다. 클라이언트와 서버를 모두 다뤘지만 서버보다는 클라이언트 위주의 작업이 많았습니다. 마비노기 모바일에서는 게임 로직과 최적화, UX 작업을 맡았고, 테라 오리진에서는 서버와 DB, 전투 로직을 다뤘습니다. 각 유저의 세상을 동기화하고 상호작용할 수 있게 해 주는 서버 개발에도 흥미가 있습니다. 최근에는 게임듀오에서 TypeScript와 Phaser.js로 플레이어블 광고를 만들었고, 개인·팀 프로젝트로 Boss Toss와 Glitch Trick을 진행했습니다.",
+    "제 강점은 두 가지 습관이라고 생각합니다. 하나는 업무를 진행하면서 사고 흐름과 작업 과정을 메모하는 습관이고, 다른 하나는 완성된 모습을 상상하며 우려되는 점과 더 개선할 수 있는 점을 미리 챙기는 습관입니다. 메모는 문서화 과정에서 의사결정 맥락을 정리할 때 유용했고, 완성된 모습을 상상하는 습관은 개발 도구를 만들 때 사용성을 미리 고려하며 작업 방향을 잡는 데 큰 도움이 되었습니다. 데브캣에서 데이터 패키지 시스템을 구현할 때도 API 명세와 구현 방안을 먼저 문서로 공유한 뒤 작업에 착수했고, 그 문서가 좋은 평가를 받았습니다.",
     "가장 좋아하는 언어는 C#입니다. NuGet으로 패키지를 받고 관리할 수 있고, LINQ 같은 독특한 문법이 있다는 점에서 관심이 생겨 지금까지 애용하고 있습니다. 개인 프로젝트에서는 TypeScript(Node.js)를 C# 다음으로 자주 사용했습니다.",
-    "게이머이기도 해서, 끝낸 지 오래됐는데도 여전히 인상 깊게 남아 있는 게임이 있습니다. 그런 게임처럼 많은 사람의 기억에 남을 수 있는 게임을 만드는 일에 기여하고 싶다는 꿈이 있습니다. 스팀 계정에 800개 이상의 게임이 있고, 오락실도 다니고, 동창들과 보드게임 모임도 운영합니다."
+    "게이머이기도 해서, 끝낸 지 오래됐는데도 여전히 인상 깊게 남아 있는 게임이 있습니다. 그런 게임처럼 많은 사람의 기억에 남을 수 있는 게임을 만드는 일에 기여하고 싶다는 꿈이 있습니다. Steam 계정에 800개 이상의 게임이 있고, 오락실도 다니고, 동창들과 보드게임 모임도 운영합니다."
   ],
   "links": [
     {
@@ -57,7 +57,7 @@
       "handle": "gze1206"
     },
     {
-      "label": "E-mail",
+      "label": "이메일",
       "url": "mailto:gze1206@kakao.com",
       "handle": "gze1206@kakao.com"
     },
@@ -75,7 +75,7 @@
   "en": {
     "headline": "Game client & server developer",
     "tagline": "Game developer who loves games",
-    "introduction": "I am a developer who has worked at game studios and an IT services company, mostly on projects built with C# and Unity, covering both clients and servers. Two habits earned me good reviews: writing down my train of thought as I work, and picturing the finished result early so I can catch concerns and room for improvement ahead of time. Both have helped me in real projects. Outside work, I enjoy the gamer's life. My Steam library holds more than 800 games, I go to arcades, and I run a board game group with old school friends.",
+    "introduction": "I am a developer who has worked at game studios and an IT services company, mostly on projects built with C# and Unity, covering both clients and servers. Two habits were well received in my reviews: writing down my train of thought as I work, and picturing the finished result early so I can catch concerns and room for improvement ahead of time. Both have helped me in real projects. Outside work, I enjoy the gamer's life. My Steam library holds more than 800 games, I go to arcades, and I run a board game group with old school friends.",
     "about": [
       "I have worked at game studios and an IT services company, mostly on C# and Unity projects. I handled both clients and servers, though client work came up more often. On Mabinogi Mobile I took care of game logic, optimization, and UX. On TERA Origin I worked on the server, the database, and combat logic. I am also interested in server development, the part that keeps each player's world in sync and lets players interact. More recently, I built playable ads in TypeScript and Phaser.js at GameDuo, and I have worked on Boss Toss and Glitch Trick as personal and team projects.",
       "I think my strength comes down to two habits. One is jotting down my train of thought and the steps of my work as I go. The other is imagining the finished result and checking early for concerns and further improvements. The notes help me lay out the context behind decisions when I write documents, and picturing the result helps me set a direction when I build development tools, because I think about usability up front. At devCAT, before implementing the data package system, I wrote up the API spec and the implementation plan and shared them first. That document was well received.",
