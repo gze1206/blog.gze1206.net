@@ -4,6 +4,7 @@ import {
   classifyRelease,
   clampPan,
   clampScale,
+  fitContain,
   positionLabel,
   stepIndex,
   zoomAt,
@@ -48,5 +49,16 @@ describe('NOR-280 라이트박스 순수 로직', () => {
     const after = (100 - next.x) / next.scale;
     expect(after).toBe(before);
     expect(zoomAt({ scale: 2, x: 5, y: 5 }, 99, { x: 0, y: 0 }).scale).toBe(MAX_SCALE);
+  });
+
+  it('NOR-280 AC-3: contain 맞춤 크기는 비율을 지키며 상자에 들어간다', () => {
+    expect(fitContain({ width: 400, height: 400 }, { width: 800, height: 400 })).toEqual({
+      width: 400,
+      height: 200,
+    });
+    expect(fitContain({ width: 400, height: 400 }, { width: 0, height: 0 })).toEqual({
+      width: 400,
+      height: 400,
+    });
   });
 });

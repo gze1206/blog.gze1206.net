@@ -72,3 +72,10 @@ export function zoomAt(current: Transform, nextScale: number, cursor: Point): Tr
     y: cursor.y - (cursor.y - current.y) * ratio,
   };
 }
+
+/** `object-fit: contain` 으로 상자 안에 들어가는 이미지의 크기. 원본 크기를 모르면 상자 전체를 쓴다. */
+export function fitContain(box: Size, natural: Size): Size {
+  if (natural.width <= 0 || natural.height <= 0) return box;
+  const ratio = Math.min(box.width / natural.width, box.height / natural.height);
+  return { width: natural.width * ratio, height: natural.height * ratio };
+}
