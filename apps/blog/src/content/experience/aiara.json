@@ -7,9 +7,9 @@
     "교육 서비스와 피트니스 회사 관리자 페이지 등 여러 웹 프로젝트 참여",
     "Unity 프로젝트 유지보수",
     "C# WinForms 바코드 리더기 제작",
-    "서버 관리와 AWS·GCP 서비스 연동 업무"
+    "서버 관리와 AWS·GCP 서비스 연동"
   ],
-  "summary": "여러 웹 프로젝트에 참여하고 Unity 프로젝트 유지보수, C# WinForms 바코드 리더 프로그램 제작, 서버 관리와 AWS·GCP 연동을 맡았습니다.",
+  "summary": "여러 웹 프로젝트에 참여하고 Unity 프로젝트를 유지보수했으며, C# WinForms 바코드 리더기 제작과 서버 관리, AWS·GCP 서비스 연동을 맡았습니다.",
   "stack": ["C#", "Unity", "WinForms", "AWS", "GCP"],
   "visible": true,
   "en": {
@@ -19,9 +19,9 @@
       "Worked on web projects including an education service and a fitness company's admin interface",
       "Maintained Unity projects",
       "Built a C# WinForms barcode reader",
-      "Maintained servers and worked with AWS and GCP services"
+      "Managed servers and integrated AWS and GCP services"
     ],
-    "summary": "Worked on several web projects, maintained Unity projects, built a C# WinForms barcode reader program and handled server maintenance and AWS and GCP integration.",
+    "summary": "Worked on several web projects, maintained Unity projects, built a C# WinForms barcode reader, and handled server management and AWS and GCP integration.",
     "stack": ["C#", "Unity", "WinForms", "AWS", "GCP"]
   }
 }
