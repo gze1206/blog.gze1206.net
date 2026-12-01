@@ -1,4 +1,5 @@
 ---
+import ImagePlaceholder from './ImagePlaceholder.astro';
 import type { CollectionEntry } from 'astro:content';
 import ListLayout from '../layouts/ListLayout.astro';
 import YouTubeEmbed from '../islands/YouTubeEmbed.astro';
@@ -86,7 +87,7 @@ const metaRows = [
     </p>
 
     {
-      cover && (
+      cover ? (
         <img
           class="detail__cover"
           src={cover.src}
@@ -94,6 +95,8 @@ const metaRows = [
           width={cover.width}
           height={cover.height}
         />
+      ) : (
+        <ImagePlaceholder class="detail__cover" title={data.title} stack={data.stack} />
       )
     }
 

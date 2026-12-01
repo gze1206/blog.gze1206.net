@@ -1,4 +1,6 @@
 ---
+import ImagePlaceholder from './ImagePlaceholder.astro';
+import { portfolioCover } from '../lib/portfolio-cover';
 import type { CollectionEntry } from 'astro:content';
 import ListLayout from '../layouts/ListLayout.astro';
 import { langFromPath, localizePath } from '../lib/i18n';
@@ -20,10 +22,20 @@ const pair = localizePath(en ? 'ko' : 'en', `/experience/${experience.id}`);
 const period = formatPeriod(experience.data.period, lang);
 
 const portfolio = await getPortfolio();
-const projects = data.projects.flatMap((id) => {
-  const entry = portfolio.find((item) => item.id === id);
-  return entry ? [{ id, data: localizePortfolio(entry.data, lang) }] : [];
-});
+const projects = await Promise.all(
+  data.projects.flatMap((id) => {
+    const entry = portfolio.find((item) => item.id === id);
+    if (!entry) return [];
+    const localized = localizePortfolio(entry.data, lang);
+    return [
+      portfolioCover(localized).then((cover) => ({
+        id,
+        data: localized,
+        cover: cover ?? localized.media[0],
+      })),
+    ];
+  }),
+);
 
 // 이전·다음은 같은 종류(경력끼리, 학력끼리)에서 최신 순으로 오간다.
 const sameKind = (await getVisibleExperiences()).filter(
@@ -106,19 +118,38 @@ const metaRows = [
             {projects.map((project) => (
               <li>
                 <a class="related-card" href={localizePath(lang, `/portfolio/${project.id}`)}>
-                  <span class="related-card__title">{project.data.title}</span>
-                  <span class="related-card__tagline">
-                    {portfolioSummary(cardTagline(project.data))
-                      .map((part) => part.text)
-                      .join('')}
-                  </span>
-                  {project.data.achievement && (
-                    <span class="related-card__result">
-                      {highlightFigures(project.data.achievement).map((part) =>
-                        part.strong ? <strong>{part.text}</strong> : part.text,
-                      )}
-                    </span>
+                  {project.cover ? (
+                    <img
+                      class="related-card__thumb"
+                      src={project.cover.src}
+                      alt=""
+                      width={project.cover.width}
+                      height={project.cover.height}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <ImagePlaceholder
+                      class="related-card__thumb"
+                      title={project.data.title}
+                      stack={project.data.stack}
+                    />
                   )}
+                  <span class="related-card__text">
+                    <span class="related-card__title">{project.data.title}</span>
+                    <span class="related-card__tagline">
+                      {portfolioSummary(cardTagline(project.data))
+                        .map((part) => part.text)
+                        .join('')}
+                    </span>
+                    {project.data.achievement && (
+                      <span class="related-card__result">
+                        {highlightFigures(project.data.achievement).map((part) =>
+                          part.strong ? <strong>{part.text}</strong> : part.text,
+                        )}
+                      </span>
+                    )}
+                  </span>
                 </a>
               </li>
             ))}

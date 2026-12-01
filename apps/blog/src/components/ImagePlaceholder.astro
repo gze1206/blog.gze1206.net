@@ -1,0 +1,23 @@
+---
+/**
+ * 대표 이미지가 없는 항목의 자리표시(NOR-268). 이미지가 쓰이는 모든 곳이 이 컴포넌트 하나를 쓴다.
+ *
+ * 호출부가 이미지와 같은 크기 클래스(`portfolio-hero__image` 등)를 `class` 로 넘기므로, 이미지가
+ * 있는 항목과 종횡비·높이가 같다. 그래서 캐러셀에서 슬라이드마다 본문 위치가 달라지지 않는다.
+ * 장식이므로 스크린리더에서는 숨긴다. 같은 정보(프로젝트명·기술)가 본문에 있다.
+ */
+import { placeholderMark, placeholderStack } from '../lib/image-placeholder';
+
+interface Props {
+  title: string;
+  stack?: readonly string[] | undefined;
+  class?: string | undefined;
+}
+const { title, stack, class: className } = Astro.props;
+const stackText = placeholderStack(stack);
+---
+
+<div class:list={['image-placeholder', className]} data-placeholder aria-hidden="true">
+  <span class="image-placeholder__mark">{placeholderMark(title)}</span>
+  {stackText && <span class="image-placeholder__stack">{stackText}</span>}
+</div>
