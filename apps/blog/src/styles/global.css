@@ -3178,6 +3178,7 @@ pre.astro-code:hover > .code-copy-btn {
 /* 본편으로 바로 가는 링크는 주된 행동이므로 윤곽 있는 버튼으로 강조한다(NOR-279). */
 .meta-panel__links a[data-kind='play'],
 .portfolio-card__links a[data-kind='play'] {
+  display: inline-block;
   padding: 0.125rem 0.75rem;
   border: 1px solid var(--theme-accent);
   border-radius: 999px;
