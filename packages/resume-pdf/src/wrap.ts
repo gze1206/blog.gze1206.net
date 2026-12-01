@@ -8,7 +8,7 @@
 const MAX_WORD = 24;
 const WORD_TAIL = /\S+$/u;
 /** 줄 머리에 오면 안 되는 문장부호(금칙). 넘치면 앞 글자와 함께 다음 줄로 간다. */
-const NO_LINE_START = /^[,.;:!?)\]}'"”’、。]$/u;
+const NO_LINE_START = /^[,.;:!?)\]}”’、。]$/u;
 
 export function wrapText(
   value: string,
@@ -24,11 +24,20 @@ export function wrapText(
         if (word && word.length < line.length && word.length <= MAX_WORD && /\S/u.test(character)) {
           result.push(line.slice(0, line.length - word.length).trimEnd());
           line = word + character;
-        } else if (NO_LINE_START.test(character) && Array.from(line).length > 1) {
+        } else if (
+          NO_LINE_START.test(character) &&
+          Array.from(line).length > 1 &&
+          !/\s$/u.test(line)
+        ) {
+          // 줄머리 금칙 문장부호는 앞 글자(와 앞의 금칙 문장부호들)를 데리고 다음 줄로 간다.
           const body = Array.from(line);
-          const last = body.pop() ?? '';
+          let tail = character;
+          while (body.length > 1 && NO_LINE_START.test(body[body.length - 1] ?? '')) {
+            tail = (body.pop() ?? '') + tail;
+          }
+          tail = (body.pop() ?? '') + tail;
           result.push(body.join('').trimEnd());
-          line = last + character;
+          line = tail;
         } else {
           result.push(line.trimEnd());
           line = character.trimStart();

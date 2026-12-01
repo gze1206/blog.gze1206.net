@@ -39,5 +39,7 @@ describe('기본 타이포(한국어 줄바꿈)', () => {
 
   it('NOR-273 AC-4: 코드는 한국어 규칙의 영향을 받지 않는다', () => {
     expect(declarationsOf('pre')).toMatch(/word-break\s*:\s*normal/u);
+    // 본문 속 인라인 code 는 한글 단어가 keep-all 을 이어받아야 한다.
+    expect(declarationsOf('code')).not.toMatch(/word-break/u);
   });
 });

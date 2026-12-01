@@ -37,4 +37,16 @@ describe('wrapText', () => {
       'today',
     ]);
   });
+
+  it('NOR-273 AC-5: 여는 따옴표가 줄 끝에서 넘쳐도 줄이 공백으로 시작하지 않는다', () => {
+    const lines = wrapText('가나다라마바사 "엔진"을 만들었다', 80, measure);
+    for (const line of lines) expect(line).toBe(line.trimStart());
+    expect(lines.join(' ').split(/\s+/u)).toEqual(['가나다라마바사', '"엔진"을', '만들었다']);
+  });
+
+  it('NOR-273 AC-5: 줄 전체가 한 단어여도 줄머리에 닫는 문장부호가 연달아 오지 않는다', () => {
+    const lines = wrapText('가나다라마바사아자차.)', 100, measure);
+    for (const line of lines) expect(line).not.toMatch(/^[.)]/u);
+    expect(lines.join('')).toBe('가나다라마바사아자차.)');
+  });
 });

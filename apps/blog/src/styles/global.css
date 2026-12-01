@@ -82,9 +82,7 @@ figcaption {
   text-wrap: pretty;
 }
 pre,
-code,
-kbd,
-samp {
+pre code {
   word-break: normal;
 }
 
