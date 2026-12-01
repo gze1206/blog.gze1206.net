@@ -24,7 +24,7 @@
     }
   ],
   "stack": ["TypeScript", "Three.js", "Peer.js"],
-  "links": [{ "demo": "https://noru0806.itch.io/glitch-trick" }],
+  "links": [{ "play": "https://noru0806.itch.io/glitch-trick" }],
   "media": [
     {
       "src": "/img/portfolio/desktop-en-set-intro-c02dfcb0da4c6027.webp",
