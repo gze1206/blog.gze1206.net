@@ -65,7 +65,8 @@ test('NOR-267 AC-7 목록에서 상세로 갔다 돌아와도 캐러셀·테마�
 });
 
 test.describe('스크롤 등장', () => {
-  test.use({ viewport: { width: 1366, height: 800 } });
+  // 목록이 한 화면에 다 들어가지 않도록 낮은 화면으로 둔다(카드 수와 글꼴에 기대지 않는다).
+  test.use({ viewport: { width: 1366, height: 480 } });
 
   test('NOR-267 AC-8 첫 화면 아래만 대기했다가 스크롤하면 나타난다', async ({ page }) => {
     await page.goto('/blog');
@@ -75,7 +76,7 @@ test.describe('스크롤 등장', () => {
     const tops = await pending.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().top),
     );
-    for (const top of tops) expect(top).toBeGreaterThanOrEqual(800 - 1);
+    for (const top of tops) expect(top).toBeGreaterThanOrEqual(480 - 1);
     const heightBefore = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.evaluate(async () => {
       for (let y = 0; y <= document.documentElement.scrollHeight; y += 400) {

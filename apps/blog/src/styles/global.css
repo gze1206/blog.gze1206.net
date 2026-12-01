@@ -3688,8 +3688,9 @@ img.related-card__thumb {
     box-shadow var(--motion-duration-base) var(--motion-ease-standard),
     transform var(--motion-duration-base) var(--motion-ease-emphasized);
 }
+/* 마우스로 누른 뒤에도 남는 :focus-within 이 아니라 키보드 포커스(:focus-visible)가 안에 있을 때만 뜬다. */
 .portfolio-card:hover,
-.portfolio-card:focus-within,
+.portfolio-card:has(:focus-visible),
 .related-card:hover,
 .related-card:focus-visible {
   border-color: var(--theme-border-strong);
@@ -3755,7 +3756,7 @@ img.related-card__thumb {
   }
   :where(button, [role='button']):active:not(:disabled),
   .portfolio-card:hover,
-  .portfolio-card:focus-within,
+  .portfolio-card:has(:focus-visible),
   .related-card:hover,
   .related-card:focus-visible {
     transform: none;

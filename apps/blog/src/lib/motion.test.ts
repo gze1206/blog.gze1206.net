@@ -55,14 +55,14 @@ describe('matchMorphItem', () => {
   const items = [{ href: '/portfolio/a' }, { href: '/portfolio/b/' }, { href: '/blog/c' }];
 
   it('NOR-267 AC-3: 목적지와 같은 href 의 항목 하나를 찾는다', () => {
-    expect(matchMorphItem(items, 'https://gze1206.net/portfolio/a')).toBe(items[0]);
-    expect(matchMorphItem(items, '/portfolio/b')).toBe(items[1]);
-    expect(matchMorphItem(items, '/blog/c?ref=1')).toBe(items[2]);
+    expect(matchMorphItem(items, 'https://gze1206.net/portfolio/a', pathKey)).toBe(items[0]);
+    expect(matchMorphItem(items, '/portfolio/b', pathKey)).toBe(items[1]);
+    expect(matchMorphItem(items, '/blog/c?ref=1', pathKey)).toBe(items[2]);
   });
 
   it('NOR-267 AC-3: 없으면 null 이다', () => {
-    expect(matchMorphItem(items, '/portfolio/zzz')).toBeNull();
-    expect(matchMorphItem([], '/portfolio/a')).toBeNull();
+    expect(matchMorphItem(items, '/portfolio/zzz', pathKey)).toBeNull();
+    expect(matchMorphItem([], '/portfolio/a', pathKey)).toBeNull();
   });
 });
 

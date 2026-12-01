@@ -29,13 +29,18 @@ export function pathKey(input: string): string {
   return pathname.replace(/\/+$/u, '') || '/';
 }
 
-/** 목적지 경로와 같은 `href` 를 가진 항목 하나를 찾는다. 없으면 `null`. */
+/**
+ * 목적지 경로와 같은 `href` 를 가진 항목 하나를 찾는다. 없으면 `null`.
+ * 비교 키 함수를 인자로 받는 것은 이 함수가 `toString` 으로 인라인 스크립트에 주입되기 때문이다.
+ * 밖의 이름을 참조하면 번들러가 이름을 바꿀 때 주입된 쪽에서 깨진다.
+ */
 export function matchMorphItem<T extends { href: string }>(
   items: readonly T[],
   target: string,
+  keyOf: (href: string) => string,
 ): T | null {
-  const key = pathKey(target);
-  return items.find((item) => pathKey(item.href) === key) ?? null;
+  const key = keyOf(target);
+  return items.find((item) => keyOf(item.href) === key) ?? null;
 }
 
 /** 목록에서 `index` 번째 항목의 등장 지연(ms). */
