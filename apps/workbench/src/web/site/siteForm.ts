@@ -32,6 +32,15 @@ export type SiteField =
       /** 비우면 빈 배열 대신 키를 지운다. 스키마가 빈 배열을 받지 않는 선택 목록에 쓴다. */
       readonly optional?: boolean;
     }
+  /** 정해진 값 가운데 하나를 고른다. 비우면 키를 지운다(NOR-262). */
+  | {
+      readonly key: string;
+      readonly label: string;
+      readonly type: 'select';
+      readonly options: readonly { readonly value: string; readonly label: string }[];
+      /** 키가 없을 때 목록에서 보이는 값. */
+      readonly defaultValue: string;
+    }
   | {
       readonly key: string;
       readonly label: string;
@@ -117,7 +126,16 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     },
   ],
   experience: [
-    { key: 'kind', label: '구분 (experience 또는 education)', type: 'text', optional: true },
+    {
+      key: 'kind',
+      label: '구분',
+      type: 'select',
+      options: [
+        { value: 'experience', label: '경력' },
+        { value: 'education', label: '학력' },
+      ],
+      defaultValue: 'experience',
+    },
     { key: 'organization', label: '회사', type: 'text' },
     { key: 'role', label: '역할', type: 'text' },
     {
@@ -268,6 +286,8 @@ export function toFormValue(field: SiteField, data: Data): FormValue {
   switch (field.type) {
     case 'boolean':
       return value === undefined ? (field.defaultValue ?? false) : value === true;
+    case 'select':
+      return typeof value === 'string' && value !== '' ? value : field.defaultValue;
     case 'lines':
       return Array.isArray(value) ? value.map(String).join('\n') : '';
     case 'paragraphs':
@@ -323,6 +343,10 @@ export function applyFormValue(
   switch (field.type) {
     case 'boolean':
       next[field.key] = value === true;
+      return next;
+    case 'select':
+      if (value === '') Reflect.deleteProperty(next, field.key);
+      else next[field.key] = String(value);
       return next;
     case 'lines': {
       const lines = String(value)

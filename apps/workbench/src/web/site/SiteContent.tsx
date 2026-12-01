@@ -27,6 +27,7 @@ import {
 } from './siteForm.js';
 import { DiffView } from '../diff/DiffView.js';
 import { trackPublish } from '../publish/trackPublish.js';
+import { entryKey, mergePending, type PendingChange } from './pendingMerge.js';
 
 const COLLECTIONS: readonly { id: SiteCollection; label: string }[] = [
   { id: 'profile', label: '프로필' },
@@ -36,10 +37,6 @@ const COLLECTIONS: readonly { id: SiteCollection; label: string }[] = [
 ];
 
 type Data = Readonly<Record<string, unknown>>;
-
-function entryKey(entry: { readonly collection: string; readonly id: string }): string {
-  return `${entry.collection}/${entry.id}`;
-}
 
 /**
  * 파일 이름 칸 (NOR-220 AC-3). 새 항목은 언제나, 기존 항목은 경력·포트폴리오만 바꿀 수 있다.
@@ -292,6 +289,23 @@ function FieldInput({
         {field.label}
       </label>
     );
+  if (field.type === 'select')
+    return (
+      <label className="block text-sm font-medium">
+        {field.label}
+        <select
+          className={inputClass}
+          onChange={(event) => onChange(event.target.value)}
+          value={typeof value === 'string' ? value : ''}
+        >
+          {field.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
   if (field.type === 'rows') {
     const rows = Array.isArray(value) ? value : [];
     // 행은 id 로 찾고 최신 행 목록에 적용한다. 올리는 사이 행을 지우거나 고쳐도 엉뚱한 행을 바꾸지 않는다.
@@ -455,31 +469,6 @@ interface Current {
   readonly originalId: string;
   /** 발행했지만 아직 반영되지 않은 항목이면 다시 검토하지 않는다. */
   readonly pending: boolean;
-}
-
-/** 발행했지만 main 에 아직 없는 변경(NOR-220 AC-4). */
-interface PendingChange {
-  readonly key: string;
-  readonly entry: SiteEntryData | null;
-  readonly removed: string | null;
-}
-
-/** main 목록에 아직 반영되지 않은 발행을 겹쳐 보인다. 반영된 것은 대기에서 뺀다. */
-function mergePending(
-  main: readonly SiteEntryData[],
-  pending: readonly PendingChange[],
-): { entries: SiteEntryData[]; pending: PendingChange[] } {
-  const byKey = new Map(main.map((entry) => [entryKey(entry), entry]));
-  const waiting = pending.filter((change) => {
-    const landed = change.entry
-      ? JSON.stringify(byKey.get(change.key)?.data) === JSON.stringify(change.entry.data)
-      : !byKey.has(change.key);
-    return !(landed && (change.removed === null || !byKey.has(change.removed)));
-  });
-  const hidden = new Set(waiting.flatMap((change) => [change.key, change.removed ?? '']));
-  const entries = main.filter((entry) => !hidden.has(entryKey(entry)));
-  for (const change of waiting) if (change.entry) entries.push(change.entry);
-  return { entries, pending: waiting };
 }
 
 /** 사이트 콘텐츠 편집·발행 화면 (NOR-208 AC-6·7). */

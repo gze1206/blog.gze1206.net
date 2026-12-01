@@ -228,3 +228,28 @@ describe('NOR-259 요약 필드 칸', () => {
     }
   });
 });
+
+describe('경력 구분 선택 목록', () => {
+  it('NOR-262 AC-3: 구분은 경력·학력 선택 목록이고 비우면 키를 쓰지 않는다', async () => {
+    const { SITE_FIELDS, applyFormValue } = await form();
+    const field = SITE_FIELDS.experience.find((item) => item.key === 'kind');
+    expect(field).toMatchObject({ type: 'select' });
+    if (field?.type !== 'select') throw new Error('kind is not a select');
+    expect(field.options.map((option) => option.value)).toEqual(['experience', 'education']);
+    expect(applyFormValue({ organization: 'a' }, field, 'education')).toEqual({
+      organization: 'a',
+      kind: 'education',
+    });
+    expect(applyFormValue({ organization: 'a', kind: 'education' }, field, '')).toEqual({
+      organization: 'a',
+    });
+  });
+
+  it('NOR-262 AC-4: 키가 없는 구분은 경력으로 보인다', async () => {
+    const { SITE_FIELDS, toFormValue } = await form();
+    const field = SITE_FIELDS.experience.find((item) => item.key === 'kind');
+    if (!field) throw new Error('missing kind');
+    expect(toFormValue(field, { organization: 'a' })).toBe('experience');
+    expect(toFormValue(field, { kind: 'education' })).toBe('education');
+  });
+});
