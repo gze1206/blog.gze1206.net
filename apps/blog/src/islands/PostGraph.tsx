@@ -211,10 +211,15 @@ export default function PostGraph({ model, copy, initialFilter }: Props) {
     const counts = new Map<string, number>();
     for (const node of nodes)
       for (const tag of node.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-    return [...counts.entries()]
-      .filter(([tag, count]) => count >= 2 || tag === filter.tag)
+    const top = [...counts.entries()]
+      .filter(([, count]) => count >= 2)
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], lang))
       .slice(0, 40);
+    // 분류 지도에서 넘어온 태그는 글이 1편이거나 상위 40개 밖이어도 select 에 남긴다.
+    const active = filter.tag;
+    if (active !== null && !top.some(([tag]) => tag === active))
+      top.push([active, counts.get(active) ?? 0]);
+    return top;
   }, [nodes, lang, filter.tag]);
   const seriesList = useMemo(() => {
     const map = new Map<string, string>();
@@ -472,7 +477,9 @@ export default function PostGraph({ model, copy, initialFilter }: Props) {
                       data-id={node.id}
                       onMouseEnter={() => setHover(index)}
                       onMouseLeave={() => setHover(null)}
-                      onFocus={() => {
+                      onFocus={(event) => {
+                        // 마우스 클릭으로 받은 포커스는 호버가 대신한다. 키보드 포커스만 남긴다.
+                        if (!event.currentTarget.matches(':focus-visible')) return;
                         setFocused(index);
                         ensureVisible(index);
                       }}

@@ -92,9 +92,12 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
 
   const profile: LabelProfile = scale >= 0.8 ? 'wide' : 'narrow';
   const tier = [...LABEL_ZOOMS].reverse().find((z) => z <= transform.k + 1e-6) ?? 1;
-  const tabStop = selected ?? categories[0]?.index ?? 0;
+  const tabStop =
+    selected ?? categories.find(({ index }) => enabled.has(index))?.index ?? [...enabled][0] ?? 0;
 
   const select = (index: number | null) => {
+    // 필터에서 빠진 노드를 고르면(관련 태그 버튼 등) 필터를 풀어 선택과 라벨이 사라지지 않게 한다.
+    if (index !== null && !enabled.has(index)) setCommunity(null);
     setSelected(index);
     const node = index === null ? undefined : nodes[index];
     if (node !== undefined) ensureVisible(node.x, node.y);
@@ -115,7 +118,7 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
       }
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      select(index);
+      select(index === selected ? null : index);
     } else if (event.key === 'Escape') {
       setSelected(null);
     } else if (event.key === '+' || event.key === '=') zoomBy(1.6);
@@ -295,7 +298,9 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
                     data-id={node.id}
                     onMouseEnter={() => setHover(index)}
                     onMouseLeave={() => setHover(null)}
-                    onFocus={() => {
+                    onFocus={(event) => {
+                      // 마우스 클릭으로 받은 포커스는 호버가 대신한다. 키보드 포커스만 강조·툴팁을 남긴다.
+                      if (!event.currentTarget.matches(':focus-visible')) return;
                       setFocused(index);
                       ensureVisible(node.x, node.y);
                     }}
