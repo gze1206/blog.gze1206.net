@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import PDFDocument from 'pdfkit';
 import { createRequire } from 'node:module';
 import { publicPortfolioSummary } from '@gze1206/content-contract/portfolio-summary';
+import { wrapText } from './wrap.ts';
 
 export interface ResumeSource {
   profile: unknown;
@@ -24,9 +25,6 @@ export interface Resume {
   projects: { id: string; data: z.output<typeof portfolioSchema> }[];
   portfolioProjectIds: string[];
 }
-
-const WORD_CHAR = /[A-Za-z0-9.+#_\-/()]/u;
-const WORD_TAIL = /[A-Za-z0-9.+#_\-/()]+$/u;
 
 export type ContactIconKind = 'mail' | 'github' | 'solvedac' | 'steam' | 'blog' | 'link';
 
@@ -137,25 +135,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   };
   const lines = (value: string, width: number, size = 10, bold = false): string[] => {
     doc.font(bold ? 'bold' : 'regular').fontSize(size);
-    const result: string[] = [];
-    for (const paragraph of value.split('\n')) {
-      let line = '';
-      for (const character of paragraph) {
-        if (line && measuredWidth(line + character, size, bold) > width) {
-          // 영문 단어가 줄 끝에서 잘리지 않도록 단어째 다음 줄로 넘긴다.
-          const word = WORD_TAIL.exec(line)?.[0] ?? '';
-          if (word && word.length < line.length && word.length <= 24 && WORD_CHAR.test(character)) {
-            result.push(line.slice(0, line.length - word.length).trimEnd());
-            line = word + character;
-          } else {
-            result.push(line.trimEnd());
-            line = character.trimStart();
-          }
-        } else line += character;
-      }
-      result.push(line);
-    }
-    return result;
+    return wrapText(value, width, (text) => measuredWidth(text, size, bold));
   };
   const write = (
     value: string,
