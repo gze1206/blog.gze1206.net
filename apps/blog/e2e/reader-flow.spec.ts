@@ -7,7 +7,7 @@ const top = async (page: import('@playwright/test').Page, selector: string) =>
 
 for (const lang of ['', '/en']) {
   for (const width of WIDTHS) {
-    test(`NOR-266 AC-4·AC-5: ${lang || '/ko'} ${width}px 소개는 행동 영역이 경력보다 위, 책은 경력보다 아래`, async ({
+    test(`NOR-266 AC-4, NOR-266 AC-5: ${lang || '/ko'} ${width}px 소개는 행동 영역이 경력보다 위, 책은 경력보다 아래`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
