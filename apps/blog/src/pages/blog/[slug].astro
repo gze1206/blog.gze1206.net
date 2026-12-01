@@ -10,9 +10,11 @@ import { render } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
 import SeriesNav from '../../components/SeriesNav.astro';
 import PostComments from '../../components/PostComments.astro';
+import RelatedPosts from '../../components/RelatedPosts.astro';
 import { getVisiblePosts, type Post } from '../../lib/content';
 import { derivePostDetail } from '../../lib/post-detail';
 import { buildSeriesNav, type SeriesNavigation } from '../../lib/series-nav';
+import { buildRelatedPosts } from '../../lib/related-posts';
 
 export const getStaticPaths = (async () => {
   const posts = await getVisiblePosts();
@@ -27,6 +29,7 @@ export const getStaticPaths = (async () => {
        * 중간에 끼어 있어도 그 편을 건너뛴다.
        */
       seriesNav: buildSeriesNav(posts, post.data.slug),
+      related: buildRelatedPosts(posts, post),
     },
   }));
 }) satisfies GetStaticPaths;
@@ -34,9 +37,10 @@ export const getStaticPaths = (async () => {
 interface Props {
   post: Post;
   seriesNav: SeriesNavigation<Post> | null;
+  related: Post[];
 }
 
-const { post, seriesNav } = Astro.props;
+const { post, seriesNav, related } = Astro.props;
 
 /**
  * `headings` 는 **렌더러가 실제로 붙인 헤딩 id** 다(`.md` 는 rehype, `.mdoc` 은 Markdoc
@@ -55,5 +59,6 @@ const detail = derivePostDetail({
 <PostLayout post={post} detail={detail}>
   <Content />
   <SeriesNav slot="after-content" nav={seriesNav} />
+  <RelatedPosts slot="after-content" posts={related} lang="ko" />
   <PostComments slot="after-content" slug={post.data.slug} />
 </PostLayout>

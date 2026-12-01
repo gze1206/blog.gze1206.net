@@ -100,6 +100,19 @@ const metaRows = [
       )
     }
 
+    {
+      data.achievement && (
+        <aside class="key-result" aria-label={en ? 'Key result' : '대표 성과'}>
+          <p class="key-result__label">{en ? 'Key result' : '대표 성과'}</p>
+          <p class="key-result__text">
+            {highlightFigures(data.achievement).map((part) =>
+              part.strong ? <strong>{part.text}</strong> : part.text,
+            )}
+          </p>
+        </aside>
+      )
+    }
+
     <dl class="meta-panel">
       {
         metaRows.map((row) => (
@@ -154,19 +167,6 @@ const metaRows = [
         )
       }
     </dl>
-
-    {
-      data.achievement && (
-        <aside class="key-result" aria-label={en ? 'Key result' : '대표 성과'}>
-          <p class="key-result__label">{en ? 'Key result' : '대표 성과'}</p>
-          <p class="key-result__text">
-            {highlightFigures(data.achievement).map((part) =>
-              part.strong ? <strong>{part.text}</strong> : part.text,
-            )}
-          </p>
-        </aside>
-      )
-    }
 
     <section class="detail__section" aria-labelledby="overview-heading">
       <h2 id="overview-heading" class="detail__title">{en ? 'Overview' : '개요'}</h2>

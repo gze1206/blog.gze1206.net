@@ -18,7 +18,7 @@ test('프로젝트와 공개 경력 상세를 양쪽 언어로 탐색한다', as
 
 test('소개 페이지가 실제 공개 PDF를 제공한다', async ({ page, request }) => {
   await page.goto('/about');
-  await expect(page.getByRole('link', { name: '경력기술서 다운로드 (PDF) →' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: '경력기술서 다운로드 (PDF)' })).toHaveAttribute(
     'href',
     '/resume.pdf',
   );

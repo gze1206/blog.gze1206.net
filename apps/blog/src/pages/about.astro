@@ -64,19 +64,120 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
   languageSwitch={pair}
 >
   <div class="about">
-    <section class="about__body" aria-labelledby="about-intro-heading">
+    <section class="about__intro" aria-labelledby="about-intro-heading">
       <h2 id="about-intro-heading" class="sr-only">{en ? 'About' : '소개'}</h2>
-      {paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+      <p class="about__lead">{paragraphs[0]}</p>
 
-      <p class="about__more">
-        <a href={localizePath(lang, portfolioPath())} class="home-text-link"
-          >{en ? 'See portfolio →' : '포트폴리오 보기 →'}</a
-        >
-        <a href="/resume.pdf" download class="home-text-link"
-          >{en ? 'Download resume (Korean PDF) →' : '경력기술서 다운로드 (PDF) →'}</a
-        >
-      </p>
+      <div class="about__actions">
+        <ul class="about__cta">
+          <li>
+            <a href={localizePath(lang, portfolioPath())} class="about__cta-primary"
+              >{en ? 'See portfolio →' : '포트폴리오 보기 →'}</a
+            >
+          </li>
+          <li>
+            <a href="/resume.pdf" download class="about__cta-secondary"
+              >{en ? 'Download resume (Korean PDF)' : '경력기술서 다운로드 (PDF)'}</a
+            >
+          </li>
+        </ul>
+        {
+          profile.data.links.length > 0 && (
+            <ul class="about__contacts" aria-label={en ? 'Contact & profiles' : '연락과 프로필'}>
+              {profile.data.links.map((link) => (
+                <li>
+                  <a href={link.url} rel="me noopener noreferrer">
+                    <span>{link.label}</span>
+                    {link.handle && <span class="about__handle">{link.handle}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
     </section>
+
+    {
+      [
+        {
+          entries: careers,
+          className: 'about__career',
+          id: 'about-career-heading',
+          heading: en ? 'Experience' : '경력',
+        },
+      ].map(
+        ({ entries, className, id, heading }) =>
+          entries.length > 0 && (
+            <section class={className} aria-labelledby={id}>
+              <h2 id={id} class="taxonomy-section__title">
+                {heading}
+              </h2>
+              <ol class="career-timeline">
+                {entries.map((experience) => (
+                  <li>
+                    <article class="career-entry">
+                      <span class="career-entry__period">
+                        {formatPeriod(experience.data.period, lang)}
+                      </span>
+                      <div class="career-entry__main">
+                        <h3 class="career-entry__organization">{experience.data.organization}</h3>
+                        <p class="career-entry__role">{experience.data.role}</p>
+                        {experience.data.summary && (
+                          <p class="career-entry__summary-text">{experience.data.summary}</p>
+                        )}
+                        {experience.data.stack && experience.data.stack.length > 0 && (
+                          <ul
+                            class="portfolio-card__stack career-entry__stack"
+                            aria-label={en ? 'Tech stack' : '기술 스택'}
+                          >
+                            {experience.data.stack.slice(0, 4).map((item) => (
+                              <li class="stack-token">{item}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {!experience.data.summary && (
+                          <ul class="career-entry__highlights">
+                            {experience.data.highlights.slice(0, 2).map((highlight) => (
+                              <li>{highlight}</li>
+                            ))}
+                          </ul>
+                        )}
+                        <a
+                          class="home-text-link career-entry__link"
+                          href={localizePath(lang, `/experience/${experience.id}`)}
+                        >
+                          {experience.kind === 'education'
+                            ? en
+                              ? 'Details →'
+                              : '자세히 보기 →'
+                            : en
+                              ? 'Experience details →'
+                              : '경력 자세히 보기 →'}
+                          <span class="sr-only"> — {experience.data.organization}</span>
+                        </a>
+                      </div>
+                    </article>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ),
+      )
+    }
+
+    {
+      paragraphs.length > 1 && (
+        <section class="about__body" aria-labelledby="about-story-heading">
+          <h2 id="about-story-heading" class="taxonomy-section__title">
+            {en ? 'More about me' : '조금 더 소개하자면'}
+          </h2>
+          {paragraphs.slice(1).map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </section>
+      )
+    }
 
     <section class="about__skills" aria-labelledby="about-skills-heading">
       <h2 id="about-skills-heading" class="about__side-heading">
@@ -106,79 +207,8 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
       }
     </section>
 
-    <aside class="about__side">
-      {
-        recentBooks.length > 0 && (
-          <section aria-labelledby="about-reading-heading">
-            <h2 id="about-reading-heading" class="about__side-heading">
-              요즘 읽는 것
-            </h2>
-            <ul class="about__reading">
-              {recentBooks.map((book) => (
-                <li>
-                  <a href={booksPath()}>
-                    {book.data.cover ? (
-                      <img
-                        class="about__reading-cover"
-                        {...coverImage(book.data.cover, '2.25rem')}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <span
-                        class={`about__reading-cover book-card__blank book-card__blank--t${spineTone(book.data.title)}`}
-                        aria-hidden="true"
-                      >
-                        <span class="about__reading-spine">{spineTitle(book.data.title)}</span>
-                      </span>
-                    )}
-                    <span class="about__reading-body">
-                      <span class="about__reading-title">{book.data.title}</span>
-                      <span class="about__reading-author">{book.data.authors[0]}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p class="about__more">
-              <a href={booksPath()} class="home-text-link">
-                책장 전체 보기 →
-              </a>
-            </p>
-          </section>
-        )
-      }
-
-      {
-        profile.data.links.length > 0 && (
-          <section aria-labelledby="about-links-heading">
-            <h2 id="about-links-heading" class="about__side-heading">
-              {en ? 'Contact & profiles' : '연락과 프로필'}
-            </h2>
-            <ul class="about__links">
-              {profile.data.links.map((link) => (
-                <li>
-                  <a href={link.url} rel="me noopener noreferrer">
-                    <span>{link.label}</span>
-                    {link.handle && <span class="about__handle">{link.handle}</span>}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
-    </aside>
-
     {
       [
-        {
-          entries: careers,
-          className: 'about__career',
-          id: 'about-career-heading',
-          heading: en ? 'Experience' : '경력',
-        },
         {
           entries: education,
           className: 'about__education',
@@ -244,5 +274,50 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
           ),
       )
     }
+
+    <aside class="about__side">
+      {
+        recentBooks.length > 0 && (
+          <section aria-labelledby="about-reading-heading">
+            <h2 id="about-reading-heading" class="about__side-heading">
+              요즘 읽는 것
+            </h2>
+            <ul class="about__reading">
+              {recentBooks.map((book) => (
+                <li>
+                  <a href={booksPath()}>
+                    {book.data.cover ? (
+                      <img
+                        class="about__reading-cover"
+                        {...coverImage(book.data.cover, '2.25rem')}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span
+                        class={`about__reading-cover book-card__blank book-card__blank--t${spineTone(book.data.title)}`}
+                        aria-hidden="true"
+                      >
+                        <span class="about__reading-spine">{spineTitle(book.data.title)}</span>
+                      </span>
+                    )}
+                    <span class="about__reading-body">
+                      <span class="about__reading-title">{book.data.title}</span>
+                      <span class="about__reading-author">{book.data.authors[0]}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="about__more">
+              <a href={booksPath()} class="home-text-link">
+                책장 전체 보기 →
+              </a>
+            </p>
+          </section>
+        )
+      }
+    </aside>
   </div>
 </ListLayout>
