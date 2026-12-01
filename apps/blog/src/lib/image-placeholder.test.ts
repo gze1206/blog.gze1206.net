@@ -14,6 +14,15 @@ describe('placeholderMark', () => {
     expect(placeholderMark('테')).toBe('테');
   });
 
+  it('NOR-268 AC-1: 이모지·기호·악센트 문자를 쪼개거나 이니셜로 삼지 않는다', () => {
+    expect(placeholderMark('A 🎮Game')).toBe('AG');
+    expect(placeholderMark('🎮 Game')).toBe('G');
+    expect(placeholderMark('(Beta) Foo')).toBe('BF');
+    expect(placeholderMark('Édition Spéciale')).toBe('ÉS');
+    expect(placeholderMark('3D Viewer')).toBe('3D');
+    expect(placeholderMark('— — —')).toBe('·');
+  });
+
   it('NOR-268 AC-1: 비어 있으면 가운뎃점이다', () => {
     expect(placeholderMark('')).toBe('·');
     expect(placeholderMark('   ')).toBe('·');
