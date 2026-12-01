@@ -312,7 +312,7 @@ export function App() {
   )?.status;
 
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground md:flex-row">
+    <div className="fixed inset-0 flex flex-col bg-background text-foreground md:flex-row">
       {/* 좁은 화면에서만 보이는 위쪽 막대. 사이드바는 서랍으로 접는다(NOR-233). */}
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface-sunken px-2 md:hidden">
         <button
