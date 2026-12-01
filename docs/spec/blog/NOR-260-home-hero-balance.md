@@ -1,7 +1,7 @@
 ---
 issue: NOR-260
 title: 홈 첫 화면 좌우 균형
-status: in-progress
+status: done
 ---
 
 # NOR-260 — 홈 첫 화면 좌우 균형
