@@ -4,7 +4,7 @@
  */
 export const MAX_SCALE = 5;
 /** 한 번 쓸어 이전·다음이나 닫기로 인정하는 최소 거리(px). */
-export const SWIPE_DISTANCE = 56;
+const SWIPE_DISTANCE = 56;
 /** 우세한 축이 다른 축의 이 배수를 넘어야 방향을 인정한다. */
 const DOMINANCE = 1.4;
 
@@ -13,7 +13,7 @@ export interface Point {
   readonly y: number;
 }
 
-export interface Size {
+interface Size {
   readonly width: number;
   readonly height: number;
 }
@@ -22,7 +22,7 @@ export interface Transform extends Point {
   readonly scale: number;
 }
 
-export type ReleaseAction = 'prev' | 'next' | 'close' | 'none';
+type ReleaseAction = 'prev' | 'next' | 'close' | 'none';
 
 export function positionLabel(index: number, total: number): string {
   return `${index + 1} / ${total}`;
