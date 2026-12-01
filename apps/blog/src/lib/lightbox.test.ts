@@ -35,8 +35,8 @@ describe('NOR-280 라이트박스 순수 로직', () => {
     const box = { width: 400, height: 300 };
     const view = { width: 800, height: 600 };
     expect(clampPan({ x: 999, y: 999 }, 1, box, view)).toEqual({ x: 0, y: 0 });
-    expect(clampPan({ x: 999, y: -999 }, 2, box, view)).toEqual({ x: 200, y: -150 });
-    expect(clampPan({ x: 10, y: 20 }, 2, box, view)).toEqual({ x: 10, y: 20 });
+    expect(clampPan({ x: 999, y: -999 }, 3, box, view)).toEqual({ x: 200, y: -150 });
+    expect(clampPan({ x: 10, y: 20 }, 3, box, view)).toEqual({ x: 10, y: 20 });
   });
 
   it('NOR-280 AC-4: 커서 기준 확대는 커서 아래 점을 고정한다', () => {
