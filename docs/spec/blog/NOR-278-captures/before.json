@@ -1,0 +1,242 @@
+[
+  {
+    "path": "/",
+    "speed": "slow",
+    "elements": 3,
+    "seen": 3,
+    "blankMsMax": 133,
+    "blankMsTotal": 350,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": 0.87
+  },
+  {
+    "path": "/",
+    "speed": "normal",
+    "elements": 3,
+    "seen": 3,
+    "blankMsMax": 117,
+    "blankMsTotal": 350,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": 0.36
+  },
+  {
+    "path": "/",
+    "speed": "fast",
+    "elements": 3,
+    "seen": 3,
+    "blankMsMax": 117,
+    "blankMsTotal": 350,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": 0.34
+  },
+  {
+    "path": "/",
+    "speed": "jump",
+    "elements": 3,
+    "seen": 3,
+    "blankMsMax": 117,
+    "blankMsTotal": 350,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": 0.35
+  },
+  {
+    "path": "/about",
+    "speed": "slow",
+    "elements": 5,
+    "seen": 5,
+    "blankMsMax": 133,
+    "blankMsTotal": 433,
+    "firstSeenOpacityAvg": 0.23,
+    "shownTopAvg": 0.86
+  },
+  {
+    "path": "/about",
+    "speed": "normal",
+    "elements": 5,
+    "seen": 5,
+    "blankMsMax": 117,
+    "blankMsTotal": 417,
+    "firstSeenOpacityAvg": 0.2,
+    "shownTopAvg": 0.37
+  },
+  {
+    "path": "/about",
+    "speed": "fast",
+    "elements": 5,
+    "seen": 5,
+    "blankMsMax": 117,
+    "blankMsTotal": 417,
+    "firstSeenOpacityAvg": 0.2,
+    "shownTopAvg": 0.09
+  },
+  {
+    "path": "/about",
+    "speed": "jump",
+    "elements": 5,
+    "seen": 5,
+    "blankMsMax": 133,
+    "blankMsTotal": 400,
+    "firstSeenOpacityAvg": 0.2,
+    "shownTopAvg": -0.02
+  },
+  {
+    "path": "/portfolio",
+    "speed": "slow",
+    "elements": 5,
+    "seen": 5,
+    "blankMsMax": 150,
+    "blankMsTotal": 400,
+    "firstSeenOpacityAvg": 0.4,
+    "shownTopAvg": 0.81
+  },
+  {
+    "path": "/portfolio",
+    "speed": "normal",
+    "elements": 5,
+    "seen": 5,
+    "blankMsMax": 150,
+    "blankMsTotal": 384,
+    "firstSeenOpacityAvg": 0.4,
+    "shownTopAvg": 0.2
+  },
+  {
+    "path": "/portfolio",
+    "speed": "fast",
+    "elements": 5,
+    "seen": 5,
+    "blankMsMax": 150,
+    "blankMsTotal": 384,
+    "firstSeenOpacityAvg": 0.4,
+    "shownTopAvg": 0.22
+  },
+  {
+    "path": "/portfolio",
+    "speed": "jump",
+    "elements": 5,
+    "seen": 5,
+    "blankMsMax": 150,
+    "blankMsTotal": 383,
+    "firstSeenOpacityAvg": 0.4,
+    "shownTopAvg": 0.22
+  },
+  {
+    "path": "/portfolio/mabinogi-mobile",
+    "speed": "slow",
+    "elements": 3,
+    "seen": 3,
+    "blankMsMax": 217,
+    "blankMsTotal": 283,
+    "firstSeenOpacityAvg": 0.43,
+    "shownTopAvg": 0.89
+  },
+  {
+    "path": "/portfolio/mabinogi-mobile",
+    "speed": "normal",
+    "elements": 3,
+    "seen": 3,
+    "blankMsMax": 117,
+    "blankMsTotal": 350,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": -0.21
+  },
+  {
+    "path": "/portfolio/mabinogi-mobile",
+    "speed": "fast",
+    "elements": 3,
+    "seen": 3,
+    "blankMsMax": 117,
+    "blankMsTotal": 317,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": -0.2
+  },
+  {
+    "path": "/portfolio/mabinogi-mobile",
+    "speed": "jump",
+    "elements": 3,
+    "seen": 3,
+    "blankMsMax": 117,
+    "blankMsTotal": 317,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": -0.23
+  },
+  {
+    "path": "/blog",
+    "speed": "slow",
+    "elements": 4,
+    "seen": 4,
+    "blankMsMax": 0,
+    "blankMsTotal": 0,
+    "firstSeenOpacityAvg": 1,
+    "shownTopAvg": 0.66
+  },
+  {
+    "path": "/blog",
+    "speed": "normal",
+    "elements": 4,
+    "seen": 4,
+    "blankMsMax": 150,
+    "blankMsTotal": 150,
+    "firstSeenOpacityAvg": 0.75,
+    "shownTopAvg": 0.64
+  },
+  {
+    "path": "/blog",
+    "speed": "fast",
+    "elements": 4,
+    "seen": 4,
+    "blankMsMax": 0,
+    "blankMsTotal": 0,
+    "firstSeenOpacityAvg": 1,
+    "shownTopAvg": 0.66
+  },
+  {
+    "path": "/blog",
+    "speed": "jump",
+    "elements": 4,
+    "seen": 4,
+    "blankMsMax": 0,
+    "blankMsTotal": 0,
+    "firstSeenOpacityAvg": 1,
+    "shownTopAvg": 0.66
+  },
+  {
+    "path": "/blog/c-9-0-record-type",
+    "speed": "slow",
+    "elements": 0,
+    "seen": 0,
+    "blankMsMax": 0,
+    "blankMsTotal": 0,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": null
+  },
+  {
+    "path": "/blog/c-9-0-record-type",
+    "speed": "normal",
+    "elements": 0,
+    "seen": 0,
+    "blankMsMax": 0,
+    "blankMsTotal": 0,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": null
+  },
+  {
+    "path": "/blog/c-9-0-record-type",
+    "speed": "fast",
+    "elements": 0,
+    "seen": 0,
+    "blankMsMax": 0,
+    "blankMsTotal": 0,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": null
+  },
+  {
+    "path": "/blog/c-9-0-record-type",
+    "speed": "jump",
+    "elements": 0,
+    "seen": 0,
+    "blankMsMax": 0,
+    "blankMsTotal": 0,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": null
+  }
+]

@@ -1,0 +1,1138 @@
+[
+  {
+    "case": "홈→소개(루트)",
+    "frames": 33,
+    "durationMs": 551,
+    "minCoverage": 0.835,
+    "lastFrames": [
+      {
+        "t": 501,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.000227266)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 517,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.90353e-05)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 536,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 551,
+        "oldOp": 1,
+        "newOp": 1,
+        "newTy": "none",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      }
+    ],
+    "morphLastStepPx": null,
+    "morphMaxStepPx": null,
+    "series": [
+      {
+        "t": 45,
+        "oldOp": 1,
+        "newOp": 0,
+        "newTy": "matrix(1, 0, 0, 1, 0, 8)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 47,
+        "oldOp": 1,
+        "newOp": 0,
+        "newTy": "matrix(1, 0, 0, 1, 0, 8)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 54,
+        "oldOp": 1,
+        "newOp": 0,
+        "newTy": "matrix(1, 0, 0, 1, 0, 8)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 67,
+        "oldOp": 0.985198,
+        "newOp": 0.149405,
+        "newTy": "matrix(1, 0, 0, 1, 0, 6.38066)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 84,
+        "oldOp": 0.93992,
+        "newOp": 0.282549,
+        "newTy": "matrix(1, 0, 0, 1, 0, 5.01966)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 101,
+        "oldOp": 0.864768,
+        "newOp": 0.399842,
+        "newTy": "matrix(1, 0, 0, 1, 0, 3.9271)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 117,
+        "oldOp": 0.762131,
+        "newOp": 0.503236,
+        "newTy": "matrix(1, 0, 0, 1, 0, 3.0662)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 136,
+        "oldOp": 0.637173,
+        "newOp": 0.594275,
+        "newTy": "matrix(1, 0, 0, 1, 0, 2.39241)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 151,
+        "oldOp": 0.500117,
+        "newOp": 0.673293,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.87009)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 167,
+        "oldOp": 0.36305,
+        "newOp": 0.741236,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.46423)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 184,
+        "oldOp": 0.238755,
+        "newOp": 0.798692,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.14908)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 200,
+        "oldOp": 0.135383,
+        "newOp": 0.847217,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.900168)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 217,
+        "oldOp": 0.0598184,
+        "newOp": 0.887277,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.704015)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 237,
+        "oldOp": 0.0146737,
+        "newOp": 0.919692,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.548907)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 256,
+        "oldOp": 1.02085e-8,
+        "newOp": 0.945132,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.426649)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 273,
+        "oldOp": 0,
+        "newOp": 0.964694,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.329047)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 284,
+        "oldOp": 0,
+        "newOp": 0.978997,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.251716)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 301,
+        "oldOp": 0,
+        "newOp": 0.988791,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.190927)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 317,
+        "oldOp": 0,
+        "newOp": 0.994994,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.142768)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 337,
+        "oldOp": 0,
+        "newOp": 0.998358,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.105114)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 350,
+        "oldOp": 0,
+        "newOp": 0.999728,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0760844)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 367,
+        "oldOp": 0,
+        "newOp": 0.999999,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0536926)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 384,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0368843)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 401,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0243634)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 417,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0153388)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 436,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.00908813)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 451,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.00491088)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 467,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.00232532)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 484,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.000894089)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 501,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.000227266)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 517,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.90353e-05)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 536,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 551,
+        "oldOp": 1,
+        "newOp": 1,
+        "newTy": "none",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      }
+    ]
+  },
+  {
+    "case": "포트폴리오 목록→상세(모핑)",
+    "frames": 33,
+    "durationMs": 513,
+    "minCoverage": 0.835,
+    "lastFrames": [
+      {
+        "t": 463,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.000227103)",
+        "mw": 831.438,
+        "mh": 271.953,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 482,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.94414e-05)",
+        "mw": 831.891,
+        "mh": 271.984,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 496,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0)",
+        "mw": 832,
+        "mh": 272,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 513,
+        "oldOp": 1,
+        "newOp": 1,
+        "newTy": "none",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      }
+    ],
+    "morphLastStepPx": 0.1,
+    "morphMaxStepPx": 54.5,
+    "series": [
+      {
+        "t": 5,
+        "oldOp": 1,
+        "newOp": 0,
+        "newTy": "matrix(1, 0, 0, 1, 0, 8)",
+        "mw": 428,
+        "mh": 240.75,
+        "mOld": 1,
+        "mNew": 0
+      },
+      {
+        "t": 10,
+        "oldOp": 1,
+        "newOp": 0,
+        "newTy": "matrix(1, 0, 0, 1, 0, 8)",
+        "mw": 428,
+        "mh": 240.75,
+        "mOld": 1,
+        "mNew": 0
+      },
+      {
+        "t": 21,
+        "oldOp": 1,
+        "newOp": 0,
+        "newTy": "matrix(1, 0, 0, 1, 0, 8)",
+        "mw": 428,
+        "mh": 240.75,
+        "mOld": 1,
+        "mNew": 0
+      },
+      {
+        "t": 34,
+        "oldOp": 0.985364,
+        "newOp": 0.148618,
+        "newTy": "matrix(1, 0, 0, 1, 0, 6.38899)",
+        "mw": 430.047,
+        "mh": 240.906,
+        "mOld": 0.851382,
+        "mNew": 0.148618
+      },
+      {
+        "t": 46,
+        "oldOp": 0.940258,
+        "newOp": 0.28185,
+        "newTy": "matrix(1, 0, 0, 1, 0, 5.0265)",
+        "mw": 437.719,
+        "mh": 241.5,
+        "mOld": 0.71815,
+        "mNew": 0.28185
+      },
+      {
+        "t": 64,
+        "oldOp": 0.864731,
+        "newOp": 0.399889,
+        "newTy": "matrix(1, 0, 0, 1, 0, 3.92669)",
+        "mw": 454.656,
+        "mh": 242.797,
+        "mOld": 0.600111,
+        "mNew": 0.399889
+      },
+      {
+        "t": 81,
+        "oldOp": 0.762082,
+        "newOp": 0.503276,
+        "newTy": "matrix(1, 0, 0, 1, 0, 3.06588)",
+        "mw": 486.812,
+        "mh": 245.297,
+        "mOld": 0.496724,
+        "mNew": 0.503276
+      },
+      {
+        "t": 99,
+        "oldOp": 0.637117,
+        "newOp": 0.59431,
+        "newTy": "matrix(1, 0, 0, 1, 0, 2.39216)",
+        "mw": 537.859,
+        "mh": 249.234,
+        "mOld": 0.40569,
+        "mNew": 0.59431
+      },
+      {
+        "t": 113,
+        "oldOp": 0.500058,
+        "newOp": 0.673323,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.8699)",
+        "mw": 592.312,
+        "mh": 253.453,
+        "mOld": 0.326677,
+        "mNew": 0.673323
+      },
+      {
+        "t": 130,
+        "oldOp": 0.362995,
+        "newOp": 0.741262,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.46408)",
+        "mw": 636.328,
+        "mh": 256.859,
+        "mOld": 0.258738,
+        "mNew": 0.741262
+      },
+      {
+        "t": 146,
+        "oldOp": 0.238015,
+        "newOp": 0.799031,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.14729)",
+        "mw": 670.297,
+        "mh": 259.484,
+        "mOld": 0.200969,
+        "mNew": 0.799031
+      },
+      {
+        "t": 163,
+        "oldOp": 0.135345,
+        "newOp": 0.847235,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.900076)",
+        "mw": 696.969,
+        "mh": 261.547,
+        "mOld": 0.152765,
+        "mNew": 0.847235
+      },
+      {
+        "t": 180,
+        "oldOp": 0.060156,
+        "newOp": 0.887076,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.704984)",
+        "mw": 718.609,
+        "mh": 263.219,
+        "mOld": 0.112924,
+        "mNew": 0.887076
+      },
+      {
+        "t": 196,
+        "oldOp": 0.0146613,
+        "newOp": 0.919704,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.548849)",
+        "mw": 736.734,
+        "mh": 264.625,
+        "mOld": 0.0802959,
+        "mNew": 0.919704
+      },
+      {
+        "t": 213,
+        "oldOp": 2.55209e-9,
+        "newOp": 0.945141,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.426603)",
+        "mw": 751.797,
+        "mh": 265.781,
+        "mOld": 0.0548589,
+        "mNew": 0.945141
+      },
+      {
+        "t": 232,
+        "oldOp": 0,
+        "newOp": 0.964701,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.32901)",
+        "mw": 764.672,
+        "mh": 266.781,
+        "mOld": 0.0352992,
+        "mNew": 0.964701
+      },
+      {
+        "t": 246,
+        "oldOp": 0,
+        "newOp": 0.978931,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.252099)",
+        "mw": 775.641,
+        "mh": 267.641,
+        "mOld": 0.0210692,
+        "mNew": 0.978931
+      },
+      {
+        "t": 266,
+        "oldOp": 0,
+        "newOp": 0.988794,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.190904)",
+        "mw": 785.125,
+        "mh": 268.359,
+        "mOld": 0.0112058,
+        "mNew": 0.988794
+      },
+      {
+        "t": 280,
+        "oldOp": 0,
+        "newOp": 0.994996,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.14275)",
+        "mw": 793.312,
+        "mh": 269,
+        "mOld": 0.00500401,
+        "mNew": 0.994996
+      },
+      {
+        "t": 297,
+        "oldOp": 0,
+        "newOp": 0.998346,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.105299)",
+        "mw": 800.344,
+        "mh": 269.547,
+        "mOld": 0.00165408,
+        "mNew": 0.998346
+      },
+      {
+        "t": 313,
+        "oldOp": 0,
+        "newOp": 0.999729,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0760737)",
+        "mw": 806.438,
+        "mh": 270.016,
+        "mOld": 0.000271444,
+        "mNew": 0.999729
+      },
+      {
+        "t": 330,
+        "oldOp": 0,
+        "newOp": 0.999999,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.053801)",
+        "mw": 811.641,
+        "mh": 270.422,
+        "mOld": 0.00000135991,
+        "mNew": 0.999999
+      },
+      {
+        "t": 349,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0368782)",
+        "mw": 816.109,
+        "mh": 270.766,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 363,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0243589)",
+        "mw": 819.906,
+        "mh": 271.062,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 382,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0153356)",
+        "mw": 823.078,
+        "mh": 271.297,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 396,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.00905524)",
+        "mw": 825.688,
+        "mh": 271.5,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 413,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.00490949)",
+        "mw": 827.781,
+        "mh": 271.672,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 432,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0023245)",
+        "mw": 829.422,
+        "mh": 271.797,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 446,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.000887714)",
+        "mw": 830.641,
+        "mh": 271.891,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 463,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.000227103)",
+        "mw": 831.438,
+        "mh": 271.953,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 482,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.94414e-05)",
+        "mw": 831.891,
+        "mh": 271.984,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 496,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0)",
+        "mw": 832,
+        "mh": 272,
+        "mOld": 0,
+        "mNew": 1
+      },
+      {
+        "t": 513,
+        "oldOp": 1,
+        "newOp": 1,
+        "newTy": "none",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      }
+    ]
+  },
+  {
+    "case": "글 목록→상세(모핑)",
+    "frames": 32,
+    "durationMs": 507,
+    "minCoverage": 0.835,
+    "lastFrames": [
+      {
+        "t": 455,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.000227243)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 472,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.94678e-05)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 486,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 507,
+        "oldOp": 1,
+        "newOp": 1,
+        "newTy": "none",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      }
+    ],
+    "morphLastStepPx": null,
+    "morphMaxStepPx": null,
+    "series": [
+      {
+        "t": 2,
+        "oldOp": 1,
+        "newOp": 0,
+        "newTy": "matrix(1, 0, 0, 1, 0, 8)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 4,
+        "oldOp": 1,
+        "newOp": 0,
+        "newTy": "matrix(1, 0, 0, 1, 0, 8)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 19,
+        "oldOp": 0.985374,
+        "newOp": 0.148568,
+        "newTy": "matrix(1, 0, 0, 1, 0, 6.38952)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 39,
+        "oldOp": 0.940279,
+        "newOp": 0.281805,
+        "newTy": "matrix(1, 0, 0, 1, 0, 5.02694)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 53,
+        "oldOp": 0.864763,
+        "newOp": 0.399849,
+        "newTy": "matrix(1, 0, 0, 1, 0, 3.92704)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 72,
+        "oldOp": 0.761432,
+        "newOp": 0.503824,
+        "newTy": "matrix(1, 0, 0, 1, 0, 3.06159)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 89,
+        "oldOp": 0.636369,
+        "newOp": 0.594788,
+        "newTy": "matrix(1, 0, 0, 1, 0, 2.38883)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 105,
+        "oldOp": 0.500108,
+        "newOp": 0.673297,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.87006)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 122,
+        "oldOp": 0.363838,
+        "newOp": 0.740864,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.46635)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 136,
+        "oldOp": 0.238056,
+        "newOp": 0.799012,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.14739)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 157,
+        "oldOp": 0.135377,
+        "newOp": 0.847219,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.900155)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 169,
+        "oldOp": 0.0598147,
+        "newOp": 0.887279,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.704004)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 189,
+        "oldOp": 0.014672,
+        "newOp": 0.919694,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.548899)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 204,
+        "oldOp": 8.80226e-9,
+        "newOp": 0.945133,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.426643)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 222,
+        "oldOp": 0,
+        "newOp": 0.964594,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.329561)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 238,
+        "oldOp": 0,
+        "newOp": 0.978926,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.252124)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 253,
+        "oldOp": 0,
+        "newOp": 0.988791,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.190923)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 272,
+        "oldOp": 0,
+        "newOp": 0.994994,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.142765)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 286,
+        "oldOp": 0,
+        "newOp": 0.998358,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.105112)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 305,
+        "oldOp": 0,
+        "newOp": 0.999728,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0760829)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 322,
+        "oldOp": 0,
+        "newOp": 0.999999,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0536914)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 338,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0368835)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 354,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0243628)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 373,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.0153835)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 387,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.00908782)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 404,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.00491068)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 422,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.00233686)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 439,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.000894029)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 455,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0.000227243)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 472,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 1.94678e-05)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 486,
+        "oldOp": 0,
+        "newOp": 1,
+        "newTy": "matrix(1, 0, 0, 1, 0, 0)",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      },
+      {
+        "t": 507,
+        "oldOp": 1,
+        "newOp": 1,
+        "newTy": "none",
+        "mw": null,
+        "mh": null,
+        "mOld": 1,
+        "mNew": 1
+      }
+    ]
+  }
+]
