@@ -6,6 +6,7 @@
   "tagline": "플레이어블 광고를 만들며 TypeScript와 ECS로 개발 방식을 단계적으로 개선했습니다.",
   "team": "GL팀",
   "achievement": "서너 번째 광고부터 작업 속도가 눈에 띄게 빨라졌습니다.",
+  "placeholderLabel": "플레이어블 광고",
   "priority": 3,
   "cases": [
     {
@@ -62,6 +63,7 @@
       "Moved from an ECS approach to a Pure ECS framework",
       "Described skills, enemies and more in a data-driven way to respond quickly to change requests"
     ],
-    "media": []
+    "media": [],
+    "placeholderLabel": "Playable Ads"
   }
 }
