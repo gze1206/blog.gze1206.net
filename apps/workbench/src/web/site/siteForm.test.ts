@@ -261,3 +261,14 @@ describe('NOR-272 플레이스홀더 표기 칸', () => {
     expect(keys).toEqual(expect.arrayContaining(['placeholderLabel', 'en.placeholderLabel']));
   });
 });
+
+describe('NOR-277 링크 표시명 칸', () => {
+  it('NOR-277 AC-6: 포트폴리오 링크 행에 label·labelEn 열이 있다', async () => {
+    const { SITE_FIELDS } = await form();
+    const links = SITE_FIELDS.portfolio.find((field) => field.key === 'links');
+    if (links?.type !== 'rows') throw new Error('links 는 rows 여야 한다');
+    expect(links.columns.map((column) => column.key)).toEqual(
+      expect.arrayContaining(['label', 'labelEn']),
+    );
+  });
+});

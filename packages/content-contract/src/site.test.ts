@@ -15,6 +15,26 @@ it('기술 그룹은 한영 선택 필드로 보존하고 구형 프로필도 �
   expect(parsed.en?.skillGroups).toEqual(english);
 });
 
+describe('NOR-277 링크 표시명', () => {
+  it('NOR-277 AC-4: label·labelEn 은 선택이며 길이와 URL 개수를 검증한다', async () => {
+    const { portfolioSchema } = await import('./index.ts');
+    const base = { title: 't', summary: 's', stack: ['C#'] };
+    const ok = (links: unknown[]) => portfolioSchema.safeParse({ ...base, links }).success;
+    const steam = 'https://store.steampowered.com/app/1/';
+    expect(ok([{ demo: steam }])).toBe(true);
+    expect(ok([{ demo: steam, label: '스팀 상점 페이지' }])).toBe(true);
+    expect(ok([{ demo: steam, label: '스팀 상점 페이지', labelEn: 'Steam store page' }])).toBe(
+      true,
+    );
+    expect(ok([{ demo: steam, label: '' }])).toBe(false);
+    expect(ok([{ demo: steam, label: '가'.repeat(25) }])).toBe(false);
+    expect(ok([{ demo: steam, label: '가'.repeat(24) }])).toBe(true);
+    expect(ok([{ demo: steam, labelEn: 'Steam' }])).toBe(false);
+    expect(ok([{ demo: steam, repo: 'https://github.com/x', label: '둘 중 하나' }])).toBe(false);
+    expect(ok([{ label: '주소 없음' }])).toBe(false);
+  });
+});
+
 describe('사이트 콘텐츠 계약', () => {
   it('사례와 중요도는 검증하고 입력 순서를 보존한다', async () => {
     const { portfolioSchema } = await import('./index.ts');
