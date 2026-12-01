@@ -109,6 +109,7 @@
         el.querySelectorAll<HTMLElement>('.lightbox__btn, .lightbox__count, .lightbox__caption'),
       );
 
+      el.addEventListener('close', onClosed);
       el.addEventListener('cancel', (event) => {
         event.preventDefault();
         requestClose();
@@ -224,6 +225,7 @@
       if (next === index) return;
       index = next;
       fill();
+      hideShownThumb();
       if (!reducedMotion()) {
         image.animate([{ opacity: 0.2 }, { opacity: 1 }], {
           duration: MOTION.duration.base,
@@ -251,13 +253,16 @@
       );
     }
 
-    /** `from` 사각형에서 지금 자리로 커지는 변환 키프레임. */
-    function morphFrames(from: DOMRect): Keyframe[] {
-      const to = image.getBoundingClientRect();
-      const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-      const start = `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`;
-      return [{ transform: start }, { transform: 'none' }];
+    /** 레이아웃 자리(`layout`)에 있는 이미지를 `rect` 자리에 보이게 하는 변환. */
+    function transformFor(rect: DOMRect, layout: DOMRect): string {
+      const dx = rect.left + rect.width / 2 - (layout.left + layout.width / 2);
+      const dy = rect.top + rect.height / 2 - (layout.top + layout.height / 2);
+      return `translate(${dx}px, ${dy}px) scale(${rect.width / layout.width}, ${rect.height / layout.height})`;
+    }
+
+    /** 지금 보이는 묶음 항목의 썸네일만 숨긴다. 모핑 도착점이 비어 보이게 하기 위해서다. */
+    function hideShownThumb(): void {
+      for (const el of triggers) el.style.visibility = el === group[index] ? 'hidden' : '';
     }
 
     function open(trigger: HTMLImageElement): void {
@@ -277,20 +282,27 @@
 
       if (!reducedMotion()) {
         const timing = { duration: MOTION.duration.slow, easing: MOTION.ease.emphasized };
-        image.animate(morphFrames(from), timing);
+        const layout = image.getBoundingClientRect();
+        image.animate([{ transform: transformFor(from, layout) }, { transform: 'none' }], timing);
         scrim.animate([{ opacity: 0 }, { opacity: 1 }], timing);
         for (const el of chrome) el.animate([{ opacity: 0 }, { opacity: 1 }], timing);
       }
-      trigger.style.visibility = 'hidden';
+      hideShownThumb();
     }
 
-    function finishClose(): void {
-      if (!dialog?.open) return;
-      dialog.close();
+    /**
+     * 다이얼로그가 닫힌 뒤의 정리. 우리가 닫든 브라우저가 먼저 닫든(Esc 연타 등) 항상 여기서 끝낸다.
+     * 배경 스크롤 잠금·숨긴 썸네일·history 항목·초점이 한 곳에서 풀리게 하려는 것이다.
+     */
+    function onClosed(): void {
       document.documentElement.classList.remove('lightbox-open');
       const shown = group[index] ?? origin;
       for (const el of triggers) el.style.visibility = '';
       closing = false;
+      if (pushed) {
+        pushed = false;
+        if (history.state?.lightbox === true) history.back();
+      }
       if (shown) {
         const box = shown.getBoundingClientRect();
         if (box.bottom < 0 || box.top > innerHeight) shown.scrollIntoView({ block: 'center' });
@@ -298,22 +310,16 @@
       }
     }
 
-    /** 사용자가 닫을 때. 열면서 쌓은 history 항목도 되돌린다. */
+    /** 사용자가 닫을 때. 닫기 모핑을 돌린 뒤 `close()` 한다. */
     function requestClose(): void {
       if (!dialog?.open || closing) return;
-      closing = true;
       const shown = group[index];
       if (!shown) return;
-      const target = rectOf(shown);
-      const visible = target.bottom > 0 && target.top < innerHeight && target.width > 0;
+      closing = true;
       const settle = (): void => {
-        finishClose();
-        if (pushed) {
-          pushed = false;
-          history.back();
-        }
+        if (dialog?.open) dialog.close();
+        else onClosed();
       };
-      pushed = pushed && history.state?.lightbox === true;
       if (reducedMotion()) {
         settle();
         return;
@@ -324,23 +330,32 @@
         fill: 'forwards',
       } as const;
       for (const el of [scrim, ...chrome]) el.animate([{ opacity: 1 }, { opacity: 0 }], timing);
-      const plain = view.scale === 1 && view.x === 0 && view.y === 0;
-      const motion =
-        visible && plain
-          ? image.animate(morphFramesReversed(target), timing)
-          : image.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+      const target = rectOf(shown);
+      const visible = target.bottom > 0 && target.top < innerHeight && target.width > 0;
+      let motion: Animation;
+      if (visible && view.scale === 1) {
+        // 쓸어 내리다 놓은 위치(인라인 이동)에서 출발해 썸네일로 돌아간다.
+        const current = image.getBoundingClientRect();
+        image.style.transform = '';
+        const layout = image.getBoundingClientRect();
+        motion = image.animate(
+          [
+            { transform: transformFor(current, layout) },
+            { transform: transformFor(target, layout) },
+          ],
+          timing,
+        );
+      } else {
+        motion = image.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+      }
       void motion.finished.then(settle, settle);
-    }
-
-    function morphFramesReversed(target: DOMRect): Keyframe[] {
-      return [...morphFrames(target)].reverse();
     }
 
     /** 문서가 바뀌려는 순간에는 기다리지 않고 닫는다. */
     function closeNow(): void {
       if (!dialog?.open) return;
       pushed = false;
-      finishClose();
+      dialog.close();
     }
 
     addEventListener('popstate', () => {
@@ -382,7 +397,7 @@
       };
 
       stage.addEventListener('pointerdown', (event) => {
-        if (closing) return;
+        if (closing || (event.pointerType === 'mouse' && event.button !== 0)) return;
         pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         stage.setPointerCapture(event.pointerId);
         if (pointers.size === 2) {
@@ -435,6 +450,7 @@
         pointers.delete(event.pointerId);
         if (pinch) {
           if (pointers.size < 2) pinch = null;
+          scrim.style.opacity = '';
           drag = null;
           return;
         }

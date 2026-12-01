@@ -142,3 +142,16 @@ test('NOR-280 AC-5: 이미지를 누르면 확대하고 다시 누르면 돌아�
   await expect.poll(async () => (await image.boundingBox())?.width ?? 0).toBeLessThan(width * 1.1);
   await expect(page.getByRole('dialog', { name: '이미지 보기' })).toBeVisible();
 });
+
+test('NOR-280 AC-7: Esc 를 연달아 눌러도 스크롤 잠금과 숨긴 썸네일이 풀린다', async ({ page }) => {
+  await page.goto(PROJECT);
+  const trigger = page.getByRole('button', { name: /이미지 크게 보기/u }).first();
+  await trigger.click();
+  await expect(page.getByRole('dialog', { name: '이미지 보기' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: '이미지 보기' })).toBeHidden();
+  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+  await expect(trigger).toBeVisible();
+  await expect(trigger).toBeFocused();
+});
