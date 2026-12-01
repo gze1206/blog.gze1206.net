@@ -270,7 +270,7 @@ summary:focus-visible {
   color: var(--theme-muted);
   text-decoration: none;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .heading-anchor::before {
@@ -1667,8 +1667,8 @@ article > .series-label {
   cursor: pointer;
   opacity: 0;
   transition:
-    opacity 0.15s,
-    background 0.15s;
+    opacity var(--motion-duration-base) var(--motion-ease-standard),
+    background var(--motion-duration-base) var(--motion-ease-standard);
   backdrop-filter: blur(4px);
 }
 
@@ -1779,7 +1779,7 @@ pre.astro-code:hover > .code-copy-btn {
   left: 50%;
   transform: translate(-50%, -50%);
   opacity: 0.85;
-  transition: opacity 0.2s;
+  transition: opacity var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .media-youtube-link:hover .media-youtube-play,
@@ -1833,8 +1833,8 @@ pre.astro-code:hover > .code-copy-btn {
   text-decoration: none;
   overflow: hidden;
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color var(--motion-duration-base) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .block-bookmark:hover {
@@ -1930,8 +1930,8 @@ pre.astro-code:hover > .code-copy-btn {
   color: inherit;
   text-decoration: none;
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color var(--motion-duration-base) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .block-github:hover {
@@ -3779,36 +3779,83 @@ img.related-card__thumb {
   margin-top: var(--space-5);
 }
 
-/* --- 모션 토큰과 전환 (NOR-267) ---
+/* --- 모션 토큰과 전환 (NOR-267, 조정 NOR-275) ---
    시간·이징·거리는 여기 토큰에서만 정한다. 값은 `lib/motion.ts` 와 같아야 하며 테스트가 맞춘다.
-   캐러셀(NOR-263)의 값을 그대로 올린 것이다. */
+   원칙: 들어올 때는 길게 감속하고 나갈 때는 짧게 빠진다. 불투명도는 먼저 끝나고 이동은 더 길게 이어진다. */
 :root {
-  --motion-duration-fast: 120ms;
-  --motion-duration-base: 240ms;
-  --motion-duration-slow: 400ms;
-  --motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --motion-ease-emphasized: cubic-bezier(0.22, 0.8, 0.3, 1);
-  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-duration-fast: 180ms;
+  --motion-duration-base: 320ms;
+  --motion-duration-slow: 480ms;
+  --motion-duration-exit: 200ms;
+  --motion-ease-standard: cubic-bezier(0.33, 1, 0.68, 1);
+  --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-exit: cubic-bezier(0.4, 0, 0.6, 1);
+  --motion-ease-spring: linear(
+    0,
+    0.091,
+    0.282,
+    0.492,
+    0.676,
+    0.818,
+    0.916,
+    0.977,
+    1.011,
+    1.025,
+    1.028,
+    1.025,
+    1.02,
+    1.014,
+    1.009,
+    1.005,
+    1.002,
+    1,
+    1,
+    0.999,
+    0.999,
+    0.999,
+    1
+  );
   --motion-distance-sm: 8px;
   --motion-distance-md: 16px;
 }
 
-/* 페이지 전환: 문서가 새로 열리는 평소 이동을 브라우저가 교차 페이드로 이어 준다. 지원하지 않는
-   브라우저는 이 규칙을 무시하고 그냥 이동한다. 스크립트는 문서마다 평소대로 돌므로 재초기화가 없다. */
+/* 페이지 전환: 문서가 새로 열리는 평소 이동을 브라우저가 이어 준다. 지원하지 않는 브라우저는 이 규칙을
+   무시하고 그냥 이동한다. 스크립트는 문서마다 평소대로 돌므로 재초기화가 없다.
+   나가는 면은 짧게 빠지고, 들어오는 면은 불투명도를 먼저 끝낸 뒤 작은 이동을 길게 감속한다.
+   두 면이 normal 로 겹쳐 중간에 배경이 비치는 구간을 줄인다. */
 @view-transition {
   navigation: auto;
 }
 ::view-transition-group(root) {
-  animation-duration: var(--motion-duration-base);
-  animation-timing-function: var(--motion-ease-standard);
+  animation-duration: var(--motion-duration-slow);
 }
-::view-transition-old(root),
+::view-transition-old(root) {
+  animation: motion-fade-out var(--motion-duration-exit) var(--motion-ease-exit) both;
+  mix-blend-mode: normal;
+}
 ::view-transition-new(root) {
-  animation-duration: var(--motion-duration-base);
-  animation-timing-function: var(--motion-ease-standard);
+  animation:
+    motion-fade-in var(--motion-duration-base) var(--motion-ease-standard) both,
+    motion-lift var(--motion-duration-slow) var(--motion-ease-emphasized) both;
+  mix-blend-mode: normal;
 }
 
-/* 공유 요소 모핑: 목록의 제목·이미지가 상세의 제목·이미지로 이어진다. 이름은 스크립트가 한 쌍에만 붙인다. */
+/* 테마 전환은 같은 문서 안의 색 교체라서 이동 없이 새 면이 위에서 서서히 덮는다. 스크립트가 전환 동안만
+   `data-vt="theme"` 를 붙인다. */
+html[data-vt='theme']::view-transition-group(root) {
+  animation-duration: var(--motion-duration-base);
+}
+html[data-vt='theme']::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-vt='theme']::view-transition-new(root) {
+  animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-standard) both;
+  mix-blend-mode: normal;
+}
+
+/* 공유 요소 모핑: 목록의 제목·이미지가 상세의 제목·이미지로 이어진다. 이름은 스크립트가 한 쌍에만 붙인다.
+   위치·크기(group)는 길게 감속하고, 안쪽 교차 페이드는 더 짧게 끝내 모양이 먼저 바뀐 채 이동이 이어진다. */
 ::view-transition-group(morph-title),
 ::view-transition-group(morph-image) {
   animation-duration: var(--motion-duration-slow);
@@ -3818,33 +3865,44 @@ img.related-card__thumb {
   overflow: clip;
   border-radius: 0.9rem;
 }
+::view-transition-old(morph-title),
+::view-transition-new(morph-title) {
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-ease-standard);
+}
 ::view-transition-old(morph-image),
 ::view-transition-new(morph-image) {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-ease-standard);
 }
 
-/* 링크·버튼·카드·태그의 호버·포커스·누름. 포커스 표시(outline)는 건드리지 않는다. */
+/* 링크·버튼·카드·태그의 호버·포커스·누름. 포커스 표시(outline)는 건드리지 않는다.
+   켜질 때는 빠르게(fast), 꺼질 때는 천천히(base) 내려앉는다. */
 :where(a, button, [role='button'], summary, .stack-token) {
   transition:
-    color var(--motion-duration-fast) var(--motion-ease-standard),
-    background-color var(--motion-duration-fast) var(--motion-ease-standard),
-    border-color var(--motion-duration-fast) var(--motion-ease-standard),
-    box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
-    opacity var(--motion-duration-fast) var(--motion-ease-standard),
-    transform var(--motion-duration-fast) var(--motion-ease-standard);
+    color var(--motion-duration-base) var(--motion-ease-standard),
+    background-color var(--motion-duration-base) var(--motion-ease-standard),
+    border-color var(--motion-duration-base) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-base) var(--motion-ease-standard),
+    opacity var(--motion-duration-base) var(--motion-ease-standard),
+    transform var(--motion-duration-base) var(--motion-ease-standard);
+}
+:where(a, button, [role='button'], summary, .stack-token):is(:hover, :focus-visible, :active) {
+  transition-duration: var(--motion-duration-fast);
 }
 :where(button, [role='button']):active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 .portfolio-card,
 .related-card,
 .block-bookmark {
   transition:
-    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-base) var(--motion-ease-standard),
     box-shadow var(--motion-duration-base) var(--motion-ease-standard),
-    transform var(--motion-duration-base) var(--motion-ease-emphasized);
+    transform var(--motion-duration-slow) var(--motion-ease-spring);
 }
 /* 마우스로 누른 뒤에도 남는 :focus-within 이 아니라 키보드 포커스(:focus-visible)가 안에 있을 때만 뜬다. */
 .portfolio-card:hover,
@@ -3853,22 +3911,26 @@ img.related-card__thumb {
 .related-card:focus-visible {
   border-color: var(--theme-border-strong);
   box-shadow: 0 6px 18px rgb(var(--theme-shadow) / 0.08);
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  transition-duration:
+    var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-base);
 }
 
-/* 검색 창: 배경이 페이드하고 패널이 올라오며, 닫힐 때 반대로 사라진다. 닫힘 애니메이션이 끝나야
-   Radix 가 DOM 에서 지운다. */
+/* 검색 창: 배경이 페이드하고 패널이 불투명도를 먼저 끝낸 뒤 약한 스프링으로 올라오며, 닫힐 때는 짧게
+   사라진다. 닫힘 애니메이션이 끝나야 Radix 가 DOM 에서 지운다. */
 [cmdk-dialog] {
   animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-standard) both;
 }
 [cmdk-dialog][data-state='closed'] {
-  animation: motion-fade-out var(--motion-duration-fast) var(--motion-ease-exit) both;
+  animation: motion-fade-out var(--motion-duration-exit) var(--motion-ease-exit) both;
 }
 [cmdk-dialog] > div {
-  animation: motion-rise var(--motion-duration-base) var(--motion-ease-emphasized) both;
+  animation:
+    motion-fade-in var(--motion-duration-base) var(--motion-ease-standard) both,
+    motion-lift var(--motion-duration-slow) var(--motion-ease-spring) both;
 }
 [cmdk-dialog][data-state='closed'] > div {
-  animation: motion-fade-out var(--motion-duration-fast) var(--motion-ease-exit) both;
+  animation: motion-fade-out var(--motion-duration-exit) var(--motion-ease-exit) both;
 }
 @keyframes motion-fade-in {
   from {
@@ -3880,15 +3942,15 @@ img.related-card__thumb {
     opacity: 0;
   }
 }
-@keyframes motion-rise {
+@keyframes motion-lift {
   from {
-    opacity: 0;
     transform: translateY(var(--motion-distance-sm));
   }
 }
 
 /* 스크롤 등장: 첫 화면 아래 요소만 스크립트가 대기 상태로 두었다가 화면에 들어오면 올린다.
-   스크립트가 없으면 이 속성이 붙지 않으므로 처음부터 보인다. 자리는 그대로라 CLS 가 없다. */
+   불투명도(base)가 먼저 끝나고 이동(slow)이 길게 감속한다. 스크립트가 없으면 이 속성이 붙지 않으므로
+   처음부터 보인다. 자리는 그대로라 CLS 가 없다. */
 [data-reveal='pending'] {
   opacity: 0;
   transform: translateY(var(--motion-distance-sm));
@@ -3896,7 +3958,7 @@ img.related-card__thumb {
 [data-reveal='in'] {
   transition:
     opacity var(--motion-duration-base) var(--motion-ease-standard),
-    transform var(--motion-duration-base) var(--motion-ease-emphasized);
+    transform var(--motion-duration-slow) var(--motion-ease-emphasized);
   transition-delay: var(--reveal-delay, 0ms);
 }
 
@@ -3909,6 +3971,7 @@ img.related-card__thumb {
     --motion-duration-fast: 1ms;
     --motion-duration-base: 1ms;
     --motion-duration-slow: 1ms;
+    --motion-duration-exit: 1ms;
     --motion-distance-sm: 0px;
     --motion-distance-md: 0px;
   }

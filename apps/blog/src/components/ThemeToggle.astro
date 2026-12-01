@@ -76,7 +76,13 @@ const initial = getThemeTogglePresentation('light');
       // 같은 문서 View Transition 으로 깜빡임 없이 교차 페이드한다. 지원하지 않거나 동작 줄이기면 즉시 바꾼다.
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (typeof document.startViewTransition === 'function' && !reduce) {
-        document.startViewTransition(() => apply(next));
+        // 전환 동안만 표지를 붙여 CSS 가 페이지 이동 연출 대신 교차 페이드만 하게 한다.
+        const root = document.documentElement;
+        root.dataset['vt'] = 'theme';
+        const clear = () => {
+          delete root.dataset['vt'];
+        };
+        document.startViewTransition(() => apply(next)).finished.then(clear, clear);
       } else {
         apply(next);
       }

@@ -6,7 +6,12 @@ import { MOTION, matchMorphItem, pathKey, revealDelay } from './motion';
 const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
 
 const token = (name: string) =>
-  new RegExp(`${name}:\\s*([^;]+);`, 'u').exec(css)?.[1]?.trim().replace(/\s+/gu, ' ');
+  new RegExp(`${name}:\\s*([^;]+);`, 'u')
+    .exec(css)?.[1]
+    ?.trim()
+    .replace(/\s+/gu, ' ')
+    .replace(/\(\s+/gu, '(')
+    .replace(/\s+\)/gu, ')');
 
 describe('모션 토큰', () => {
   it('NOR-267 AC-1: 토큰이 global.css 에 있고 motion.ts 와 값이 같다', () => {
@@ -99,7 +104,10 @@ const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].map((match) => ({
 }));
 /** 선택자가 목록에 들어 있는 규칙의 본문. 없으면 빈 문자열이다. */
 const ruleBodyOf = (selector: string) =>
-  rules.find((rule) => rule.selectors.includes(selector))?.body ?? '';
+  rules
+    .filter((rule) => rule.selectors.includes(selector))
+    .map((rule) => rule.body)
+    .join('\n');
 const bezier = (value: string) =>
   /cubic-bezier\(\s*([\d.]+),\s*([\d.-]+),\s*([\d.]+),\s*([\d.-]+)\s*\)/u
     .exec(value)
@@ -204,7 +212,7 @@ describe('NOR-275 페이지 전환·모핑 CSS', () => {
 describe('NOR-275 호버·누름', () => {
   it('NOR-275 AC-7: 켜질 때는 fast, 꺼질 때는 base 이고 누름은 아주 조금만 눌린다', () => {
     expect(ruleBodyOf('.portfolio-card')).toMatch(/--motion-duration-base/u);
-    const on = rules.find((rule) => rule.selectors.includes('.portfolio-card:hover'))?.body ?? '';
+    const on = ruleBodyOf('.portfolio-card:hover');
     expect(on).toMatch(/transition-duration:\s*var\(--motion-duration-fast\)/u);
     const press = /:active:not\(:disabled\)\s*\{[^}]*scale\(([\d.]+)\)/u.exec(css);
     const scale = Number(press?.[1]);
