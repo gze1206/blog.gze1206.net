@@ -11,11 +11,14 @@ import { placeholderMark, placeholderStack } from '../lib/image-placeholder';
 interface Props {
   title: string;
   stack?: readonly string[] | undefined;
+  /** 콘텐츠에서 지정한 표기(`placeholderLabel`). 없으면 제목에서 구한다(NOR-272). */
+  label?: string | undefined;
   class?: string | undefined;
   /** 목록↔상세 공유 요소 모핑의 대표 이미지 표지(NOR-267). */
   morph?: boolean | undefined;
 }
-const { title, stack, class: className, morph } = Astro.props;
+const { title, stack, label, class: className, morph } = Astro.props;
+const mark = placeholderMark(title, label);
 const stackText = placeholderStack(stack);
 ---
 
@@ -25,6 +28,8 @@ const stackText = placeholderStack(stack);
   data-morph-image={morph ? '' : undefined}
   aria-hidden="true"
 >
-  <span class="image-placeholder__mark">{placeholderMark(title)}</span>
+  <span class="image-placeholder__mark" data-long={Array.from(mark).length > 4 ? '' : undefined}>
+    {mark}
+  </span>
   {stackText && <span class="image-placeholder__stack">{stackText}</span>}
 </div>

@@ -253,3 +253,11 @@ describe('경력 구분 선택 목록', () => {
     expect(toFormValue(field, { kind: 'education' })).toBe('education');
   });
 });
+
+describe('NOR-272 플레이스홀더 표기 칸', () => {
+  it('NOR-272 AC-4: 포트폴리오 폼이 한영 placeholderLabel 칸을 제공한다', async () => {
+    const { SITE_FIELDS } = await form();
+    const keys = SITE_FIELDS.portfolio.map((field) => field.key);
+    expect(keys).toEqual(expect.arrayContaining(['placeholderLabel', 'en.placeholderLabel']));
+  });
+});

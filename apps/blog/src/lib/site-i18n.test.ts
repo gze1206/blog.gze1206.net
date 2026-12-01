@@ -146,3 +146,19 @@ it('NOR-259 AC-15: 영어 화면은 영어 값이 없는 한 줄 설명·팀·�
   expect(localizeExperience(job, 'en').team).toBeUndefined();
   expect(localizeExperience(job, 'ko').summary).toBe('한국어 요약');
 });
+
+it('NOR-272 AC-3: 영어 화면은 en.placeholderLabel 만 쓰고 한국어 표기로 되돌아가지 않는다', () => {
+  const entry = {
+    title: '작업',
+    summary: '요약',
+    placeholderLabel: '한국어 표기',
+    stack: ['C#'],
+    highlights: [],
+    media: [],
+    en: { summary: 'English summary.', highlights: [], media: [] },
+  };
+  expect(localizePortfolio(entry, 'en').placeholderLabel).toBeUndefined();
+  expect(localizePortfolio(entry, 'ko').placeholderLabel).toBe('한국어 표기');
+  const labelled = { ...entry, en: { ...entry.en, placeholderLabel: 'Label' } };
+  expect(localizePortfolio(labelled, 'en').placeholderLabel).toBe('Label');
+});

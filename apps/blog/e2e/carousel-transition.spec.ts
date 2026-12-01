@@ -110,6 +110,7 @@ for (const path of PATHS) {
       const hero = heroOf(page);
       const keyframes = await hero.evaluate((element) => {
         element.querySelector<HTMLButtonElement>('[data-next]')?.click();
+        // 본문(.portfolio-hero__body)은 NOR-271 이후 애니메이션이 없다. 다시 걸리면 이 검사가 잡는다.
         return [...element.querySelectorAll('[data-slide], .portfolio-hero__body')].flatMap(
           (node) =>
             node

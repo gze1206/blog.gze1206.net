@@ -1,4 +1,4 @@
-// NOR-268 AC-3 NOR-268 AC-4 NOR-268 AC-5 NOR-268 AC-6 NOR-268 AC-7
+// NOR-268 AC-3 NOR-268 AC-4 NOR-268 AC-5 NOR-268 AC-6 NOR-268 AC-7 NOR-272 AC-5
 import { expect, test, type Page } from '@playwright/test';
 
 const viewports = [
@@ -141,4 +141,39 @@ for (const path of ['/portfolio', '/portfolio/gameduo-playable-ads', '/experienc
       expect(state).toEqual({ hidden: 'true', tag: 'DIV', label: null, inImg: false });
     }
   });
+}
+
+// NOR-272 AC-5: 자리표시 문구는 단어를 자르지 않고 칸을 넘치지 않는다.
+for (const viewport of viewports) {
+  for (const path of ['/portfolio', '/en/portfolio', '/portfolio/gameduo-playable-ads']) {
+    test(`NOR-272 AC-5 ${viewport.name} ${path}: 자리표시 문구가 칸 안에 들어가고 어색하게 잘리지 않는다`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto(path);
+      const marks = await page.locator('[data-placeholder]').evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const mark = node.querySelector<HTMLElement>('.image-placeholder__mark');
+          const box = node.getBoundingClientRect();
+          const text = mark?.getBoundingClientRect();
+          return {
+            text: mark?.textContent?.trim() ?? '',
+            fits:
+              text !== undefined &&
+              text.left >= box.left - 1 &&
+              text.right <= box.right + 1 &&
+              text.top >= box.top - 1 &&
+              text.bottom <= box.bottom + 1,
+          };
+        }),
+      );
+      expect(marks.length).toBeGreaterThan(0);
+      for (const mark of marks) {
+        expect(mark.text, '문구가 비어 있다').not.toBe('');
+        expect(mark.fits, `${mark.text} 가 칸을 넘친다`).toBe(true);
+        // 한글 제목의 앞 두 글자만 자른 표기('게임', '마비')가 아니어야 한다.
+        expect(['게임', '마비', '테라']).not.toContain(mark.text);
+      }
+    });
+  }
 }

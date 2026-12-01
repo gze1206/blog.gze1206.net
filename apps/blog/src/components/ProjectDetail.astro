@@ -98,7 +98,13 @@ const metaRows = [
           height={cover.height}
         />
       ) : (
-        <ImagePlaceholder class="detail__cover" morph title={data.title} stack={data.stack} />
+        <ImagePlaceholder
+          class="detail__cover"
+          morph
+          title={data.title}
+          stack={data.stack}
+          label={data.placeholderLabel}
+        />
       )
     }
 
