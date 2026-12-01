@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { slideFrames } from './carousel-motion';
 
 const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
 const hero = readFileSync(new URL('../components/PortfolioHero.astro', import.meta.url), 'utf8');
@@ -25,5 +26,12 @@ describe('캐러셀 슬라이드 숨김 구조', () => {
 
   it('NOR-271 AC-1: 스크립트도 슬라이드의 인라인 visibility 를 다루지 않는다', () => {
     expect(hero).not.toMatch(/\.style\.visibility/u);
+  });
+
+  it('NOR-271 AC-6: 본문 요소에는 애니메이션을 걸지 않는다', () => {
+    const frames = slideFrames({ direction: 'next', offset: 0, width: 400, reduced: false });
+    expect(frames).not.toHaveProperty('body');
+    expect(frames.timing).not.toHaveProperty('body');
+    expect(hero).not.toMatch(/bodyOf|portfolio-hero__body'\)/u);
   });
 });
