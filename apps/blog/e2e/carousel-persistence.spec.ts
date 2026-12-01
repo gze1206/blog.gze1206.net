@@ -63,13 +63,20 @@ const expectBodyShown = async (page: Page, label: string) => {
       { message: `${label}: 전환이 끝나지 않았다` },
     )
     .toBe(false);
+  // 페이지·테마 전환의 View Transition 오버레이가 잠깐 히트 테스트를 가로챌 수 있으므로 재시도한다.
+  // 고착이면 재시도해도 계속 실패한다.
+  await expect
+    .poll(async () => (await read(page)).every((reading) => reading.linkReachable), {
+      message: `${label}: 링크를 누를 수 있다`,
+      timeout: 8000,
+    })
+    .toBe(true);
   const readings = await read(page);
   expect(readings.length, label).toBeGreaterThan(0);
   for (const reading of readings) {
     expect(reading.active, `${label}: 보이는 슬라이드 수`).toBe(1);
     expect(reading.slideOpacity, `${label}: 슬라이드 opacity`).toBe(1);
     expect(reading.slideVisibility, `${label}: 슬라이드 visibility`).toBe('visible');
-    expect(reading.linkReachable, `${label}: 링크를 누를 수 있다`).toBe(true);
     expect(reading.bodyVisibility, `${label}: 본문 visibility`).toBe('visible');
     expect(reading.bodyOpacity, `${label}: 본문 opacity`).toBe(1);
     expect(reading.bodyHeight, `${label}: 본문 높이`).toBeGreaterThan(20);

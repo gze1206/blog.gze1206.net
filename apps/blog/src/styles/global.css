@@ -879,6 +879,10 @@ summary:focus-visible {
   position: relative;
   z-index: 1;
 }
+.portfolio-hero__controls,
+.portfolio-hero__progress {
+  z-index: 2;
+}
 .portfolio-hero__slide {
   display: grid;
 }
