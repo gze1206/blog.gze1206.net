@@ -58,3 +58,12 @@ status: draft
 Google은 [calendar.app.created 범위](https://developers.google.com/workspace/calendar/api/auth)를 제공하며 [list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list), [get](https://developers.google.com/workspace/calendar/api/v3/reference/events/get), [insert](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert), [patch](https://developers.google.com/workspace/calendar/api/v3/reference/events/patch), [delete](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete)에 이 범위가 명시돼 있다. [조건부 쓰기](https://developers.google.com/workspace/calendar/api/guides/version-resources)에는 etag가 필요하며 [syncToken 410](https://developers.google.com/workspace/calendar/api/guides/sync)은 전체 재수집이 필요하다. 실제 OAuth·계정·자동 실행·일정 저장소에 연결하지 않는다.
 
 어댑터는 생성 시 확정된 ID 한 개만 사용하지만 그 ID가 실제로 앱이 만든 전용 캘린더인지 증명하지는 않는다. 연결 계층이 이 소유권과 최소 scope를 검증해야 하며, 다른 캘린더의 ID를 전달하거나 더 넓은 토큰으로 우회해서는 안 된다. 취소 항목은 반복 여부 미상으로 반환하므로 호출자는 이미 연결된 단발 매핑을 확인해야 한다. 성공 여부가 불확실한 insert는 자동 재시도하지 않고 동일 ID·소유 marker·지원 필드를 `confirmInsert`로 재확인한다. `404`와 삭제 `410`도 자동 성공으로 간주하지 않는다. 지원되지 않는 원격 속성은 보류하고, 429 및 쿼터 403의 숫자형 Retry-After만 노출하며 재시도는 호출자의 책임이다.
+
+## 승인된 단일 일정 정본: 격리 구현 단계
+
+- **AC-19** 기존 Markdown 일정을 보존하며 ID·필드·반복·완료를 검증해 단일 state로 멱등 이전한다.
+- **AC-20** 한 트랜잭션에서 일정 원문·revision·pending·tombstone을 함께 확정하고 실패하면 이전 상태를 보존한다.
+- **AC-21** state에서 일정을 조회하고 Markdown 원문을 내보내며 state 백업으로 복원할 수 있다.
+- **AC-22** 별도 프로세스 간 경합을 배제하고 중단 후 마지막으로 확정한 state만 읽는다.
+
+이번 단계는 합성 파일에서 독립 저장소를 검증한다. 구버전 및 외부 파일 writer 차단, 기존 ScheduleStore·일일 로그 연결, 복수 파일 rollback 및 운영 백업·복원 검증이 끝나기 전에는 실제 저장 경로를 전환하지 않는다. 이 단계의 상태 변경에는 Google 호출이 없고 기존 일정을 자동 반출하지 않는다.
