@@ -6,6 +6,8 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { serializeEvent, validateEventInput } from '../../core/schedule/event.js';
+import { createScheduleRoutes } from '../routes/schedule.js';
+import { ServerJournalStore } from './journalStore.js';
 import { UnifiedScheduleStore } from './unifiedScheduleStore.js';
 
 const ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
@@ -64,6 +66,19 @@ describe('NOR-258 isolated unified schedule store', () => {
       await writeFile(path.join(root, 'schedule', 'state-v2.json'), '{broken');
       await expect(new UnifiedScheduleStore(root).migrate()).rejects.toThrow();
       expect(await readFile(path.join(root, 'schedule', 'state-v2.json'), 'utf8')).toBe('{broken');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  it('NOR-258 AC-19: invalid UTF-8 cannot be silently rewritten during migration', async () => {
+    const root = await fixture();
+    try {
+      await writeFile(
+        path.join(root, 'schedule', `${ID}.md`),
+        Buffer.concat([Buffer.from(serializeEvent(event)), Buffer.from([255])]),
+      );
+      await expect(new UnifiedScheduleStore(root).migrate()).rejects.toThrow();
+      await expect(readFile(path.join(root, 'schedule', 'state-v2.json'))).rejects.toThrow();
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -133,6 +148,19 @@ describe('NOR-258 isolated unified schedule store', () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+  it('NOR-258 AC-20: tombstone cannot be silently replaced by reusing its ID', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      await store.runExclusive((tx) => tx.write(event));
+      await store.runExclusive((tx) => tx.remove(ID));
+      await expect(store.runExclusive((tx) => tx.write(event))).rejects.toThrow();
+      expect(await store.inspect(ID)).toMatchObject({ deleted: true, revision: 2 });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
   it('NOR-258 AC-21: the single state file can be copied and restored without legacy files', async () => {
     const root = await fixture();
     const restored = await fixture();
@@ -151,6 +179,107 @@ describe('NOR-258 isolated unified schedule store', () => {
     } finally {
       await rm(root, { recursive: true, force: true });
       await rm(restored, { recursive: true, force: true });
+    }
+  });
+  it('NOR-258 AC-21: existing API handles recurrence, completion, deletion and journal conversion', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      const ids = [ID, ID2];
+      const app = createScheduleRoutes(store, {
+        createId: () => ids.shift() ?? 'invalid',
+        journal: new ServerJournalStore(root),
+      });
+      const send = (method: string, url: string, body?: unknown) =>
+        app.request(url, {
+          method,
+          headers: { 'content-type': 'application/json' },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        });
+      expect(
+        (
+          await send('POST', '/api/schedule/events', {
+            title: 'weekly',
+            date: '2026-12-01',
+            repeat: { freq: 'weekly', interval: 1 },
+          })
+        ).status,
+      ).toBe(201);
+      const occurrences = (await (
+        await send('GET', '/api/schedule?from=2026-12-01&to=2026-12-08')
+      ).json()) as { occurrences: { date: string }[] };
+      expect(occurrences.occurrences.map((value) => value.date)).toEqual([
+        '2026-12-01',
+        '2026-12-08',
+      ]);
+      expect(
+        (
+          await send('POST', `/api/schedule/events/${ID}/completion`, {
+            date: '2026-12-01',
+            completed: true,
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (await send('DELETE', `/api/schedule/events/${ID}?scope=all&date=2026-12-01`)).status,
+      ).toBe(204);
+      expect((await send('GET', `/api/schedule/events/${ID}`)).status).toBe(404);
+      const journal = path.join(root, 'journal', '2026', '12', '2026-12-01.md');
+      await mkdir(path.dirname(journal), { recursive: true });
+      const bullet = '01J5AR7W6M3Q9N8K2T4V1X0ZBC';
+      await writeFile(
+        journal,
+        `---\ntitle: 2026-12-01\nkind: journal\ncreatedAt: 2026-12-01\nupdatedAt: 2026-12-01\ndate: 2026-12-01\n---\n# 2026-12-01\n\n- ○ 회의 <!-- wb:id=${bullet} -->\n`,
+      );
+      expect((await send('POST', `/api/days/2026-12-01/bullets/${bullet}/schedule`)).status).toBe(
+        201,
+      );
+      expect(await store.read(ID2)).toMatchObject({ id: ID2, title: '회의', date: '2026-12-01' });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  it('NOR-258 AC-21: recurring occurrence split commits both events in one state', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      const ids = [ID, ID2];
+      const app = createScheduleRoutes(store, { createId: () => ids.shift() ?? 'invalid' });
+      const send = (method: string, url: string, body?: unknown) =>
+        app.request(url, {
+          method,
+          headers: { 'content-type': 'application/json' },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        });
+      const recurring = {
+        title: 'weekly',
+        date: '2026-12-01',
+        repeat: { freq: 'weekly', interval: 1 },
+      };
+      expect((await send('POST', '/api/schedule/events', recurring)).status).toBe(201);
+      const edited = { ...recurring, title: 'moved', date: '2026-12-09' };
+      expect(
+        (
+          await send('PUT', `/api/schedule/events/${ID}`, {
+            scope: 'this',
+            occurrenceDate: '2026-12-08',
+            event: edited,
+          })
+        ).status,
+      ).toBe(200);
+      const result = (await (
+        await send('GET', '/api/schedule?from=2026-12-01&to=2026-12-15')
+      ).json()) as { occurrences: { date: string; title: string }[] };
+      expect(result.occurrences.map((value) => `${value.date} ${value.title}`)).toEqual([
+        '2026-12-01 weekly',
+        '2026-12-09 moved',
+        '2026-12-15 weekly',
+      ]);
+      expect((await new UnifiedScheduleStore(root).list()).events).toHaveLength(2);
+    } finally {
+      await rm(root, { recursive: true, force: true });
     }
   });
   it('NOR-258 AC-22: competing store cannot write while a transaction holds the guard', async () => {
