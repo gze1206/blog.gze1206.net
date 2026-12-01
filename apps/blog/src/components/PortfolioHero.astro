@@ -151,8 +151,6 @@ const en = lang === 'en';
         return;
       }
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const bodyOf = (slide: HTMLElement) =>
-        slide.querySelector<HTMLElement>('.portfolio-hero__body');
       let index = 0;
       let manualPause = motion.matches;
       let hovered = false;
@@ -193,7 +191,7 @@ const en = lang === 'en';
         animations.forEach((animation) => animation.cancel());
         animations = [];
         slides.forEach((slide) => {
-          slide.style.visibility = '';
+          slide.style.opacity = '';
           slide.style.transform = '';
         });
       };
@@ -245,17 +243,14 @@ const en = lang === 'en';
         if (entryOffset !== undefined && entering[0]?.transform) {
           entering[0] = { ...entering[0], transform: `translateX(${entryOffset}px)` };
         }
-        from.style.visibility = 'visible';
-        to.style.visibility = 'visible';
+        from.style.opacity = '1';
+        to.style.opacity = '1';
         const token = epoch;
         const done = [
           run(from, frames.leaving, frames.timing.slide),
           run(to, entering, frames.timing.slide),
-          motion.matches
-            ? undefined
-            : run(bodyOf(to), frames.body, frames.timing.body, 'backwards'),
         ];
-        // 어떤 이유로든 전환이 끝나지 않고 멈춰도 본문이 투명한 채 남지 않도록 감시한다.
+        // 어떤 이유로든 전환이 끝나지 않고 멈춰도 슬라이드가 어긋난 채 남지 않도록 감시한다.
         armWatchdog(token);
         void Promise.all(done.map((animation) => animation?.finished)).then(
           () => {
@@ -391,12 +386,12 @@ const en = lang === 'en';
         const side = neighborFor(dx);
         if (!current || !side) return;
         if (neighbor && neighbor !== side) {
-          neighbor.style.visibility = '';
+          neighbor.style.opacity = '';
           neighbor.style.transform = '';
         }
         neighbor = side;
         current.style.transform = `translateX(${dx}px)`;
-        side.style.visibility = 'visible';
+        side.style.opacity = '1';
         side.style.transform = `translateX(${dx + (dx < 0 ? drag.width : -drag.width)}px)`;
       };
       const endDrag = (event: PointerEvent) => {
@@ -517,6 +512,15 @@ const en = lang === 'en';
       schedule();
     });
   }
+  /** `?debug=carousel` 일 때만 진단 패널 코드를 내려받는다(NOR-271). */
+  const debugCarousel = () => {
+    if (new URLSearchParams(location.search).get('debug') !== 'carousel') return;
+    void import('../lib/carousel-debug').then((module) => module.mountCarouselDebug());
+  };
   initPortfolioHero();
-  document.addEventListener('astro:page-load', initPortfolioHero);
+  debugCarousel();
+  document.addEventListener('astro:page-load', () => {
+    initPortfolioHero();
+    debugCarousel();
+  });
 </script>

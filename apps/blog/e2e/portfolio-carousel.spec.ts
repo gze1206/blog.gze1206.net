@@ -44,7 +44,7 @@ for (const path of ['/portfolio', '/en/portfolio']) {
       return;
     }
     await expect(slides.nth(0)).toBeVisible();
-    await expect(slides.nth(1)).toBeHidden();
+    await expect(slides.nth(1)).toHaveCSS('opacity', '0');
     await expect(slides.nth(0).locator('img')).toHaveAttribute('fetchpriority', 'high');
     await expect(slides.nth(1).locator('img')).toHaveAttribute('loading', 'eager');
     if (count > 2) await expect(slides.nth(2).locator('img')).toHaveAttribute('loading', 'lazy');
@@ -110,7 +110,10 @@ test('NOR-255 AC-3 AC-5 동작 줄이기와 JavaScript 미실행 폴백', async 
   const context = await browser.newContext({ javaScriptEnabled: false });
   const noJs = await context.newPage();
   await noJs.goto('/portfolio');
-  await expect(noJs.locator('[data-slide]:visible')).toHaveCount(1);
+  const noJsOpacity = await noJs
+    .locator('[data-slide]')
+    .evaluateAll((slides) => slides.map((slide) => getComputedStyle(slide).opacity));
+  expect(noJsOpacity.filter((opacity) => opacity !== '0')).toHaveLength(1);
   await expect(noJs.locator('[data-controls]')).toBeHidden();
   const staticHero = await noJs.locator('[data-portfolio-hero]').boundingBox();
   const interactiveHero = await page.locator('[data-portfolio-hero]').boundingBox();

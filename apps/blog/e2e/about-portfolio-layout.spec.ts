@@ -35,8 +35,8 @@ for (const lang of ['', '/en']) {
       } else expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
       const hero = page.locator('.portfolio-hero');
       const controls = await hero.locator('[data-controls]').boundingBox();
-      const title = await hero.locator('[data-slide]:visible h2').boundingBox();
-      const linkBox = await hero.locator('[data-slide]:visible a').boundingBox();
+      const title = await hero.locator('[data-slide]:not([inert]) h2').boundingBox();
+      const linkBox = await hero.locator('[data-slide]:not([inert]) a').boundingBox();
       if (!controls || !title || !linkBox || !boxes[0] || !boxes[1])
         throw new Error('Missing layout element');
       for (const box of [title, linkBox]) {
@@ -92,7 +92,7 @@ for (const lang of ['', '/en']) {
         await expect(next).toBeFocused();
         const controls = await hero.locator('[data-controls]').boundingBox();
         const slide = slides.nth(index);
-        await expect(slide).toBeVisible();
+        await expect(slide).toHaveCSS('opacity', '1');
         const targets = [
           await slide.locator('h2').boundingBox(),
           await slide.locator('a').boundingBox(),

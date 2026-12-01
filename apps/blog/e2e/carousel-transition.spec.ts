@@ -36,12 +36,12 @@ const settled = (page: Page) =>
     )
     .toBe(true);
 
-/** 화면에 보이는(visibility) 슬라이드 수. inert 여부와 상관없이 세어 남은 인라인 스타일도 잡는다. */
+/** 화면에 보이는(불투명도가 0이 아닌) 슬라이드 수. inert 여부와 상관없이 세어 남은 인라인 스타일도 잡는다. */
 const visibleCount = (page: Page) =>
   heroOf(page).evaluate(
     (hero) =>
       [...hero.querySelectorAll<HTMLElement>('[data-slide]')].filter(
-        (slide) => getComputedStyle(slide).visibility === 'visible',
+        (slide) => Number(getComputedStyle(slide).opacity) > 0,
       ).length,
   );
 
@@ -227,7 +227,7 @@ const expectClean = async (page: Page) => {
     [...hero.querySelectorAll<HTMLElement>('[data-slide]')].map((slide) => {
       const body = slide.querySelector<HTMLElement>('.portfolio-hero__body');
       return {
-        visible: getComputedStyle(slide).visibility === 'visible',
+        visible: Number(getComputedStyle(slide).opacity) > 0,
         opacity: body ? getComputedStyle(body).opacity : '1',
         height: body ? body.getBoundingClientRect().height : 0,
         animations: slide.getAnimations({ subtree: true }).length,

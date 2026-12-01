@@ -12,7 +12,7 @@ import { matchMorphItem, pathKey } from './motion';
  * `data-morph-image`)에 한 쌍만 붙는다. 마지막으로 누른 항목을 우선하고, 같은 목적지가 둘이면
  * 보이는 쪽을 고른다. 맞는 항목이 없으면 상세 쪽 제목·이미지에 붙인다.
  */
-export function installMorph(
+function installMorph(
   pathKey: (input: string) => string,
   matchMorphItem: <T extends { href: string }>(
     items: readonly T[],
@@ -44,7 +44,7 @@ export function installMorph(
 
   const isVisible = (element: HTMLElement) =>
     typeof element.checkVisibility === 'function'
-      ? element.checkVisibility({ visibilityProperty: true })
+      ? element.checkVisibility({ visibilityProperty: true, opacityProperty: true })
       : true;
 
   const name = (element: Element | null, value: string) => {
