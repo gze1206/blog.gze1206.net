@@ -2605,11 +2605,18 @@ pre.astro-code:hover > .code-copy-btn {
 .detail__cover {
   width: 100%;
   height: auto;
-  max-height: clamp(8rem, calc(100svh - 33rem), 32rem);
+  --cover-max: 32rem;
+  max-height: var(--cover-max);
   border: 1px solid var(--theme-border);
   border-radius: 0.9rem;
   background: var(--theme-surface-sunken);
   object-fit: contain;
+}
+
+@supports (height: 1svh) {
+  .detail__cover {
+    --cover-max: clamp(8rem, calc(100svh - 33rem), 32rem);
+  }
 }
 
 .detail__section {
@@ -3167,6 +3174,9 @@ pre.astro-code:hover > .code-copy-btn {
   }
 }
 .detail__cover.image-placeholder {
+  /* 플레이스홀더는 16:9 를 지킨다. 높이 상한에 걸리면 폭을 줄여 가운데에 둔다. */
+  width: min(100%, calc(var(--cover-max) * 16 / 9));
+  margin-inline: auto;
   aspect-ratio: 16 / 9;
 }
 

@@ -23,7 +23,7 @@ for (const [width, height] of [
       for (const path of paths) {
         await page.goto(path);
         const key = page.locator('.key-result');
-        if ((await key.count()) === 0) continue;
+        await expect(key, path).toHaveCount(1);
         const bottom = await key.evaluate((el) => el.getBoundingClientRect().bottom);
         expect(bottom, path).toBeLessThanOrEqual(height);
       }
@@ -36,7 +36,7 @@ for (const width of [1366, 768, 390]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of await projectPaths(page, '')) {
+    for (const path of [...(await projectPaths(page, '')), ...(await projectPaths(page, '/en'))]) {
       await page.goto(path);
       const cover = page.locator('.detail__cover');
       const info = await cover.evaluate((el) => {
@@ -45,12 +45,15 @@ for (const width of [1366, 768, 390]) {
         return {
           fit: style.objectFit,
           height: box.height,
-          cap: 32 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+          width: box.width,
+          cap: parseFloat(style.maxHeight),
           overflow: document.documentElement.scrollWidth > innerWidth,
           isImg: el.tagName === 'IMG',
         };
       });
       if (info.isImg) expect(info.fit, path).toBe('contain');
+      else expect(Math.abs(info.width / info.height - 16 / 9), path).toBeLessThan(0.02);
+      expect(Number.isFinite(info.cap), path).toBe(true);
       expect(info.height, path).toBeLessThanOrEqual(info.cap + 1);
       expect(info.overflow, path).toBe(false);
     }
