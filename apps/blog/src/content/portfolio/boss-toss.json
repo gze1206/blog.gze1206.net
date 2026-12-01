@@ -52,6 +52,10 @@
   "links": [
     {
       "demo": "https://store.steampowered.com/app/5151850/Boss_Toss/",
+      "label": "Steam 상점 페이지",
+      "labelEn": "Steam store page"
+    },
+    {
       "video": "https://youtu.be/EXVeyw90joc"
     }
   ],
