@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { placeholderMark, placeholderStack } from './image-placeholder';
 
@@ -54,5 +55,13 @@ describe('placeholderStack', () => {
   it('NOR-268 AC-2: 비면 빈 문자열이다', () => {
     expect(placeholderStack([])).toBe('');
     expect(placeholderStack(undefined)).toBe('');
+  });
+});
+
+describe('긴 표기의 줄바꿈', () => {
+  it('NOR-272 AC-5: 긴 표기는 한글 단어 중간에서 끊지 않는다(word-break: keep-all)', () => {
+    const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
+    const rule = /\.image-placeholder__mark\[data-long\]\s*\{([^}]*)\}/u.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/word-break\s*:\s*keep-all/u);
   });
 });
