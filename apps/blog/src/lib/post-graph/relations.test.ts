@@ -183,4 +183,36 @@ describe('NOR-269 관계 산정', () => {
     const reversed = buildPostRelations([...posts].reverse(), 'ko');
     expect(reversed).toEqual(forward);
   });
+
+  it('NOR-269 AC-6: 연결 상한을 지켜도 똑같이 관련된 글이 고립되지 않는다', () => {
+    const posts = Array.from({ length: 13 }, (_, i) =>
+      post(`p${String(i).padStart(2, '0')}`, { category: `K${i}`, tags: ['same'] }),
+    );
+    const graph = buildPostRelations(posts, 'ko', { k: 3, maxDegree: 8 });
+    expect(graph.nodes.every((node) => node.degree > 0)).toBe(true);
+  });
+
+  it('NOR-269 AC-1: 외부 주소와 코드 블록 안의 경로는 직접 링크로 세지 않는다', () => {
+    const graph = buildPostRelations(
+      [
+        post('a', {
+          category: 'X',
+          tags: ['p'],
+          body: 'see https://example.com/blog/b\n```\n/blog/c\n```',
+        }),
+        post('b', { category: 'Y', tags: ['q'] }),
+        post('c', { category: 'Z', tags: ['r'] }),
+      ],
+      'ko',
+    );
+    expect(graph.edges).toHaveLength(0);
+    const own = buildPostRelations(
+      [
+        post('a', { category: 'X', tags: ['p'], body: '[b](https://gze1206.net/blog/b)' }),
+        post('b', { category: 'Y', tags: ['q'] }),
+      ],
+      'ko',
+    );
+    expect(own.edges[0]?.kinds).toContain('link');
+  });
 });
