@@ -61,37 +61,26 @@ const LINK_LABELS = linkLabels(lang);
                 data-priority={entry.data.priority}
                 data-start={entry.data.period?.slice(0, 7)}
               >
-                {covers.get(entry.id) && (
-                  <img
-                    class="portfolio-card__image"
-                    src={covers.get(entry.id)?.src}
-                    alt={covers.get(entry.id)?.alt}
-                    width={covers.get(entry.id)?.width}
-                    height={covers.get(entry.id)?.height}
-                    decoding="async"
-                  />
-                )}
-                {!covers.get(entry.id) &&
-                  entry.data.media
-                    .slice(0, 1)
-                    .map((image) => (
-                      <img
-                        class="portfolio-card__image"
-                        src={image.src}
-                        alt={image.alt}
-                        width={image.width}
-                        height={image.height}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ))}
-                {!covers.get(entry.id) && entry.data.media.length === 0 && (
-                  <ImagePlaceholder
-                    class="portfolio-card__image"
-                    title={entry.data.title}
-                    stack={entry.data.stack}
-                  />
-                )}
+                {(() => {
+                  const image = covers.get(entry.id) ?? entry.data.media[0];
+                  return image ? (
+                    <img
+                      class="portfolio-card__image"
+                      src={image.src}
+                      alt={image.alt}
+                      width={image.width}
+                      height={image.height}
+                      loading={covers.get(entry.id) ? undefined : 'lazy'}
+                      decoding="async"
+                    />
+                  ) : (
+                    <ImagePlaceholder
+                      class="portfolio-card__image"
+                      title={entry.data.title}
+                      stack={entry.data.stack}
+                    />
+                  );
+                })()}
                 <div class="portfolio-card__body">
                   <h2 class="portfolio-card__title">
                     <a href={localizePath(lang, `/portfolio/${entry.id}`)}>{entry.data.title}</a>

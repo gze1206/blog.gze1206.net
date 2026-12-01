@@ -3206,12 +3206,16 @@ pre.astro-code:hover > .code-copy-btn {
   border: 1px solid var(--theme-border);
   border-radius: 0.5rem;
   object-fit: cover;
+}
+/* 플레이스홀더의 그라디언트 배경을 덮어쓰지 않도록 이미지에만 배경을 준다. */
+img.related-card__thumb {
   background: var(--theme-background);
 }
 .related-card__text {
   display: grid;
   gap: 0.3rem;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 @media (min-width: 40rem) {
   .related-card {

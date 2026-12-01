@@ -115,22 +115,30 @@ test('NOR-268 AC-6 경력 상세의 참여 프로젝트 카드마다 이미지 �
     await expect(thumb).toHaveCount(1);
     const box = await thumb.boundingBox();
     expect(box && box.height > 20 && box.width > 60).toBe(true);
+    // 플레이스홀더는 그라디언트 배경을 잃지 않는다(이미지용 배경색이 덮어쓰면 단색이 된다).
+    if (await thumb.evaluate((node) => node.hasAttribute('data-placeholder'))) {
+      expect(await thumb.evaluate((node) => getComputedStyle(node).backgroundImage)).toContain(
+        'gradient',
+      );
+    }
   }
 });
 
-test('NOR-268 AC-7 플레이스홀더는 장식이다', async ({ page }) => {
-  await page.goto('/portfolio');
-  const placeholders = page.locator('[data-placeholder]');
-  expect(await placeholders.count()).toBeGreaterThan(0);
-  const states = await placeholders.evaluateAll((nodes) =>
-    nodes.map((node) => ({
-      hidden: node.getAttribute('aria-hidden'),
-      tag: node.tagName,
-      label: node.getAttribute('aria-label') ?? node.getAttribute('alt'),
-      inImg: node.closest('img') !== null,
-    })),
-  );
-  for (const state of states) {
-    expect(state).toEqual({ hidden: 'true', tag: 'DIV', label: null, inImg: false });
-  }
-});
+for (const path of ['/portfolio', '/portfolio/gameduo-playable-ads', '/experience/gameduo', '/']) {
+  test(`NOR-268 AC-7 플레이스홀더는 장식이다 (${path})`, async ({ page }) => {
+    await page.goto(path);
+    const placeholders = page.locator('[data-placeholder]');
+    expect(await placeholders.count()).toBeGreaterThan(0);
+    const states = await placeholders.evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        hidden: node.getAttribute('aria-hidden'),
+        tag: node.tagName,
+        label: node.getAttribute('aria-label') ?? node.getAttribute('alt'),
+        inImg: node.closest('img') !== null,
+      })),
+    );
+    for (const state of states) {
+      expect(state).toEqual({ hidden: 'true', tag: 'DIV', label: null, inImg: false });
+    }
+  });
+}
