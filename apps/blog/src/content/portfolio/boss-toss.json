@@ -1,8 +1,8 @@
 {
   "id": "boss-toss",
   "title": "Boss Toss",
-  "summary": "AI·SW 마에스트로 17기 '광기의 폭풍'팀에서 개발한 파티 스타일 협력 탄막 레이드 게임입니다. 제로베이스부터 기술스택을 선정하고 구조를 설계하고 인프라를 쌓아올려 인플루언서 마케팅 및 Steam Next Fest 출품 등을 진행했습니다.",
-  "role": "PM / 인프라&아키텍처 담당 / 서버 개발 보조 / 클라 개발 보조",
+  "summary": "AI·SW 마에스트로 17기 '광기의 폭풍'팀에서 개발한 파티 스타일 협력 탄막 레이드 게임입니다. 제로베이스부터 기술 스택을 선정하고 구조를 설계하고 인프라를 구축했으며, 팀은 인플루언서 마케팅과 Steam Next Fest 출품 등을 진행했습니다.",
+  "role": "PM / 인프라·아키텍처 담당 / 서버 개발 보조 / 클라이언트 개발 보조",
   "period": "2026.04 – 2026.12",
   "tagline": "협력 탄막 레이드 게임의 기술 스택을 정하고 아키텍처와 개발·운영 인프라를 설계했습니다.",
   "team": "AI·SW 마에스트로 17기 '광기의 폭풍' 팀",
@@ -19,9 +19,9 @@
     {
       "title": "개발과 라이브 서비스의 관측 환경 설계",
       "situation": "협력 게임에서 문제가 생기면 플레이 화면만으로는 어느 서버 동작이 원인인지 파악하기 어렵습니다. 팀이 개발 중 확인할 정보와 라이브 서비스에서 계속 살펴야 할 정보도 달랐습니다.",
-      "task": "개발과 운영에 공통으로 적용할 계측 방식을 정하고, 각 환경에서 필요한 정보를 확인할 수 있도록 관측 환경을 설계했습니다.",
-      "action": "OpenTelemetry를 공통 계측 방식으로 정했습니다. 개발 환경에서는 Aspire Dashboard에서 바로 확인하고, 운영 환경에서는 Grafana Cloud에서 관측할 수 있도록 구성했습니다.",
-      "result": "개발과 운영이 같은 계측 데이터를 사용하면서도 각 환경에 맞는 대시보드에서 확인할 수 있도록 관측 구성을 마련했습니다."
+      "task": "개발과 운영에 공통으로 적용할 계측 방식을 정하고, 각 환경에서 필요한 정보를 확인할 수 있는 관측 환경을 설계해야 했습니다.",
+      "action": "OpenTelemetry를 공통 계측 방식으로 정했습니다. 개발 환경에서는 Aspire Dashboard로 바로 확인하고, 운영 환경에서는 Grafana Cloud로 관측하도록 구성했습니다.",
+      "result": "개발과 운영이 같은 계측 데이터를 쓰면서도, 각 환경에 맞는 대시보드에서 확인하는 관측 구성을 마련했습니다."
     }
   ],
   "stack": [
@@ -42,9 +42,9 @@
   ],
   "media": [],
   "highlights": [
-    "전체 기술스택 선정",
-    "내부 개발 인프라 구축 (CI/CD, tailscale, 개발용 OCI 및 미니PC)",
-    "운영 인프라 설계 (OTEL을 통한 Aspire Dashboard-개발용-, Grafana Cloud-서비스용- 연동 등)",
+    "전체 기술 스택 선정",
+    "내부 개발 인프라 구축(CI/CD, Tailscale, 개발용 OCI와 미니 PC)",
+    "운영 인프라 설계(OpenTelemetry 기반으로 개발용 Aspire Dashboard, 서비스용 Grafana Cloud 연동 등)",
     "기초 시스템 아키텍처 설계"
   ],
   "thumbnail": "/img/portfolio/thumbnail-b-bosses-61aabe146105502e.webp",
@@ -54,26 +54,26 @@
         "title": "Building a shared development environment for co-op play",
         "situation": "Our AI·SW Maestro team started a real-time co-op bullet-hell raid game. We had to develop the Unity client alongside a game server, with no shared stack or development environment in place.",
         "task": "As PM and infrastructure and architecture lead, I needed to choose the client and server stack and give the team a way to build and test them together.",
-        "action": "I chose C# across Unity on the client and ASP.NET Core with MagicOnion on the server. I designed the initial architecture, built CI/CD and development infrastructure on OCI and a mini PC, configured services with Docker Compose, and set up team access through Tailscale.",
+        "action": "I chose C# as the common language, with Unity on the client and ASP.NET Core with MagicOnion on the server. I designed the initial architecture, built CI/CD and development infrastructure on OCI and a mini PC, configured services with Docker Compose, and set up team access through Tailscale.",
         "result": "The team had a shared environment for integrated client and server testing. This gave us the development foundation to prepare a build for Steam Next Fest."
       },
       {
         "title": "Designing observability for development and live operations",
         "situation": "In a co-op game, problems visible on screen do not always tell developers which server behavior caused them. The team had different telemetry needs during development and live operations.",
-        "task": "I designed a shared instrumentation approach and chose where the team would inspect signals in each environment.",
+        "task": "I needed to settle on a shared instrumentation approach and decide where the team would inspect signals in each environment.",
         "action": "I used OpenTelemetry for common instrumentation, Aspire Dashboard for local development feedback, and Grafana Cloud for service operations.",
         "result": "Both environments could use the same telemetry while giving the team a dashboard suited to each workflow."
       }
     ],
     "summary": "A party-style co-op bullet-hell raid game developed by team “Storm of Madness” (광기의 폭풍) in the 17th AI·SW Maestro program. Starting from zero, I chose the tech stack, designed the architecture and built the infrastructure, and the team ran influencer marketing and took the game to Steam Next Fest.",
-    "role": "PM / Infrastructure & architecture / Server and client development support",
+    "role": "PM / Infrastructure and architecture / Server and client development support",
     "highlights": [
       "Chose the overall tech stack",
       "Built internal development infrastructure (CI/CD, Tailscale, OCI and mini PCs for development)",
       "Designed operations infrastructure (OpenTelemetry into Aspire Dashboard for development and Grafana Cloud for production)",
       "Designed the core system architecture"
     ],
-    "tagline": "Chose the tech stack and designed the architecture and dev/ops infrastructure of a co-op bullet-hell raid game.",
+    "tagline": "Chose the tech stack and designed the architecture and the development and operations infrastructure of a co-op bullet-hell raid game.",
     "team": "AI·SW Maestro 17th cohort, team “Storm of Madness”",
     "achievement": "Built the shared environment for testing client and server together, so the team could prepare its Steam Next Fest build."
   }
