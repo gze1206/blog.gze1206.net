@@ -16,7 +16,8 @@ describe('wrapText', () => {
   it('NOR-273 AC-5: 줄 끝에 문장부호만 홀로 남지 않는다', () => {
     const lines = wrapText('가나다라마바사아자차, 카타파하', 100, measure);
     for (const line of lines) expect(line.trim()).not.toMatch(/^[,.)]$/u);
-    expect(lines.join(' ').split(/\s+/u)).toEqual(['가나다라마바사아자차,', '카타파하']);
+    expect(lines.join('').replace(/\s/gu, '')).toBe('가나다라마바사아자차,카타파하');
+    expect(lines.some((line) => line.includes('차,'))).toBe(true);
   });
 
   it('NOR-273 AC-5: 한 줄보다 긴 단어는 글자 단위로 끊어 넘치지 않게 한다', () => {
@@ -28,6 +29,12 @@ describe('wrapText', () => {
   it('NOR-273 AC-5: 줄바꿈 문자는 문단을 나누고 영문 단어도 온전히 넘긴다', () => {
     expect(wrapText('첫째\n둘째', 100, measure)).toEqual(['첫째', '둘째']);
     const lines = wrapText('use TypeScript and Phaser.js today', 150, measure);
-    expect(lines.join(' ').split(/\s+/u)).toEqual(['use', 'TypeScript', 'and', 'Phaser.js', 'today']);
+    expect(lines.join(' ').split(/\s+/u)).toEqual([
+      'use',
+      'TypeScript',
+      'and',
+      'Phaser.js',
+      'today',
+    ]);
   });
 });

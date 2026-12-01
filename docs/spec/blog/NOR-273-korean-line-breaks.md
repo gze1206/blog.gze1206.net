@@ -21,7 +21,7 @@ status: in-progress
 - 제목(`h1`~`h4`)은 `text-wrap: balance`, 본문 문단·목록·인용은 `text-wrap: pretty` 로 마지막 줄에 한 글자만 남는 것을 줄인다.
 - 코드(`pre`, `code`, `kbd`, `samp`)는 한국어 규칙의 영향을 받지 않는다.
 - 플레이스홀더 라벨은 `word-break: keep-all` 과 `text-wrap: balance` 로 '플레이어블 / 광고' 또는 한 줄로만 나온다.
-- 경력기술서 PDF는 같은 문제가 있는지 점검한다.
+- 경력기술서 PDF(`packages/resume-pdf`)는 글자 단위로 줄을 바꿔 한글 단어가 끊겼다. 줄바꿈을 `wrapText` 로 분리해 단어(공백이 아닌 글자의 연속, 24자 이하)째 다음 줄로 넘긴다.
 
 ## 수용 기준
 
@@ -29,8 +29,10 @@ status: in-progress
 - **AC-2** 같은 화면에서 마지막 줄에 한글 한 글자만 남는 고아 줄이 없다.
 - **AC-3** 한국어·영어 주요 화면은 네 폭에서 가로로 넘치지 않는다.
 - **AC-4** 한국어 `html` 에는 `word-break: keep-all` 이 전역으로 적용되고 영어에는 적용되지 않는다.
-- **AC-5** (manual) 경력기술서 PDF와 1366·1080·768·390 폭 캡처를 눈으로 확인한다.
+- **AC-5** 경력기술서 PDF 의 줄바꿈(`wrapText`)은 한글 단어를 띄어쓰기에서만 끊고, 줄 끝에 문장부호만 홀로 남기지 않으며, 한 줄보다 긴 단어만 글자 단위로 끊는다.
+- **AC-6** (manual) 1366·1080·768·390 폭 캡처와 경력기술서 PDF를 눈으로 확인한다.
 
 ## 검증 방법
 
+- 단위: `typography.test.ts`(AC-4), `packages/resume-pdf/src/wrap.test.ts`(AC-5).
 - e2e(`korean-wrap.spec.ts`, 측정 도우미 `e2e/helpers/korean-wrap.ts`): 글자마다 Range 로 줄 위치를 읽어 단어 중간 끊김·고아 줄·가로 넘침을 센다. AC-1 ~ AC-4.
