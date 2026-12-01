@@ -17,6 +17,7 @@ export function placeholderMark(title: string, label?: string): string {
   const given = label?.trim();
   if (given) return given;
   const words = title
+    .normalize('NFC')
     .trim()
     .split(/\s+/u)
     .map((word) => word.replace(LEADING_SYMBOLS, ''))

@@ -19,6 +19,10 @@ describe('placeholderMark', () => {
     expect(placeholderMark('여섯글자네요 연구')).toBe('여섯글자네요');
   });
 
+  it('NOR-272 AC-2: 자모가 분해된(NFD) 한글 제목도 같은 결과다', () => {
+    expect(placeholderMark('게임듀오 플레이어블 광고'.normalize('NFD'))).toBe('게임듀오');
+  });
+
   it('NOR-272 AC-2: 라벨이 있으면 그대로 쓰고 비어 있으면 기본값이다', () => {
     expect(placeholderMark('게임듀오 플레이어블 광고', '플레이어블 광고')).toBe('플레이어블 광고');
     expect(placeholderMark('게임듀오 플레이어블 광고', '  Playable Ads ')).toBe('Playable Ads');
