@@ -4,19 +4,19 @@
  */
 
 export type Direction = 'next' | 'prev';
-export type SwipeIntent = Direction | 'stay';
+type SwipeIntent = Direction | 'stay';
 
 /** 슬라이드 이동 시간(ms)과 이징. 300~500ms 범위를 지킨다. */
-export const SLIDE_MS = 400;
-export const SLIDE_EASING = 'cubic-bezier(0.22, 0.8, 0.3, 1)';
+const SLIDE_MS = 400;
+const SLIDE_EASING = 'cubic-bezier(0.22, 0.8, 0.3, 1)';
 /** 본문(제목·요약·기간)이 슬라이드보다 늦게 따라오는 시간과 이동량. */
-export const BODY_DELAY_MS = 120;
-export const BODY_SHIFT_PX = 16;
+const BODY_DELAY_MS = 120;
+const BODY_SHIFT_PX = 16;
 /** 동작 줄이기에서 쓰는 교차 페이드 시간. */
-export const REDUCED_MS = 160;
+const REDUCED_MS = 160;
 /** 스와이프로 인정하는 이동 비율과 속도(px/ms). */
-export const SWIPE_RATIO = 0.25;
-export const SWIPE_VELOCITY = 0.5;
+const SWIPE_RATIO = 0.25;
+const SWIPE_VELOCITY = 0.5;
 
 export function stepIndex(index: number, delta: 1 | -1, length: number) {
   const direction: Direction = delta > 0 ? 'next' : 'prev';
