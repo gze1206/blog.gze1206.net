@@ -11,13 +11,15 @@ interface Props {
   entries: { id: CollectionEntry<'portfolio'>['id']; data: ReturnType<typeof localizePortfolio> }[];
   covers: Map<string, Awaited<ReturnType<typeof portfolioCover>>>;
   lang: ReturnType<typeof langFromPath>;
+  /** 홈 히어로의 작은 판(NOR-260). 이미지·이름·한 줄 요약·기간만 보여 준다. */
+  compact?: boolean;
 }
-const { entries, covers, lang } = Astro.props;
+const { entries, covers, lang, compact = false } = Astro.props;
 const en = lang === 'en';
 ---
 
 <section
-  class="portfolio-hero"
+  class:list={['portfolio-hero', { 'portfolio-hero--compact': compact }]}
   data-portfolio-hero
   aria-label={en ? 'Featured projects' : '주요 프로젝트'}
   aria-roledescription={entries.length > 1 ? (en ? 'carousel' : '캐러셀') : undefined}
@@ -29,6 +31,7 @@ const en = lang === 'en';
         return (
           <article
             class="portfolio-hero__slide"
+            data-no-image={compact && !image ? '' : undefined}
             data-slide
             aria-label={entries.length > 1 ? `${index + 1} / ${entries.length}` : undefined}
             aria-hidden={index > 0 ? 'true' : undefined}
@@ -46,7 +49,7 @@ const en = lang === 'en';
                 fetchpriority={index === 0 ? 'high' : 'low'}
               />
             )}
-            {!image && <div class="portfolio-hero__image" aria-hidden="true" />}
+            {!image && !compact && <div class="portfolio-hero__image" aria-hidden="true" />}
             <div class="portfolio-hero__body">
               <h2>{entry.data.title}</h2>
               <p class="portfolio-hero__tagline">
@@ -54,10 +57,12 @@ const en = lang === 'en';
                   .map((part) => part.text)
                   .join('')}
               </p>
-              {(entry.data.team ?? entry.data.role ?? entry.data.period) && (
+              {(compact
+                ? entry.data.period
+                : (entry.data.team ?? entry.data.role ?? entry.data.period)) && (
                 <p class="portfolio-hero__meta">
                   {[
-                    entry.data.team ?? entry.data.role,
+                    compact ? undefined : (entry.data.team ?? entry.data.role),
                     entry.data.period && formatPeriod(entry.data.period, lang),
                   ]
                     .filter(Boolean)

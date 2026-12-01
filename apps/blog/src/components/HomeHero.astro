@@ -1,0 +1,104 @@
+---
+/**
+ * 홈 첫 화면 (NOR-260). 한국어 홈과 영어 홈이 함께 쓴다.
+ *
+ * 왼쪽에 소개, 오른쪽에 포트폴리오 미니 캐러셀을 놓아 화면이 한쪽으로 쏠리지 않게 한다.
+ * 캐러셀은 포트폴리오 페이지 히어로와 같은 컴포넌트·같은 데이터라 항목과 순서가 같다.
+ * 수록 대상이 없으면 캐러셀 칸을 그리지 않고 소개가 한 칸을 쓴다.
+ */
+import PortfolioHero from './PortfolioHero.astro';
+import { getProfile } from '../lib/content';
+import { getVisibleExperiences, selectLatestCareer, latestCareerLabel } from '../lib/experience';
+import { getAllPortfolio } from '../lib/portfolio';
+import { loadPortfolioShowcase } from '../lib/portfolio-showcase';
+import { latestCareerLine, selectCoreSkills } from '../lib/home-hero';
+import { localizeExperience } from '../lib/site-i18n';
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+  kicker: string;
+  title: string;
+  /** 큰 한 줄과 따로 둘 소개 문단. 없으면 그리지 않는다. */
+  introduction?: string | undefined;
+  headingId: string;
+  skillsLabel: string;
+  shortcutsLabel: string;
+  shortcuts: { href: string; label: string }[];
+}
+const { lang, kicker, title, introduction, headingId, skillsLabel, shortcutsLabel, shortcuts } =
+  Astro.props;
+
+/** 주력 기술로 올릴 개수. 두 칸의 무게를 맞추는 숫자라서 한곳에 둔다. */
+const CORE_SKILL_COUNT = 6;
+
+const [profile, experiences, showcase, allPortfolio] = await Promise.all([
+  getProfile(),
+  getVisibleExperiences(),
+  loadPortfolioShowcase(lang),
+  getAllPortfolio(),
+]);
+const career = selectLatestCareer(experiences);
+const latest = career && localizeExperience(career.data, lang);
+const careerLine =
+  latest && latestCareerLine(latest, lang, { englishHighlights: career?.data.en?.highlights });
+const coreSkills = selectCoreSkills({
+  skills: profile.data.skills,
+  groups: profile.data.skillGroups,
+  stacks: [...experiences, ...allPortfolio].flatMap((entry) => entry.data.stack ?? []),
+  limit: CORE_SKILL_COUNT,
+});
+const hasShowcase = showcase.entries.length > 0;
+---
+
+<section class="home-hero" data-solo={hasShowcase ? undefined : ''} aria-labelledby={headingId}>
+  <div class="home-hero__lead">
+    <p class="home-kicker">{kicker}</p>
+    <h1 id={headingId} class="home-title">{title}</h1>
+    {introduction && <p class="home-intro">{introduction}</p>}
+  </div>
+
+  {
+    hasShowcase && (
+      <div class="home-hero__showcase">
+        <PortfolioHero {...showcase} {lang} compact />
+      </div>
+    )
+  }
+
+  <dl class="home-facts">
+    {
+      career && latest && careerLine && (
+        <div class="home-fact">
+          <dt>{latestCareerLabel(career.data.endDate, lang)}</dt>
+          <dd>
+            <span class="home-fact__main">
+              {latest.organization} · {latest.role}
+            </span>
+            <span class="home-fact__sub">
+              {[careerLine.period, careerLine.work].filter(Boolean).join(' · ')}
+            </span>
+          </dd>
+        </div>
+      )
+    }
+    <div class="home-fact">
+      <dt>{skillsLabel}</dt>
+      <dd>
+        <ul class="home-skills">
+          {coreSkills.map((skill) => <li class="stack-token">{skill}</li>)}
+        </ul>
+      </dd>
+    </div>
+  </dl>
+
+  <nav class="home-shortcuts" aria-label={shortcutsLabel}>
+    {
+      shortcuts.map((link) => (
+        <a href={link.href} class="home-text-link">
+          {link.label}
+        </a>
+      ))
+    }
+  </nav>
+</section>

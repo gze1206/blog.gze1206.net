@@ -6,59 +6,34 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import PostCard from '../../components/PostCard.astro';
-import { getProfile, getVisiblePosts } from '../../lib/content';
+import HomeHero from '../../components/HomeHero.astro';
+import { getVisiblePosts } from '../../lib/content';
 import { blogPagePath } from '../../lib/routes';
 import { UI } from '../../lib/i18n';
-import { getVisibleExperiences, selectLatestCareer, latestCareerLabel } from '../../lib/experience';
-import { localizeExperience, localizeProfile } from '../../lib/site-i18n';
 
 const ui = UI.en;
-const [allPosts, profileEntry, experiences] = await Promise.all([
-  getVisiblePosts('en'),
-  getProfile(),
-  getVisibleExperiences(),
-]);
-const posts = allPosts.slice(0, 2);
-const profile = localizeProfile(profileEntry.data, 'en');
-const latestCareer = selectLatestCareer(experiences);
-const latestExperience = latestCareer && localizeExperience(latestCareer.data, 'en');
+const posts = (await getVisiblePosts('en')).slice(0, 2);
 ---
 
 <BaseLayout
   title="gze1206.net"
   description="Game client and server developer. Building games, and the tools that make them."
 >
-  <main id="main-content" class="list-page">
-    <div class="list-page__head">
-      <p class="list-page__eyebrow">gze1206</p>
-      <h1 class="display-heading mt-2 text-3xl sm:text-4xl">
-        Building games, and the tools that make them.
-      </h1>
-      <p class="text-muted mt-3">
-        Game client and server developer. Most posts on this site are written in Korean; the ones
-        below are in English.
-      </p>
-      <dl class="home-facts">
-        {
-          latestExperience && latestCareer && (
-            <div class="home-fact">
-              <>
-                <dt>{latestCareerLabel(latestCareer.data.endDate, 'en')}</dt>
-                <dd>
-                  {latestExperience.organization} · {latestExperience.role}
-                </dd>
-              </>
-            </div>
-          )
-        }
-        <div class="home-fact"><dt>Tools I use</dt><dd>{profile.skills.join(' · ')}</dd></div>
-      </dl>
-      <nav class="home-shortcuts" aria-label="Explore more">
-        <a href="/en/about" class="home-text-link">About and experience →</a>
-        <a href="/en/portfolio" class="home-text-link">See portfolio →</a>
-      </nav>
-    </div>
-    <section aria-labelledby="recent-posts">
+  <main id="main-content" class="home site-shell">
+    <HomeHero
+      lang="en"
+      kicker="gze1206"
+      title="Building games, and the tools that make them."
+      introduction="Game client and server developer. Most posts on this site are written in Korean; the ones below are in English."
+      headingId="home-heading"
+      skillsLabel="Tools I use"
+      shortcutsLabel="Explore more"
+      shortcuts={[
+        { href: '/en/about', label: 'About and experience →' },
+        { href: '/en/portfolio', label: 'See portfolio →' },
+      ]}
+    />
+    <section class="home-section home-section--reading" aria-labelledby="recent-posts">
       <h2 id="recent-posts" class="mt-10 text-xl font-bold">Recent posts</h2>
       {
         posts.length === 0 ? (
