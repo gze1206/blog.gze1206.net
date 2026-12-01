@@ -90,18 +90,17 @@ describe('NOR-278 revealPlan', () => {
 
 describe('NOR-278 스크롤 연동 CSS', () => {
   const supports = blockOf(/@supports \(animation-timeline: view\(\)\)/u);
-  const linked = supports;
 
   it('NOR-278 AC-4: view() 타임라인과 entry 구간과 backwards 채움을 쓰고 선택자를 모두 담는다', () => {
     expect(supports).not.toBe('');
-    expect(linked).toMatch(/animation-timeline:\s*view\(\)/u);
-    expect(linked).toMatch(/animation-range:\s*entry 0%\s+entry\s+min\(100%,\s*\d+px\)/u);
-    expect(linked).toMatch(/\bbackwards\b/u);
-    for (const selector of REVEAL_SELECTORS) expect(linked, selector).toContain(selector);
+    expect(supports).toMatch(/animation-timeline:\s*view\(\)/u);
+    expect(supports).toMatch(/animation-range:\s*entry 0%\s+entry\s+min\(100%,\s*\d+px\)/u);
+    expect(supports).toMatch(/\bbackwards\b/u);
+    for (const selector of REVEAL_SELECTORS) expect(supports, selector).toContain(selector);
   });
 
   it('NOR-278 AC-4: 캐러셀 안은 제외하고 동작 줄이기가 아닐 때만 켜진다', () => {
-    expect(linked).toMatch(/:not\(\[data-portfolio-hero\]\s*\*\)/u);
+    expect(supports).toMatch(/:not\(\[data-portfolio-hero\]\s*\*\)/u);
     expect(supports).toMatch(/@media screen and \(prefers-reduced-motion: no-preference\)/u);
   });
 
@@ -114,7 +113,7 @@ describe('NOR-278 스크롤 연동 CSS', () => {
   });
 
   it('NOR-278 AC-6: 관찰자 모드이면 연동 CSS 가 꺼진다', () => {
-    expect(linked).toMatch(/html:not\(\[data-reveal-mode='observer'\]\)/u);
+    expect(supports).toMatch(/html:not\(\[data-reveal-mode='observer'\]\)/u);
   });
 });
 
