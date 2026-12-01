@@ -85,7 +85,9 @@ const pair = localizePath(en ? 'ko' : 'en', '/portfolio');
                 })()}
                 <div class="portfolio-card__body">
                   <h2 class="portfolio-card__title" data-morph-title>
-                    <a href={localizePath(lang, `/portfolio/${entry.id}`)}>{entry.data.title}</a>
+                    <a class="stretched-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
+                      {entry.data.title}
+                    </a>
                   </h2>
                   <p class="portfolio-card__tagline">
                     <PortfolioSummary text={cardTagline(entry.data)} {publicProjectIds} />
@@ -118,7 +120,12 @@ const pair = localizePath(en ? 'ko' : 'en', '/portfolio');
                   )}
                   <div class="portfolio-card__actions">
                     <p class="portfolio-card__links">
-                      <a class="home-text-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
+                      <a
+                        class="home-text-link"
+                        href={localizePath(lang, `/portfolio/${entry.id}`)}
+                        aria-hidden="true"
+                        tabindex="-1"
+                      >
                         {en ? 'Project details →' : '프로젝트 자세히 보기 →'}
                       </a>
                     </p>
