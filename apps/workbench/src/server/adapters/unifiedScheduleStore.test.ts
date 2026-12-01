@@ -99,6 +99,29 @@ describe('NOR-258 isolated unified schedule store', () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+  it('NOR-258 AC-20: mock remote mapping and pending delete survive restart together', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      const mockProvider = { id: 'remote-test', etag: '"version-test"', base: 'snapshot-test' };
+      await store.runExclusive(async (tx) => {
+        await tx.write(event);
+        await tx.setSync(ID, mockProvider);
+      });
+      await store.runExclusive(async (tx) => {
+        await tx.remove(ID);
+        await tx.setPending(ID, 'delete');
+      });
+      expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+        deleted: true,
+        pending: 'delete',
+        sync: mockProvider,
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
   it('NOR-258 AC-21: the single state file can be copied and restored without legacy files', async () => {
     const root = await fixture();
     const restored = await fixture();
