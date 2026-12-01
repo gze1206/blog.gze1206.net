@@ -16,6 +16,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 // 제목 한 줄 때문에 1MB 를 받는다. 굵기는 600 하나만 싣는다.
 import Analytics from '../components/Analytics.astro';
 import CodeBlockEnhancer from '../components/CodeBlockEnhancer.astro';
+import ImageLightbox from '../components/ImageLightbox.astro';
 import SeoMeta from '../components/SeoMeta.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -70,6 +71,7 @@ const themeInitScript = `(() => {
     <SiteFooter />
     <CodeBlockEnhancer />
     <MermaidDiagram />
+    <ImageLightbox />
     <Analytics />
     <PageMotion />
   </body>

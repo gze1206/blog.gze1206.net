@@ -7,12 +7,20 @@ export default defineConfig({
   projects: [
     {
       name: 'production',
-      testIgnore: ['**/smoke-render.spec.ts', '**/explore-graph.spec.ts'],
+      testIgnore: [
+        '**/smoke-render.spec.ts',
+        '**/explore-graph.spec.ts',
+        '**/image-lightbox-post.spec.ts',
+      ],
       use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:4321' },
     },
     {
       name: 'smoke',
-      testMatch: ['**/smoke-render.spec.ts', '**/explore-graph.spec.ts'],
+      testMatch: [
+        '**/smoke-render.spec.ts',
+        '**/explore-graph.spec.ts',
+        '**/image-lightbox-post.spec.ts',
+      ],
       use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:4322' },
     },
   ],

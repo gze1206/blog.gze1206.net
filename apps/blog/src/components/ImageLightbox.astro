@@ -1,0 +1,714 @@
+---
+/**
+ * 콘텐츠 이미지 확대 보기(NOR-281). 서버가 `data-lightbox` 로 표시한 이미지만 다룬다.
+ * 대상이 없는 페이지에서는 아무것도 만들지 않는다. 설계는 docs/spec/blog/NOR-281-image-lightbox.md.
+ */
+---
+
+<script>
+  import { MOTION } from '../lib/motion';
+  import {
+    classifyRelease,
+    clampPan,
+    fitContain,
+    positionLabel,
+    stepIndex,
+    zoomAt,
+    type Point,
+    type Transform,
+  } from '../lib/lightbox';
+
+  const TEXT = {
+    ko: {
+      open: '이미지 크게 보기',
+      dialog: '이미지 보기',
+      close: '닫기',
+      prev: '이전 이미지',
+      next: '다음 이미지',
+    },
+    en: {
+      open: 'View image larger',
+      dialog: 'Image viewer',
+      close: 'Close',
+      prev: 'Previous image',
+      next: 'Next image',
+    },
+  } as const;
+
+  const DOUBLE_TAP_MS = 300;
+  const TAP_SLOP = 8;
+  const ZOOM_STEP = 2;
+
+  function start(): void {
+    const lang = document.documentElement.lang.startsWith('en') ? 'en' : 'ko';
+    const text = TEXT[lang];
+    const triggers = Array.from(
+      document.querySelectorAll<HTMLImageElement>('img[data-lightbox]'),
+    ).filter((img) => !img.closest('a, button') && img.alt.trim() !== '');
+    if (triggers.length === 0) return;
+
+    function part<T extends Element>(root: ParentNode, selector: string): T {
+      const found = root.querySelector<T>(selector);
+      if (!found) throw new Error(`lightbox part missing: ${selector}`);
+      return found;
+    }
+
+    const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scopeOf = (img: HTMLElement): Element | null => img.closest('article, main');
+    const groupOf = (img: HTMLImageElement): HTMLImageElement[] =>
+      triggers.filter((other) => scopeOf(other) === scopeOf(img));
+
+    let dialog: HTMLDialogElement | null = null;
+    let scrim: HTMLElement;
+    let stage: HTMLElement;
+    let image: HTMLImageElement;
+    let captionBox: HTMLElement;
+    let count: HTMLElement;
+    let prevButton: HTMLButtonElement;
+    let nextButton: HTMLButtonElement;
+    let chrome: HTMLElement[] = [];
+
+    let group: HTMLImageElement[] = [];
+    let index = 0;
+    let origin: HTMLImageElement | null = null;
+    let pushed = false;
+    let closing = false;
+    let view: Transform = { scale: 1, x: 0, y: 0 };
+
+    const stageSize = () => ({ width: stage.clientWidth, height: stage.clientHeight });
+    const natural = () => ({ width: image.naturalWidth, height: image.naturalHeight });
+
+    function build(): HTMLDialogElement {
+      const el = document.createElement('dialog');
+      el.className = 'lightbox';
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-label', text.dialog);
+      el.innerHTML = `
+        <div class="lightbox__scrim"></div>
+        <div class="lightbox__stage"><img class="lightbox__img" alt="" draggable="false" decoding="async" /></div>
+        <p class="lightbox__count" aria-live="polite"></p>
+        <div class="lightbox__caption"></div>
+        <button type="button" class="lightbox__btn lightbox__close" aria-label="${text.close}">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <button type="button" class="lightbox__btn lightbox__nav lightbox__prev" aria-label="${text.prev}">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button type="button" class="lightbox__btn lightbox__nav lightbox__next" aria-label="${text.next}">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>`;
+      document.body.append(el);
+      scrim = part<HTMLElement>(el, '.lightbox__scrim');
+      stage = part<HTMLElement>(el, '.lightbox__stage');
+      image = part<HTMLImageElement>(el, '.lightbox__img');
+      captionBox = part<HTMLElement>(el, '.lightbox__caption');
+      count = part<HTMLElement>(el, '.lightbox__count');
+      prevButton = part<HTMLButtonElement>(el, '.lightbox__prev');
+      nextButton = part<HTMLButtonElement>(el, '.lightbox__next');
+      chrome = Array.from(
+        el.querySelectorAll<HTMLElement>('.lightbox__btn, .lightbox__count, .lightbox__caption'),
+      );
+
+      el.addEventListener('close', onClosed);
+      el.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        requestClose();
+      });
+
+      part<HTMLButtonElement>(el, '.lightbox__close').addEventListener('click', requestClose);
+      prevButton.addEventListener('click', () => go(-1));
+      nextButton.addEventListener('click', () => go(1));
+      bindGestures();
+      addEventListener('resize', () => {
+        if (el.open) layoutImage();
+      });
+      return el;
+    }
+
+    // ---- 이미지 배치·변환 ----
+
+    function layoutImage(): void {
+      const fit = fitContain(stageSize(), natural());
+      image.style.width = `${fit.width}px`;
+      image.style.height = `${fit.height}px`;
+      view = { ...view, ...clampPan(view, view.scale, fit, stageSize()) };
+      applyView();
+    }
+
+    function applyView(): void {
+      image.style.transform =
+        view.scale === 1 && view.x === 0 && view.y === 0
+          ? ''
+          : `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+    }
+
+    function resetView(): void {
+      view = { scale: 1, x: 0, y: 0 };
+      applyView();
+    }
+
+    function setView(next: Transform): void {
+      const fit = fitContain(stageSize(), natural());
+      const pan = clampPan(next, next.scale, fit, stageSize());
+      view = { scale: next.scale, ...pan };
+      applyView();
+    }
+
+    /** 스테이지 중심을 원점으로 한 좌표. */
+    function localPoint(clientX: number, clientY: number): Point {
+      const box = stage.getBoundingClientRect();
+      return { x: clientX - (box.left + box.width / 2), y: clientY - (box.top + box.height / 2) };
+    }
+
+    function toggleZoom(at: Point): void {
+      if (view.scale > 1) resetView();
+      else setView(zoomAt(view, ZOOM_STEP, at));
+    }
+
+    // ---- 내용 ----
+
+    function fill(): void {
+      const current = group[index];
+      if (!current) return;
+      resetView();
+      image.alt = current.alt;
+      // 먼저 이미 받아 둔 썸네일 소스로 즉시 보이고, 큰 변형이 준비되면 바꿔 끼운다.
+      const thumbSource = current.currentSrc || current.src;
+      image.src = thumbSource;
+      image.width = current.naturalWidth || current.width;
+      image.height = current.naturalHeight || current.height;
+      layoutImage();
+      const large = current.dataset.lightboxSrc;
+      if (large && large !== thumbSource) {
+        const loader = new Image();
+        loader.src = large;
+        void loader
+          .decode()
+          .then(() => {
+            if (group[index] === current && dialog?.open) {
+              image.src = large;
+              layoutImage();
+            }
+          })
+          .catch(() => undefined);
+      }
+      image.onload = () => {
+        if (dialog?.open) layoutImage();
+      };
+
+      const figure = current.closest('figure');
+      const figcaption = figure?.querySelector('figcaption')?.textContent?.trim() ?? '';
+      captionBox.replaceChildren();
+      if (figcaption) {
+        const p = document.createElement('p');
+        p.className = 'lightbox__caption-text';
+        p.textContent = figcaption;
+        captionBox.append(p);
+      }
+      if (current.alt && current.alt !== figcaption) {
+        const p = document.createElement('p');
+        p.className = figcaption ? 'lightbox__alt' : 'lightbox__caption-text';
+        p.textContent = current.alt;
+        captionBox.append(p);
+      }
+      const multiple = group.length > 1;
+      count.textContent = multiple ? positionLabel(index, group.length) : '';
+      prevButton.hidden = !multiple;
+      nextButton.hidden = !multiple;
+      prevButton.disabled = index === 0;
+      nextButton.disabled = index === group.length - 1;
+    }
+
+    function go(direction: 1 | -1): void {
+      if (closing) return;
+      const next = stepIndex(index, direction, group.length);
+      if (next === index) return;
+      index = next;
+      fill();
+      hideShownThumb();
+      if (!reducedMotion()) {
+        image.animate([{ opacity: 0.2 }, { opacity: 1 }], {
+          duration: MOTION.duration.base,
+          easing: MOTION.ease.standard,
+        });
+      }
+      // 이웃을 미리 받아 둔다.
+      for (const step of [-1, 1] as const) {
+        const near = group[stepIndex(index, step, group.length)]?.dataset.lightboxSrc;
+        if (near) new Image().src = near;
+      }
+    }
+
+    // ---- 열기·닫기 ----
+
+    function rectOf(el: HTMLImageElement): DOMRect {
+      const box = el.getBoundingClientRect();
+      if (getComputedStyle(el).objectFit !== 'contain' || !el.naturalWidth) return box;
+      const fit = fitContain(box, { width: el.naturalWidth, height: el.naturalHeight });
+      return new DOMRect(
+        box.left + (box.width - fit.width) / 2,
+        box.top + (box.height - fit.height) / 2,
+        fit.width,
+        fit.height,
+      );
+    }
+
+    /** 레이아웃 자리(`layout`)에 있는 이미지를 `rect` 자리에 보이게 하는 변환. */
+    function transformFor(rect: DOMRect, layout: DOMRect): string {
+      const dx = rect.left + rect.width / 2 - (layout.left + layout.width / 2);
+      const dy = rect.top + rect.height / 2 - (layout.top + layout.height / 2);
+      return `translate(${dx}px, ${dy}px) scale(${rect.width / layout.width}, ${rect.height / layout.height})`;
+    }
+
+    /** 지금 보이는 묶음 항목의 썸네일만 숨긴다. 모핑 도착점이 비어 보이게 하기 위해서다. */
+    function hideShownThumb(): void {
+      for (const el of triggers) el.style.visibility = el === group[index] ? 'hidden' : '';
+    }
+
+    function open(trigger: HTMLImageElement): void {
+      dialog ??= build();
+      if (dialog.open) return;
+      closing = false;
+      origin = trigger;
+      group = groupOf(trigger);
+      index = Math.max(group.indexOf(trigger), 0);
+      const from = rectOf(trigger);
+
+      document.documentElement.classList.add('lightbox-open');
+      dialog.showModal();
+      fill();
+      history.pushState({ lightbox: true }, '');
+      pushed = true;
+
+      if (!reducedMotion()) {
+        const timing = { duration: MOTION.duration.slow, easing: MOTION.ease.emphasized };
+        const layout = image.getBoundingClientRect();
+        image.animate([{ transform: transformFor(from, layout) }, { transform: 'none' }], timing);
+        scrim.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+        for (const el of chrome) el.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+      }
+      hideShownThumb();
+    }
+
+    /**
+     * 다이얼로그가 닫힌 뒤의 정리. 우리가 닫든 브라우저가 먼저 닫든(Esc 연타 등) 항상 여기서 끝낸다.
+     * 배경 스크롤 잠금·숨긴 썸네일·history 항목·초점이 한 곳에서 풀리게 하려는 것이다.
+     */
+    function onClosed(): void {
+      document.documentElement.classList.remove('lightbox-open');
+      const shown = group[index] ?? origin;
+      for (const el of triggers) el.style.visibility = '';
+      closing = false;
+      if (pushed) {
+        pushed = false;
+        if (history.state?.lightbox === true) history.back();
+      }
+      if (shown) {
+        const box = shown.getBoundingClientRect();
+        if (box.bottom < 0 || box.top > innerHeight) shown.scrollIntoView({ block: 'center' });
+        shown.focus({ preventScroll: true });
+      }
+    }
+
+    /** 사용자가 닫을 때. 닫기 모핑을 돌린 뒤 `close()` 한다. */
+    function requestClose(): void {
+      if (!dialog?.open || closing) return;
+      const shown = group[index];
+      if (!shown) return;
+      closing = true;
+      const settle = (): void => {
+        if (dialog?.open) dialog.close();
+        else onClosed();
+      };
+      if (reducedMotion()) {
+        settle();
+        return;
+      }
+      const timing = {
+        duration: MOTION.duration.base,
+        easing: MOTION.ease.exit,
+        fill: 'forwards',
+      } as const;
+      for (const el of [scrim, ...chrome]) el.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+      const target = rectOf(shown);
+      const visible = target.bottom > 0 && target.top < innerHeight && target.width > 0;
+      let motion: Animation;
+      if (visible && view.scale === 1) {
+        // 쓸어 내리다 놓은 위치(인라인 이동)에서 출발해 썸네일로 돌아간다.
+        const current = image.getBoundingClientRect();
+        image.style.transform = '';
+        const layout = image.getBoundingClientRect();
+        motion = image.animate(
+          [
+            { transform: transformFor(current, layout) },
+            { transform: transformFor(target, layout) },
+          ],
+          timing,
+        );
+      } else {
+        motion = image.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+      }
+      void motion.finished.then(settle, settle);
+    }
+
+    /** 문서가 바뀌려는 순간에는 기다리지 않고 닫는다. */
+    function closeNow(): void {
+      if (!dialog?.open) return;
+      pushed = false;
+      dialog.close();
+    }
+
+    addEventListener('popstate', () => {
+      if (dialog?.open && history.state?.lightbox !== true) {
+        pushed = false;
+        closing = true;
+        closeNow();
+      }
+    });
+    // 이전·다음 버튼이 비활성이 되면 초점이 문서로 빠지므로 다이얼로그가 아니라 문서에서 듣는다.
+    document.addEventListener('keydown', (event) => {
+      if (!dialog?.open) return;
+      if (event.key === 'ArrowLeft') go(-1);
+      else if (event.key === 'ArrowRight') go(1);
+    });
+    addEventListener('pageswap', closeNow);
+    addEventListener('pagehide', closeNow);
+
+    // ---- 제스처 ----
+
+    function bindGestures(): void {
+      const pointers = new Map<number, Point>();
+      let drag: { x: number; y: number; view: Transform; moved: boolean; type: string } | null =
+        null;
+      let pinch: { distance: number; mid: Point; view: Transform } | null = null;
+      let lastTap = 0;
+
+      const pair = (): [Point, Point] => {
+        const [a = { x: 0, y: 0 }, b = { x: 0, y: 0 }] = Array.from(pointers.values());
+        return [a, b];
+      };
+      const midOf = (): Point => {
+        const [a, b] = pair();
+        return localPoint((a.x + b.x) / 2, (a.y + b.y) / 2);
+      };
+      const distOf = (): number => {
+        const [a, b] = pair();
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      };
+
+      stage.addEventListener('pointerdown', (event) => {
+        if (closing || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        stage.setPointerCapture(event.pointerId);
+        if (pointers.size === 2) {
+          pinch = { distance: distOf(), mid: midOf(), view };
+          drag = null;
+        } else if (pointers.size === 1) {
+          drag = {
+            x: event.clientX,
+            y: event.clientY,
+            view,
+            moved: false,
+            type: event.pointerType,
+          };
+        }
+      });
+
+      stage.addEventListener('pointermove', (event) => {
+        if (!pointers.has(event.pointerId)) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (pinch && pointers.size >= 2) {
+          const zoomed = zoomAt(
+            pinch.view,
+            pinch.view.scale * (distOf() / pinch.distance),
+            pinch.mid,
+          );
+          const mid = midOf();
+          setView({
+            scale: zoomed.scale,
+            x: zoomed.x + (mid.x - pinch.mid.x),
+            y: zoomed.y + (mid.y - pinch.mid.y),
+          });
+          return;
+        }
+        if (!drag) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (Math.hypot(dx, dy) > TAP_SLOP) drag.moved = true;
+        if (!drag.moved) return;
+        if (drag.view.scale > 1) {
+          setView({ scale: drag.view.scale, x: drag.view.x + dx, y: drag.view.y + dy });
+        } else {
+          // 확대하지 않았을 때는 손가락을 따라 움직이고, 아래로 끌수록 배경이 옅어진다.
+          image.style.transform = `translate(${dx}px, ${dy}px)`;
+          scrim.style.opacity = String(Math.max(1 - Math.max(dy, 0) / 400, 0.3));
+        }
+      });
+
+      const release = (event: PointerEvent): void => {
+        if (!pointers.has(event.pointerId)) return;
+        pointers.delete(event.pointerId);
+        if (pinch) {
+          if (pointers.size < 2) pinch = null;
+          scrim.style.opacity = '';
+          drag = null;
+          return;
+        }
+        const current = drag;
+        drag = null;
+        scrim.style.opacity = '';
+        if (!current || event.type === 'pointercancel') {
+          applyView();
+          return;
+        }
+        const dx = event.clientX - current.x;
+        const dy = event.clientY - current.y;
+        if (!current.moved) {
+          onTap(event, current.type);
+          return;
+        }
+        const action = classifyRelease({ dx, dy, scale: current.view.scale });
+        if (action === 'next') go(1);
+        else if (action === 'prev') go(-1);
+        else if (action === 'close') requestClose();
+        if (action === 'none' || action === 'next' || action === 'prev') {
+          if (current.view.scale === 1) {
+            image.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+              duration: reducedMotion() ? 0 : MOTION.duration.fast,
+              easing: MOTION.ease.standard,
+            });
+            applyView();
+          }
+        }
+      };
+      stage.addEventListener('pointerup', release);
+      stage.addEventListener('pointercancel', release);
+
+      function onTap(event: PointerEvent, type: string): void {
+        // 포인터를 붙잡으면 대상이 스테이지가 되므로, 이미지 위인지는 좌표로 판단한다.
+        const box = image.getBoundingClientRect();
+        const onImage =
+          event.clientX >= box.left &&
+          event.clientX <= box.right &&
+          event.clientY >= box.top &&
+          event.clientY <= box.bottom;
+        if (!onImage) {
+          requestClose();
+          return;
+        }
+        const at = localPoint(event.clientX, event.clientY);
+        if (type === 'mouse') {
+          toggleZoom(at);
+          return;
+        }
+        const now = event.timeStamp;
+        if (now - lastTap < DOUBLE_TAP_MS) {
+          lastTap = 0;
+          toggleZoom(at);
+        } else {
+          lastTap = now;
+        }
+      }
+
+      stage.addEventListener(
+        'wheel',
+        (event) => {
+          event.preventDefault();
+          if (closing) return;
+          const at = localPoint(event.clientX, event.clientY);
+          setView(zoomAt(view, view.scale * Math.exp(-event.deltaY * 0.0016), at));
+        },
+        { passive: false },
+      );
+    }
+
+    // ---- 대상 이미지를 버튼으로 노출 ----
+
+    for (const img of triggers) {
+      img.classList.add('lightbox-trigger');
+      img.setAttribute('role', 'button');
+      img.tabIndex = 0;
+      img.setAttribute('aria-label', `${text.open}: ${img.alt}`);
+      img.addEventListener('click', () => open(img));
+      img.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open(img);
+        }
+      });
+    }
+  }
+
+  start();
+</script>
+
+<style is:global>
+  .lightbox-trigger {
+    cursor: zoom-in;
+  }
+
+  .lightbox-trigger:focus-visible {
+    outline: 2px solid var(--theme-focus);
+    outline-offset: 3px;
+  }
+
+  html.lightbox-open {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .lightbox::backdrop {
+    background: transparent;
+  }
+
+  .lightbox__scrim {
+    position: absolute;
+    inset: 0;
+    background: rgb(8 8 10 / 0.94);
+    backdrop-filter: blur(8px);
+  }
+
+  .lightbox__stage {
+    position: absolute;
+    inset: 3.5rem 0 5.25rem;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .lightbox__img {
+    display: block;
+    max-width: none;
+    border-radius: 0.25rem;
+    background: rgb(255 255 255 / 0.04);
+    user-select: none;
+    -webkit-user-select: none;
+    will-change: transform;
+  }
+
+  .lightbox__count {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    margin: 0;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.12);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lightbox__count:empty {
+    display: none;
+  }
+
+  .lightbox__caption {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.5rem 4.5rem 1.25rem;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .lightbox__caption:empty {
+    display: none;
+  }
+
+  .lightbox__caption p {
+    margin: 0;
+  }
+
+  .lightbox__caption-text {
+    font-size: 0.9375rem;
+  }
+
+  .lightbox__alt {
+    font-size: 0.8125rem;
+    color: rgb(255 255 255 / 0.65);
+  }
+
+  .lightbox__btn {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.12);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .lightbox__btn[hidden] {
+    display: none;
+  }
+
+  .lightbox__btn:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.22);
+  }
+
+  .lightbox__btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .lightbox__btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .lightbox__close {
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+
+  .lightbox__nav {
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  .lightbox__prev {
+    left: 0.75rem;
+  }
+
+  .lightbox__next {
+    right: 0.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lightbox *,
+    .lightbox *::before {
+      transition: none !important;
+    }
+  }
+
+  /* 터치 화면은 쓸어서 넘기므로 이동 버튼을 숨긴다. */
+  @media (hover: none) and (pointer: coarse) {
+    .lightbox__nav {
+      display: none;
+    }
+  }
+</style>
