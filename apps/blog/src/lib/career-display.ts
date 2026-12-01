@@ -65,9 +65,47 @@ export function neighbors<T extends { readonly id: string }>(
   return { prev: list[index - 1], next: list[index + 1] };
 }
 
+const LINK_KINDS = ['repo', 'demo', 'video', 'article'] as const;
+
 /** 링크 종류를 화면 문구로 바꾼다. 키 이름(`repo`)을 그대로 내보내면 방문자에게는 은어다. */
-export function linkLabels(lang: Lang): Record<string, string> {
+function linkLabels(lang: Lang): Record<(typeof LINK_KINDS)[number], string> {
   return lang === 'en'
     ? { repo: 'Repository', demo: 'Demo', video: 'Video', article: 'Article' }
     : { repo: '저장소', demo: '데모', video: '영상', article: '관련 글' };
+}
+
+/** 상세 메타 패널·경력 카드의 팀 라벨. 값은 팀 이름이므로 '형태' 가 아니라 '팀' 이다(NOR-277). */
+export function teamLabel(lang: Lang): string {
+  return lang === 'en' ? 'Team' : '팀';
+}
+
+interface PortfolioLinkItem {
+  readonly kind: (typeof LINK_KINDS)[number];
+  readonly url: string;
+  readonly label: string;
+}
+
+/**
+ * 포트폴리오 링크를 화면에 그릴 목록으로 편다(NOR-277). 표시명은 지정(`label`·`labelEn`)이 있으면
+ * 그것, 없으면 종류별 기본이다. 영어 화면은 한국어 `label` 로 되돌아가지 않는다.
+ */
+export function portfolioLinks(
+  links: readonly {
+    readonly repo?: string | undefined;
+    readonly demo?: string | undefined;
+    readonly video?: string | undefined;
+    readonly article?: string | undefined;
+    readonly label?: string | undefined;
+    readonly labelEn?: string | undefined;
+  }[],
+  lang: Lang,
+): PortfolioLinkItem[] {
+  const defaults = linkLabels(lang);
+  return links.flatMap((link) => {
+    const custom = lang === 'en' ? link.labelEn : link.label;
+    return LINK_KINDS.flatMap((kind) => {
+      const url = link[kind];
+      return url === undefined ? [] : [{ kind, url, label: custom ?? defaults[kind] }];
+    });
+  });
 }

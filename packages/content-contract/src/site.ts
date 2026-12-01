@@ -33,15 +33,37 @@ const sitePathSchema = z
   })
   .refine((value) => !value.split('/').includes('..'), { message: '.. 은 쓸 수 없습니다' });
 
+const LINK_KINDS = ['repo', 'demo', 'video', 'article'] as const;
+
+/**
+ * 링크 항목. `label`·`labelEn` 은 종류별 기본 표시명 대신 쓸 문구다(NOR-277).
+ * 표시명은 URL 하나에 붙으므로 지정하려면 항목에 URL 이 하나뿐이어야 한다.
+ */
 const portfolioLinkSchema = z
   .object({
     repo: httpUrl.optional(),
     demo: httpUrl.optional(),
     video: httpUrl.optional(),
     article: httpUrl.optional(),
+    label: z.string().min(1).max(24).optional(),
+    labelEn: z.string().min(1).max(24).optional(),
   })
-  .refine((link) => Object.values(link).some((v) => v !== undefined), {
-    message: 'links 항목에 최소 1개의 URL이 필요합니다',
+  .superRefine((link, context) => {
+    const urls = LINK_KINDS.filter((kind) => link[kind] !== undefined).length;
+    if (urls === 0)
+      context.addIssue({ code: 'custom', message: 'links 항목에 최소 1개의 URL이 필요합니다' });
+    if (link.label !== undefined && urls > 1)
+      context.addIssue({
+        code: 'custom',
+        path: ['label'],
+        message: '표시명은 URL 이 하나인 항목에만 쓸 수 있습니다',
+      });
+    if (link.labelEn !== undefined && link.label === undefined)
+      context.addIssue({
+        code: 'custom',
+        path: ['labelEn'],
+        message: '영어 표시명은 한국어 표시명과 함께 씁니다',
+      });
   });
 
 /**

@@ -142,7 +142,10 @@ describe('NOR-259 경력기술서 위계', () => {
         project('알파', filler),
         {
           ...project('베타', 1),
-          cases: [{ ...project('베타', 1, true).cases[0]!, situation: '상황 '.repeat(1500) }],
+          cases: project('베타', 1).cases.map((item) => ({
+            ...item,
+            situation: '상황 '.repeat(1500),
+          })),
         },
       ]);
       const title = events.findIndex((event) => 'text' in event && event.text === '베타 사례제목0');

@@ -21,7 +21,7 @@ import {
   cardTagline,
   formatPeriod,
   highlightFigures,
-  linkLabels,
+  portfolioLinks,
 } from '../lib/career-display';
 
 // `/en/portfolio` 도 이 페이지를 그린다. 언어는 경로에서 읽는다(NOR-251).
@@ -30,8 +30,6 @@ const en = lang === 'en';
 const { entries, covers } = await loadPortfolioShowcase(lang);
 const publicProjectIds = entries.map(({ id }) => id);
 const pair = localizePath(en ? 'ko' : 'en', '/portfolio');
-
-const LINK_LABELS = linkLabels(lang);
 ---
 
 <ListLayout
@@ -126,19 +124,17 @@ const LINK_LABELS = linkLabels(lang);
                     </p>
                     {entry.data.links.length > 0 && (
                       <div class="portfolio-card__links">
-                        {entry.data.links
-                          .flatMap((link) => Object.entries(link))
-                          .map(([kind, url]) => (
-                            <a
-                              href={url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class="home-text-link"
-                              aria-label={`${entry.data.title} ${LINK_LABELS[kind] ?? kind}`}
-                            >
-                              {LINK_LABELS[kind] ?? kind}
-                            </a>
-                          ))}
+                        {portfolioLinks(entry.data.links, lang).map(({ url, label }) => (
+                          <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="home-text-link"
+                            aria-label={`${entry.data.title} ${label}`}
+                          >
+                            {label}
+                          </a>
+                        ))}
                       </div>
                     )}
                   </div>
