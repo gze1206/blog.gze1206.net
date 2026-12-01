@@ -172,6 +172,12 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     { key: 'team', label: '팀 형태 (예: 1인 개발)', type: 'text', optional: true },
     { key: 'achievement', label: '대표 성과 한 줄', type: 'text', optional: true },
     {
+      key: 'placeholderLabel',
+      label: '이미지 없을 때 표기 (16자 이내, 예: 플레이어블 광고)',
+      type: 'text',
+      optional: true,
+    },
+    {
       key: 'priority',
       label: '중요도 순서 (작은 수부터)',
       type: 'text',
@@ -245,6 +251,12 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     { key: 'en.tagline', label: 'EN · One-line summary', type: 'text', optional: true },
     { key: 'en.team', label: 'EN · Team', type: 'text', optional: true },
     { key: 'en.achievement', label: 'EN · Key result', type: 'text', optional: true },
+    {
+      key: 'en.placeholderLabel',
+      label: 'EN · Label without image (max 16 chars, e.g. Playable Ads)',
+      type: 'text',
+      optional: true,
+    },
     { key: 'en.highlights', label: 'EN · Highlights (one per line)', type: 'lines' },
   ],
   series: [

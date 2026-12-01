@@ -3469,6 +3469,13 @@ pre.astro-code:hover > .code-copy-btn {
   letter-spacing: -0.02em;
   line-height: 1;
 }
+.image-placeholder__mark[data-long] {
+  max-width: 90%;
+  font-size: clamp(1rem, 11cqw, 2.75rem);
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
 .image-placeholder__stack {
   max-width: 90%;
   color: var(--theme-muted-strong);

@@ -112,6 +112,11 @@ export const portfolioSchema = z
     team: z.string().min(1).optional(),
     /** 대표 성과 한 줄(NOR-259). */
     achievement: z.string().min(1).optional(),
+    /**
+     * 대표 이미지가 없을 때 자리표시에 크게 보여 줄 짧은 문구(NOR-272). 없으면 제목에서 구한다.
+     * 예: "플레이어블 광고". 칸에 들어가야 하므로 16자까지다.
+     */
+    placeholderLabel: z.string().min(1).max(16).optional(),
     priority: z.number().int().nonnegative().optional(),
     cases: z.array(caseSchema).default([]),
     stack: z.array(z.string()).min(1),
@@ -132,6 +137,8 @@ export const portfolioSchema = z
         tagline: z.string().min(1).optional(),
         team: z.string().min(1).optional(),
         achievement: z.string().min(1).optional(),
+        /** 영어 화면의 자리표시 문구(NOR-272). 없으면 영어 제목에서 구한다. */
+        placeholderLabel: z.string().min(1).max(16).optional(),
         cases: z.array(caseSchema).optional(),
         stack: z.array(z.string().min(1)).min(1).optional(),
         highlights: z.array(z.string().min(1)).default([]),

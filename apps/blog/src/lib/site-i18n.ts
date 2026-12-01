@@ -96,6 +96,7 @@ interface PortfolioLike {
   readonly tagline?: string | undefined;
   readonly team?: string | undefined;
   readonly achievement?: string | undefined;
+  readonly placeholderLabel?: string | undefined;
   readonly period?: string | undefined;
   readonly stack: readonly string[];
   readonly highlights: readonly string[];
@@ -114,6 +115,7 @@ interface PortfolioLike {
         readonly tagline?: string | undefined;
         readonly team?: string | undefined;
         readonly achievement?: string | undefined;
+        readonly placeholderLabel?: string | undefined;
         readonly stack?: readonly string[] | undefined;
         readonly highlights: readonly string[];
         readonly media: readonly { readonly alt: string; readonly caption?: string | undefined }[];
@@ -132,6 +134,7 @@ export function localizePortfolio<T extends PortfolioLike>(entry: T, lang: Lang)
     tagline: en.tagline,
     team: en.team,
     achievement: en.achievement,
+    placeholderLabel: en.placeholderLabel,
     period: entry.period?.replace('현재', 'Present'),
     stack: en.stack ?? entry.stack,
     highlights: en.highlights.length > 0 ? en.highlights : entry.highlights,
