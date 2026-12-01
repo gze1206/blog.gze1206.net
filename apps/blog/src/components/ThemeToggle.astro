@@ -73,7 +73,13 @@ const initial = getThemeTogglePresentation('light');
       } catch {
         // 사생활 보호 모드처럼 저장소가 막혀도 이번 문서에서는 전환을 제공한다.
       }
-      apply(next);
+      // 같은 문서 View Transition 으로 깜빡임 없이 교차 페이드한다. 지원하지 않거나 동작 줄이기면 즉시 바꾼다.
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (typeof document.startViewTransition === 'function' && !reduce) {
+        document.startViewTransition(() => apply(next));
+      } else {
+        apply(next);
+      }
     });
   }
   // 시스템 테마가 바뀌면 BaseLayout 스크립트가 themechange 를 보낸다.

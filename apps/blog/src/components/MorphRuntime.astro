@@ -1,0 +1,12 @@
+---
+/**
+ * 공유 요소 모핑의 렌더 차단 인라인 스크립트(NOR-267). `<head>` 에 둔다.
+ * 본문은 `lib/morph-runtime.ts` 의 `morphRuntimeSource()` 이고, 같은 문자열을 단위 테스트가 격리된
+ * 환경에서 실행해 자기완결적인지 확인한다. CSP 해시는 빌드 후처리가 인라인 스크립트에서 계산한다.
+ */
+import { morphRuntimeSource } from '../lib/morph-runtime';
+
+const runtime = morphRuntimeSource();
+---
+
+<script is:inline set:html={runtime} />

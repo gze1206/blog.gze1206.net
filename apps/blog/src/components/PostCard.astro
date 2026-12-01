@@ -31,6 +31,7 @@ const Heading = `h${headingLevel}` as const;
 <article
   class="border-border border-b py-6 last:border-b-0"
   data-draft={draft ? 'true' : undefined}
+  data-morph-href={postPath(post.data.slug, lang)}
 >
   <div class="text-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
     <time datetime={toISODate(publishedAt)}>{formatDate(publishedAt, lang)}</time>
@@ -54,7 +55,10 @@ const Heading = `h${headingLevel}` as const;
 
   {seriesLabel !== undefined && <SeriesLabel label={seriesLabel} />}
 
-  <Heading class={`${seriesLabel === undefined ? 'mt-2' : 'mt-1'} text-xl font-bold sm:text-2xl`}>
+  <Heading
+    class={`${seriesLabel === undefined ? 'mt-2' : 'mt-1'} text-xl font-bold sm:text-2xl`}
+    data-morph-title
+  >
     <a href={postPath(post.data.slug, lang)} class="rounded hover:underline">{title}</a>
   </Heading>
 

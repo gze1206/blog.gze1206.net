@@ -12,12 +12,19 @@ interface Props {
   title: string;
   stack?: readonly string[] | undefined;
   class?: string | undefined;
+  /** 목록↔상세 공유 요소 모핑의 대표 이미지 표지(NOR-267). */
+  morph?: boolean | undefined;
 }
-const { title, stack, class: className } = Astro.props;
+const { title, stack, class: className, morph } = Astro.props;
 const stackText = placeholderStack(stack);
 ---
 
-<div class:list={['image-placeholder', className]} data-placeholder aria-hidden="true">
+<div
+  class:list={['image-placeholder', className]}
+  data-placeholder
+  data-morph-image={morph ? '' : undefined}
+  aria-hidden="true"
+>
   <span class="image-placeholder__mark">{placeholderMark(title)}</span>
   {stackText && <span class="image-placeholder__stack">{stackText}</span>}
 </div>

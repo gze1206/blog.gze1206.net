@@ -20,6 +20,8 @@ import SeoMeta from '../components/SeoMeta.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import MermaidDiagram from '../islands/MermaidDiagram.astro';
+import MorphRuntime from '../components/MorphRuntime.astro';
+import PageMotion from '../components/PageMotion.astro';
 import { type SeoInput } from '../lib/site-meta';
 import { langFromPath, UI } from '../lib/i18n';
 
@@ -58,6 +60,7 @@ const themeInitScript = `(() => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content={Astro.generator} />
     <script is:inline set:html={themeInitScript} />
+    <MorphRuntime />
     <SeoMeta {...Astro.props} />
   </head>
   <body class="bg-background text-foreground flex min-h-screen flex-col antialiased">
@@ -68,5 +71,6 @@ const themeInitScript = `(() => {
     <CodeBlockEnhancer />
     <MermaidDiagram />
     <Analytics />
+    <PageMotion />
   </body>
 </html>

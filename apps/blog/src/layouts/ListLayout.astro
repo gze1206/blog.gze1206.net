@@ -26,10 +26,22 @@ interface Props {
   alternates?: SeoInput['alternates'];
   languageSwitch?: string | undefined;
   image?: string | undefined;
+  /** 상세 페이지의 제목이라 목록 항목에서 이어지는 모핑 대상이다(NOR-267). */
+  morph?: boolean | undefined;
 }
 
-const { title, description, eyebrow, heading, lead, icon, alternates, languageSwitch, image } =
-  Astro.props;
+const {
+  title,
+  description,
+  eyebrow,
+  heading,
+  lead,
+  icon,
+  alternates,
+  languageSwitch,
+  image,
+  morph,
+} = Astro.props;
 ---
 
 <BaseLayout
@@ -43,6 +55,7 @@ const { title, description, eyebrow, heading, lead, icon, alternates, languageSw
     <div class="list-page__head">
       {eyebrow && <p class="list-page__eyebrow">{eyebrow}</p>}
       <h1
+        data-morph-title={morph ? '' : undefined}
         class:list={[
           'display-heading page-title mt-2',
           { 'tag-icon tag-icon--heading': icon === 'tag' },
