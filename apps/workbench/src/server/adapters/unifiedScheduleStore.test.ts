@@ -1,0 +1,115 @@
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { serializeEvent, validateEventInput } from '../../core/schedule/event.js';
+import { UnifiedScheduleStore } from './unifiedScheduleStore.js';
+
+const ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
+const ID2 = '01ARZ3NDEKTSV4RRFFQ69G5FAW';
+const event = {
+  id: ID,
+  ...validateEventInput({
+    title: '회의',
+    date: '2026-12-01',
+    endDate: '2026-12-03',
+    time: '09:00',
+    endTime: '10:00',
+    notes: '메모',
+    repeat: { freq: 'daily', interval: 1 },
+    completed: ['2026-12-02'],
+  }),
+};
+
+async function fixture() {
+  const root = await mkdtemp(path.join(tmpdir(), 'unified-schedule-'));
+  await mkdir(path.join(root, 'schedule'));
+  return root;
+}
+
+describe('NOR-258 isolated unified schedule store', () => {
+  it('NOR-258 AC-19: migration is idempotent and preserves Markdown and all event fields', async () => {
+    const root = await fixture();
+    try {
+      const markdown = serializeEvent(event);
+      await writeFile(path.join(root, 'schedule', `${ID}.md`), markdown);
+      const store = new UnifiedScheduleStore(root);
+      expect(await store.migrate()).toBe(1);
+      expect(await new UnifiedScheduleStore(root).migrate()).toBe(1);
+      expect(await readFile(path.join(root, 'schedule', `${ID}.md`), 'utf8')).toBe(markdown);
+      expect(await store.read(ID)).toEqual(event);
+      expect(await store.exportMarkdown()).toEqual({ [ID]: markdown });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  it('NOR-258 AC-20: atomic state contains revision pending and tombstone and rolls back callback failure', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      await store.runExclusive(async (tx) => {
+        await tx.write(event);
+        await tx.setPending(ID, 'update');
+      });
+      const before = await store.inspect(ID);
+      expect(before).toMatchObject({ revision: 1, pending: 'update', deleted: false });
+      await expect(
+        store.runExclusive(async (tx) => {
+          await tx.remove(ID);
+          throw new Error('interrupted');
+        }),
+      ).rejects.toThrow('interrupted');
+      expect(await new UnifiedScheduleStore(root).inspect(ID)).toEqual(before);
+      await store.runExclusive(async (tx) => {
+        await tx.remove(ID);
+        await tx.setPending(ID, 'delete');
+      });
+      expect(await store.read(ID)).toBeNull();
+      expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+        revision: 2,
+        pending: 'delete',
+        deleted: true,
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  it('NOR-258 AC-21: the single state file can be copied and restored without legacy files', async () => {
+    const root = await fixture();
+    const restored = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      await store.runExclusive((tx) => tx.write(event));
+      await writeFile(
+        path.join(restored, 'schedule', 'state-v2.json'),
+        await readFile(path.join(root, 'schedule', 'state-v2.json')),
+      );
+      expect(await new UnifiedScheduleStore(restored).read(ID)).toEqual(event);
+      expect(await new UnifiedScheduleStore(restored).exportMarkdown()).toEqual({
+        [ID]: serializeEvent(event),
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(restored, { recursive: true, force: true });
+    }
+  });
+  it('NOR-258 AC-22: competing store cannot write while a transaction holds the guard', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      const other = new UnifiedScheduleStore(root);
+      await store.migrate();
+      await store.runExclusive(async (tx) => {
+        await tx.write(event);
+        await expect(
+          other.runExclusive((second) => second.write({ ...event, id: ID2 })),
+        ).rejects.toThrow();
+      });
+      expect((await store.list()).events.map((item) => item.id)).toEqual([ID]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
