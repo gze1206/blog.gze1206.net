@@ -28,7 +28,9 @@ test('소개 페이지가 실제 공개 PDF를 제공한다', async ({ page, req
   expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
-test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 및 데모를 제공한다', async ({ page }) => {
+test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 및 플레이 링크를 제공한다', async ({
+  page,
+}) => {
   for (const path of [
     '/portfolio',
     '/en/portfolio',
@@ -46,10 +48,9 @@ test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 �
       await expect(og).not.toHaveAttribute('content', /\[Bezi jam #15\]/u);
     }
     if (path.endsWith('/portfolio')) {
-      await expect(page.getByRole('link', { name: /Glitch Trick (데모|Demo)/u })).toHaveAttribute(
-        'href',
-        'https://noru0806.itch.io/glitch-trick',
-      );
+      await expect(
+        page.getByRole('link', { name: /Glitch Trick (데모|Demo|플레이하기|Play)/u }),
+      ).toHaveAttribute('href', 'https://noru0806.itch.io/glitch-trick');
     }
   }
 });

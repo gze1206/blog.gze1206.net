@@ -1,5 +1,6 @@
 // NOR-267 AC-6 NOR-267 AC-7 NOR-267 AC-8 NOR-267 AC-9 NOR-267 AC-10 NOR-275 AC-6
-import { expect, test } from '@playwright/test';
+// NOR-278 AC-9 NOR-278 AC-10 NOR-278 AC-11
+import { expect, test, type Page } from '@playwright/test';
 
 test('NOR-267 AC-6 목록 항목과 상세 페이지에 짝이 되는 모핑 표지가 있다', async ({ page }) => {
   await page.goto('/portfolio');
@@ -68,19 +69,121 @@ test.describe('스크롤 등장', () => {
   // 목록이 한 화면에 다 들어가지 않도록 낮은 화면으로 둔다(카드 수와 글꼴에 기대지 않는다).
   test.use({ viewport: { width: 1366, height: 480 } });
 
-  test('NOR-267 AC-8 첫 화면 아래만 대기했다가 스크롤하면 나타난다', async ({ page }) => {
+  /** 스크롤 위치를 즉시 옮기고 두 프레임 기다려 스크롤 연동 애니메이션이 반영되게 한다. */
+  const scrollTo = (page: Page, top: number) =>
+    page.evaluate(async (y) => {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+    }, top);
+
+  /** `<html data-reveal-mode="observer">` 를 문서가 만들어지자마자 붙여 대체 방식을 강제한다. */
+  const forceObserver = (page: Page) =>
+    page.addInitScript(() => {
+      new MutationObserver((_records, observer) => {
+        if (!document.documentElement) return;
+        document.documentElement.dataset['revealMode'] = 'observer';
+        observer.disconnect();
+      }).observe(document, { childList: true });
+    });
+
+  test('NOR-278 AC-9 스크롤 연동 방식은 스크롤 위치에 따라 서서히 드러나고 속성을 붙이지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/portfolio');
+    const item = page.locator('.portfolio-list > li').nth(2);
+    test.skip(
+      (await item.evaluate((node) => getComputedStyle(node).animationTimeline)) === 'auto',
+      '이 브라우저는 animation-timeline: view() 를 지원하지 않는다',
+    );
+    await expect(page.locator('[data-reveal]')).toHaveCount(0);
+    const heightBefore = await page.evaluate(() => document.documentElement.scrollHeight);
+    const top = await item.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    const opacityAt = async (visiblePx: number) => {
+      await scrollTo(page, top - (480 - visiblePx));
+      return Number(await item.evaluate((node) => getComputedStyle(node).opacity));
+    };
+    const started = await opacityAt(4);
+    const middle = await opacityAt(110);
+    const later = await opacityAt(200);
+    const done = await opacityAt(300);
+    expect(started).toBeGreaterThan(0.1);
+    expect(started).toBeLessThan(0.3);
+    expect(middle).toBeGreaterThan(started);
+    expect(middle).toBeLessThan(1);
+    expect(later).toBeGreaterThan(middle);
+    expect(done).toBe(1);
+    // 끝난 뒤에는 효과가 남지 않아 변환이 없다.
+    expect(await item.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
+    // 위로 되감으면 같은 위치에서 같은 값이다(시간이 아니라 위치로 정해진다).
+    expect(Math.abs((await opacityAt(110)) - middle)).toBeLessThan(0.01);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(heightBefore);
+  });
+
+  test('NOR-278 AC-9 점프한 화면은 기다리지 않고 바로 보이며 캐러셀 슬라이드는 대상이 아니다', async ({
+    page,
+  }) => {
+    await page.goto('/portfolio');
+    const first = page.locator('.portfolio-list > li').first();
+    test.skip(
+      (await first.evaluate((node) => getComputedStyle(node).animationTimeline)) === 'auto',
+      '이 브라우저는 animation-timeline: view() 를 지원하지 않는다',
+    );
+    await scrollTo(page, await page.evaluate(() => document.documentElement.scrollHeight));
+    const opacities = await page.locator('.portfolio-list > li').evaluateAll((nodes) =>
+      nodes
+        .filter((node) => {
+          const rect = node.getBoundingClientRect();
+          return rect.top < innerHeight - 220 && rect.bottom > 0;
+        })
+        .map((node) => getComputedStyle(node).opacity),
+    );
+    for (const opacity of opacities) expect(opacity).toBe('1');
+    const slides = await page
+      .locator('[data-portfolio-hero] [data-slide]')
+      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName));
+    expect(slides.length).toBeGreaterThan(0);
+    for (const name of slides) expect(name).toBe('none');
+  });
+
+  test('NOR-278 AC-10 대체 방식은 첫 화면 아래만 대기시키고 점프한 화면은 바로 보인다', async ({
+    page,
+  }) => {
+    await forceObserver(page);
     await page.goto('/blog');
     const pending = page.locator('[data-reveal="pending"]');
     await expect(pending.first()).toBeAttached();
+    await expect(page.locator('html')).toHaveAttribute('data-reveal-mode', 'observer');
     // 대기 중인 요소는 모두 첫 화면 아래에 있다. 이미 화면에 있던 요소는 기다리지 않는다.
     const tops = await pending.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().top),
     );
     for (const top of tops) expect(top).toBeGreaterThanOrEqual(480 - 1);
+    // 시작 불투명도는 0 이 아니다.
+    const opacity = Number(
+      await pending.first().evaluate((node) => getComputedStyle(node).opacity),
+    );
+    expect(opacity).toBeGreaterThan(0);
     const heightBefore = await page.evaluate(() => document.documentElement.scrollHeight);
+    // 끝까지 점프하면 화면 안에 들어온 요소는 지연·전환 없이 곧 보인다.
+    await scrollTo(page, heightBefore);
+    await expect
+      .poll(
+        () =>
+          page.locator('[data-reveal]').evaluateAll(
+            (nodes) =>
+              nodes.filter((node) => {
+                const rect = node.getBoundingClientRect();
+                return rect.top < innerHeight * 0.85 && rect.bottom > 0;
+              }).length,
+          ),
+        { timeout: 500 },
+      )
+      .toBe(0);
     await page.evaluate(async () => {
       for (let y = 0; y <= document.documentElement.scrollHeight; y += 400) {
-        window.scrollTo(0, y);
+        window.scrollTo({ top: y, behavior: 'instant' });
         await new Promise((resolve) => setTimeout(resolve, 60));
       }
     });
@@ -89,22 +192,39 @@ test.describe('스크롤 등장', () => {
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(heightBefore);
   });
 
-  test('NOR-267 AC-8 동작 줄이기에서는 대기 상태가 없다', async ({ page }) => {
+  test('NOR-278 AC-11 동작 줄이기에서는 어느 방식도 켜지지 않는다', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/blog');
     await expect(page.locator('[data-reveal]')).toHaveCount(0);
+    const states = await page
+      .locator('article[data-morph-href]')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => [getComputedStyle(node).opacity, getComputedStyle(node).animationName]),
+      );
+    expect(states.length).toBeGreaterThan(0);
+    for (const [opacity, name] of states) {
+      expect(opacity).toBe('1');
+      expect(name).toBe('none');
+    }
   });
 
-  test('NOR-267 AC-8 스크립트가 없어도 모두 보인다', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
+  test('NOR-278 AC-11 스크립트가 없어도 스크롤해서 닿으면 모두 보인다', async ({ browser }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 1366, height: 480 },
+    });
     const page = await context.newPage();
     await page.goto('/blog');
     await expect(page.locator('[data-reveal]')).toHaveCount(0);
-    const opacities = await page
-      .locator('article[data-morph-href]')
-      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).opacity));
-    expect(opacities.length).toBeGreaterThan(0);
-    for (const opacity of opacities) expect(opacity).toBe('1');
+    const articles = page.locator('article[data-morph-href]');
+    expect(await articles.count()).toBeGreaterThan(0);
+    for (const article of await articles.all()) {
+      await article.evaluate((node) =>
+        node.scrollIntoView({ block: 'center', behavior: 'instant' }),
+      );
+      await page.waitForTimeout(50);
+      expect(await article.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+    }
     await context.close();
   });
 });
