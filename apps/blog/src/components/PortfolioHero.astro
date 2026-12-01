@@ -128,6 +128,7 @@ const en = lang === 'en';
     swipeIntent,
     type Direction,
   } from '../lib/carousel-motion';
+  import { MOTION } from '../lib/motion';
 
   /** 자동 넘김 간격(ms). 진행 막대의 길이와 같다. */
   const AUTO_MS = 7000;
@@ -403,7 +404,7 @@ const en = lang === 'en';
         drag = undefined;
         dragging = false;
         if (!wasDragging) return;
-        swallowUntil = event.timeStamp + 400;
+        swallowUntil = event.timeStamp + MOTION.duration.slow;
         const current = slides[index];
         const side = neighbor;
         neighbor = undefined;
@@ -417,7 +418,7 @@ const en = lang === 'en';
           if (current) current.style.transform = '';
           if (side) side.style.transform = '';
           if (!motion.matches && current && side) {
-            const timing = { duration: 240, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' };
+            const timing = { duration: MOTION.duration.base, easing: MOTION.ease.emphasized };
             run(
               current,
               [{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0px)' }],

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>motion lab</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- NOR-275 비교용 로컬 데모. 빌드에 포함되지 않는다. 모션 CSS 는 capture.mjs 가 #motion 에 주입한다. -->
+    <style>
+      :root {
+        color-scheme: light;
+        --theme-background: #f7f5f0;
+        --theme-surface: #fffdf8;
+        --theme-foreground: #1d1b16;
+        --theme-muted: #6a655a;
+        --theme-border: #dcd6c8;
+        --theme-border-strong: #b9b09b;
+        --theme-shadow: 40 30 10;
+      }
+      :root.dark {
+        color-scheme: dark;
+        --theme-background: #14130f;
+        --theme-surface: #1c1a15;
+        --theme-foreground: #f1ede2;
+        --theme-muted: #a29b8a;
+        --theme-border: #34312a;
+        --theme-border-strong: #5a5547;
+        --theme-shadow: 0 0 0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      body {
+        margin: 0;
+        background: var(--theme-background);
+        color: var(--theme-foreground);
+        font-family: system-ui, sans-serif;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        padding: 18px 40px;
+        border-bottom: 1px solid var(--theme-border);
+        font-weight: 600;
+      }
+      main {
+        padding: 28px 40px;
+      }
+      [data-view='detail'] .list,
+      [data-view='list'] .detail {
+        display: none;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .portfolio-card {
+        display: block;
+        border: 1px solid var(--theme-border);
+        border-radius: 14px;
+        background: var(--theme-surface);
+        overflow: hidden;
+      }
+      .cover {
+        height: 150px;
+        background: linear-gradient(135deg, #d97b4a, #7a4ad9);
+      }
+      .card:nth-child(2) .cover,
+      .portfolio-card:nth-child(2) .cover {
+        background: linear-gradient(135deg, #3aa6a0, #2a5bd7);
+      }
+      .portfolio-card:nth-child(3) .cover {
+        background: linear-gradient(135deg, #c9b43a, #d94a6a);
+      }
+      .portfolio-card h2 {
+        margin: 0;
+        padding: 14px 16px 18px;
+        font-size: 1.05rem;
+      }
+      .detail .cover {
+        height: 250px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #d97b4a, #7a4ad9);
+      }
+      .detail h1 {
+        margin: 22px 0 10px;
+        font-size: 2.2rem;
+      }
+      .detail p,
+      .list-intro {
+        max-width: 60ch;
+        color: var(--theme-muted);
+        line-height: 1.7;
+      }
+      [cmdk-dialog] {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: start center;
+        padding-top: 90px;
+        background: rgb(0 0 0 / 0.35);
+      }
+      [cmdk-dialog] > div {
+        width: 520px;
+        padding: 20px;
+        border: 1px solid var(--theme-border);
+        border-radius: 14px;
+        background: var(--theme-surface);
+        box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
+      }
+      #dialog-host:empty {
+        display: none;
+      }
+    </style>
+    <style id="motion"></style>
+  </head>
+  <body data-view="list">
+    <header><span>gze1206.net</span><span>글 · 포트폴리오 · 소개</span></header>
+    <main>
+      <section class="list">
+        <h1>포트폴리오</h1>
+        <p class="list-intro">카드를 눌러 상세로 들어가는 전환을 비교한다.</p>
+        <div class="grid" id="grid">
+          <a class="portfolio-card" id="card-1" href="#a"
+            ><div class="cover"></div>
+            <h2>플레이어블 광고 제작</h2></a
+          >
+          <a class="portfolio-card" href="#b"
+            ><div class="cover"></div>
+            <h2>협동 퍼즐 게임 클라이언트</h2></a
+          >
+          <a class="portfolio-card" href="#c"
+            ><div class="cover"></div>
+            <h2>사내 빌드 파이프라인 정비</h2></a
+          >
+        </div>
+      </section>
+      <section class="detail">
+        <div class="cover" id="detail-cover"></div>
+        <h1 id="detail-title">플레이어블 광고 제작</h1>
+        <p>
+          상세 페이지 본문이다. 공유 요소(이미지·제목)가 이어지고 나머지 면은 짧은 교차 페이드와
+          작은 이동으로 받쳐진다.
+        </p>
+        <p>두 번째 문단이다. 이동 거리는 8px 이고 불투명도가 먼저 끝난다.</p>
+      </section>
+    </main>
+    <div id="dialog-host"></div>
+    <script>
+      const names = (on) => {
+        const set = (el, name) => el && (el.style.viewTransitionName = on ? name : '');
+        set(document.querySelector('#card-1 h2'), 'morph-title');
+        set(document.querySelector('#card-1 .cover'), 'morph-image');
+      };
+      const detailNames = (on) => {
+        document.getElementById('detail-title').style.viewTransitionName = on ? 'morph-title' : '';
+        document.getElementById('detail-cover').style.viewTransitionName = on ? 'morph-image' : '';
+      };
+      window.lab = {
+        // 떠나는 쪽(목록) 이름 → 상세로 바꾸는 갱신 콜백 안에서 도착 쪽 이름
+        prepare() {
+          names(true);
+        },
+        toDetail() {
+          names(false);
+          detailNames(true);
+          document.body.dataset.view = 'detail';
+        },
+        reset() {
+          detailNames(false);
+          names(false);
+          document.body.dataset.view = 'list';
+        },
+        openDialog() {
+          document.getElementById('dialog-host').innerHTML =
+            '<div cmdk-dialog data-state="open"><div><b>검색</b><p>글과 포트폴리오를 찾는다.</p></div></div>';
+        },
+        closeDialog() {
+          document.querySelector('[cmdk-dialog]').dataset.state = 'closed';
+        },
+      };
+    </script>
+  </body>
+</html>

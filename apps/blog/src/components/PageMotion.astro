@@ -47,7 +47,7 @@
           element.style.setProperty('--reveal-delay', `${delay}ms`);
           element.dataset['reveal'] = 'in';
           // 끝나면 속성을 걷어 내야 호버 같은 다른 전환이 이 전환에 가려지지 않는다.
-          setTimeout(() => settleReveal(element), MOTION.duration.base + delay + 120);
+          setTimeout(() => settleReveal(element), MOTION.duration.slow + delay + 120);
         });
       },
       { rootMargin: '0px 0px -6% 0px', threshold: 0.05 },

@@ -1,22 +1,24 @@
 /**
  * 사이트 공통 모션 토큰과 모핑·등장 도우미(NOR-267). DOM 을 만지지 않는 순수 값·함수다.
  *
- * 토큰은 `global.css` 의 `--motion-*` 와 같은 값이어야 하며 테스트가 맞춘다. 캐러셀(NOR-263)에서
- * 정한 시간·이징·거리를 그대로 올린 것이라, 이후 모든 모션은 이 값으로 만든다.
+ * 토큰은 `global.css` 의 `--motion-*` 와 같은 값이어야 하며 테스트가 맞춘다. 이후 모든 모션은 이 값으로
+ * 만든다. 값은 NOR-275 에서 부드럽게 다시 맞췄다(들어올 때 길게 감속하고 나갈 때는 짧게).
  */
 export const MOTION = {
-  duration: { fast: 120, base: 240, slow: 400 },
+  duration: { fast: 180, base: 320, slow: 480, exit: 200 },
   ease: {
-    standard: 'cubic-bezier(0.4, 0, 0.2, 1)',
-    emphasized: 'cubic-bezier(0.22, 0.8, 0.3, 1)',
-    exit: 'cubic-bezier(0.4, 0, 1, 1)',
+    standard: 'cubic-bezier(0.33, 1, 0.68, 1)',
+    emphasized: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    glide: 'cubic-bezier(0.3, 0, 0, 1)',
+    exit: 'cubic-bezier(0.4, 0, 0.6, 1)',
+    spring:
+      'linear(0, 0.091, 0.282, 0.492, 0.676, 0.818, 0.916, 0.977, 1.011, 1.025, 1.028, 1.025, 1.02, 1.014, 1.009, 1.005, 1.002, 1, 1, 0.999, 0.999, 0.999, 1)',
   },
   distance: { sm: 8, md: 16 },
 } as const;
 
-/** 같은 목록 안에서 등장이 어긋나는 간격과 그 상한(ms). */
-const REVEAL_STEP_MS = 40;
-const REVEAL_MAX_MS = 160;
+/** 같은 목록 안에서 등장이 어긋나는 지연(ms). 간격이 일정하지 않아야 줄 서 있는 느낌이 나지 않는다. */
+const REVEAL_DELAYS = [0, 45, 105, 150, 210] as const;
 
 /** 경로나 URL 에서 쿼리·해시와 끝 슬래시를 뗀 비교용 키. */
 export function pathKey(input: string): string {
@@ -45,5 +47,5 @@ export function matchMorphItem<T extends { href: string }>(
 
 /** 목록에서 `index` 번째 항목의 등장 지연(ms). */
 export function revealDelay(index: number): number {
-  return Math.min(Math.max(index, 0) * REVEAL_STEP_MS, REVEAL_MAX_MS);
+  return REVEAL_DELAYS[Math.min(Math.max(Math.trunc(index), 0), REVEAL_DELAYS.length - 1)] ?? 0;
 }
