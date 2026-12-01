@@ -176,16 +176,17 @@ describe('NOR-275 등장', () => {
   });
 
   it('NOR-275 AC-8: 등장 전환은 불투명도와 이동의 길이가 다르다', () => {
+    // NOR-278: 관찰자 방식(대체)은 불투명도·이동 모두 reveal 길이로 늘렸다.
     const body = ruleBodyOf("[data-reveal='in']");
-    expect(body).toMatch(/opacity\s+var\(--motion-duration-base\)/u);
+    expect(body).toMatch(/opacity\s+var\(--motion-duration-reveal\)/u);
     expect(body).toMatch(
-      /transform\s+var\(--motion-duration-slow\)\s+var\(--motion-ease-emphasized\)/u,
+      /transform\s+var\(--motion-duration-reveal\)\s+var\(--motion-ease-emphasized\)/u,
     );
   });
 
   it('NOR-275 AC-8: 정리 타이머는 이동이 끝날 때까지 기다린다', () => {
     expect(source('../components/PageMotion.astro')).toMatch(
-      /MOTION\.duration\.slow\s*\+\s*delay/u,
+      /MOTION\.duration\.reveal\s*\+\s*delay/u,
     );
   });
 });
@@ -205,10 +206,10 @@ describe('NOR-275 페이지 전환·모핑 CSS', () => {
     const group = ruleBodyOf('::view-transition-group(morph-title)');
     expect(group).toMatch(/--motion-duration-slow/u);
     expect(group).toMatch(/--motion-ease-glide/u);
+    // NOR-278: 이미지 old/new 는 겹쳐 들어오도록 바뀌었다(reveal-motion.test.ts). 크기·cover 만 여기서 본다.
     const inner = ruleBodyOf('::view-transition-old(morph-image)');
-    expect(inner).toMatch(/--motion-duration-base/u);
-    expect(inner).toMatch(/--motion-ease-standard/u);
     expect(inner).toMatch(/object-fit:\s*cover/u);
+    expect(ruleBodyOf('::view-transition-new(morph-image)')).toMatch(/--motion-duration-base/u);
   });
 
   it('NOR-275 AC-6: 테마 전환은 이동 없이 교차 페이드만 하고 끝나면 표지를 걷는다', () => {
