@@ -5,13 +5,14 @@ import {
   fitTransform,
   matchesFilter,
   nextNodeInDirection,
+  placeTooltip,
   zoomAt,
   type GraphFilter,
 } from './graph-view';
 import { buildSyntheticCorpus } from './synthetic-corpus';
 
 const model = buildPostGraph(buildSyntheticCorpus(60), 'ko');
-const none: GraphFilter = { community: null, tag: null, series: null };
+const none: GraphFilter = { community: null, tag: null, series: null, category: null };
 
 describe('NOR-269 그래프 보기 규칙', () => {
   it('NOR-269 AC-18: 이웃 목록은 가중치가 큰 순이고 양방향으로 대칭이다', () => {
@@ -78,5 +79,41 @@ describe('NOR-269 그래프 보기 규칙', () => {
     );
     expect(fit.k).toBeGreaterThanOrEqual(1);
     expect(fit.k).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('NOR-274 툴팁 위치', () => {
+  const bounds = { width: 800, height: 500 };
+  const hit = (
+    a: { left: number; top: number; width: number; height: number },
+    b: { left: number; top: number; width: number; height: number },
+  ): boolean =>
+    a.left < b.left + b.width &&
+    b.left < a.left + a.width &&
+    a.top < b.top + b.height &&
+    b.top < a.top + a.height;
+
+  it('NOR-274 AC-8: 노드 원과 라벨을 가리지 않고 경계 안에 들어간다', () => {
+    const size = { width: 220, height: 80 };
+    const cases = [
+      { x: 400, y: 250 },
+      { x: 20, y: 20 },
+      { x: 790, y: 30 },
+      { x: 30, y: 480 },
+      { x: 780, y: 470 },
+    ];
+    for (const anchor of cases) {
+      const label = { left: anchor.x - 40, top: anchor.y + 12, width: 80, height: 14 };
+      const spot = placeTooltip(size, { ...anchor, r: 10 }, [label], bounds);
+      const box = { ...spot, ...size };
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.left + box.width).toBeLessThanOrEqual(bounds.width);
+      expect(box.top + box.height).toBeLessThanOrEqual(bounds.height);
+      expect(hit(box, label)).toBe(false);
+      expect(hit(box, { left: anchor.x - 10, top: anchor.y - 10, width: 20, height: 20 })).toBe(
+        false,
+      );
+    }
   });
 });

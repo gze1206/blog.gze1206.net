@@ -8,7 +8,6 @@
  * `글자 크기 / (표시 배율 × 확대)` 로 줄어든다. 표시 배율은 화면 폭마다 다르므로(데스크톱 약 0.9,
  * 모바일 약 0.36) **프로필별로 따로** 계산해 둔다. 클라이언트는 결과를 읽어 그리기만 한다.
  */
-import type { PostGraphModel } from './build';
 
 type LabelSide = 'b' | 't' | 'r' | 'l' | 'br' | 'bl' | 'tr' | 'tl';
 export type LabelProfile = 'wide' | 'narrow';
@@ -37,8 +36,9 @@ const EDGE_MARGIN = 4;
 
 const FONT_PX = 11;
 const LABEL_HEIGHT_PX = 14;
-const LABEL_MAX_CHARS = 16;
+const LABEL_MAX_CHARS = 22;
 const GAP_PX = 2;
+const SMALL_GRAPH = 24;
 
 export function labelText(title: string): string {
   const chars = [...title];
@@ -175,7 +175,9 @@ export function assignLabels(
     bottom: node.y + node.r,
   }));
   const share = LABEL_PROFILES[profile].share;
-  const firstTierCap = Math.max(4, Math.round(nodes.length * share));
+  // 노드가 적으면(24개 이하) 이름을 전부 보여 준다. 붐비지 않는데 감출 이유가 없다.
+  const firstTierCap =
+    nodes.length <= SMALL_GRAPH ? nodes.length : Math.max(4, Math.round(nodes.length * share));
   const inside = (box: Box): boolean =>
     box.left >= EDGE_MARGIN &&
     box.top >= EDGE_MARGIN &&
@@ -220,12 +222,22 @@ export function assignLabels(
   return result;
 }
 
+interface LabeledNode extends Anchor {
+  readonly id: string;
+  readonly labelWide: LabelPlacement;
+  readonly labelNarrow: LabelPlacement;
+}
+
 interface LabelBox extends Box {
   readonly id: string;
 }
 
 /** 이 프로필·확대 배율에서 보이는 라벨 상자들. 측정과 테스트가 쓴다. */
-export function labelBoxes(model: PostGraphModel, profile: LabelProfile, zoom: number): LabelBox[] {
+export function labelBoxes(
+  model: { readonly nodes: readonly LabeledNode[] },
+  profile: LabelProfile,
+  zoom: number,
+): LabelBox[] {
   const boxes: LabelBox[] = [];
   for (const node of model.nodes) {
     const placement = profile === 'wide' ? node.labelWide : node.labelNarrow;

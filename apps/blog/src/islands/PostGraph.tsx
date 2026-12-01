@@ -1,17 +1,18 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import GraphTooltip from './GraphTooltip';
+import { useGraphViewport } from './use-graph-viewport';
 import type { PostGraphModel, PostGraphNode } from '../lib/post-graph/build';
 import {
   buildAdjacency,
-  clampTransform,
   communityTitle,
   fitTransform,
   isFilterActive,
   matchesFilter,
   nextNodeInDirection,
-  zoomAt,
+  toScreenAnchor,
+  toScreenRect,
   type Direction,
   type GraphFilter,
-  type ViewTransform,
 } from '../lib/post-graph/graph-view';
 import type { GraphCopy } from '../lib/post-graph/graph-copy';
 import {
@@ -26,9 +27,11 @@ import { postPath } from '../lib/routes';
 interface Props {
   readonly model: PostGraphModel;
   readonly copy: GraphCopy;
+  /** 분류 지도에서 넘어올 때의 처음 필터(NOR-274). 있으면 그래프 보기로 시작한다. */
+  readonly initialFilter?: Partial<GraphFilter> | undefined;
 }
 
-const NO_FILTER: GraphFilter = { community: null, tag: null, series: null };
+const NO_FILTER: GraphFilter = { community: null, tag: null, series: null, category: null };
 const COLOR_COUNT = 8;
 const FONT_PX = 11;
 
@@ -82,21 +85,28 @@ const Edges = memo(function Edges({ model, focus, focusIndex, enabled, filtered 
   );
 });
 
-export default function PostGraph({ model, copy }: Props) {
+export default function PostGraph({ model, copy, initialFilter }: Props) {
   const rootRef = useRef<HTMLElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
   const nodeRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const dragged = useRef(false);
 
-  const [filter, setFilter] = useState<GraphFilter>(NO_FILTER);
+  const [filter, setFilter] = useState<GraphFilter>({ ...NO_FILTER, ...initialFilter });
   const [view, setView] = useState<'graph' | 'summary'>('graph');
   const [selected, setSelected] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
-  const [transform, setTransform] = useState<ViewTransform>({ k: 1, x: 0, y: 0 });
-  const [scale, setScale] = useState(0.9);
 
   const { nodes, communities, width, height, lang } = model;
+  const {
+    svgRef,
+    dragged,
+    transform,
+    setTransform,
+    scale,
+    zoomBy,
+    resetView,
+    ensureVisible: ensureVisibleAt,
+    pointerHandlers,
+  } = useGraphViewport({ width, height, interactive: view === 'graph', rootRef });
   const adjacency = useMemo(() => buildAdjacency(model), [model]);
   const href = useCallback((node: PostGraphNode) => postPath(node.id, lang), [lang]);
 
@@ -131,135 +141,14 @@ export default function PostGraph({ model, copy }: Props) {
 
   // 화면 폭이 좁으면 묶음 요약으로 시작한다. 서버 렌더는 폭을 모르므로 마운트 뒤에 정한다.
   useEffect(() => {
-    if (window.matchMedia('(max-width: 40rem)').matches && communities.length > 1)
-      setView('summary');
-  }, [communities.length]);
-
-  // 배율 측정 + 첫 그리기 표식(성능 측정용).
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (svg === null) return;
-    const measure = () => setScale(svg.getBoundingClientRect().width / width || 0.9);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(svg);
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        performance.mark('post-graph:ready');
-        rootRef.current?.setAttribute('data-ready', 'true');
-      }),
-    );
-    return () => observer.disconnect();
-  }, [width]);
-
-  const toViewBox = useCallback(
-    (clientX: number, clientY: number) => {
-      const rect = svgRef.current?.getBoundingClientRect();
-      if (rect === undefined || rect.width === 0) return { x: 0, y: 0 };
-      return {
-        x: ((clientX - rect.left) / rect.width) * width,
-        y: ((clientY - rect.top) / rect.height) * height,
-      };
-    },
-    [width, height],
-  );
-
-  // --- 확대·이동: 포인터 하나는 이동, 둘은 핀치 ---
-  const pointers = useRef(
-    new Map<number, { x: number; y: number; startX: number; startY: number }>(),
-  );
-  const gesture = useRef<{ distance: number; k: number } | null>(null);
-
-  const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (view !== 'graph') return;
-    pointers.current.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-      startX: event.clientX,
-      startY: event.clientY,
-    });
-    dragged.current = false;
-    if (pointers.current.size === 2) {
-      const [a, b] = [...pointers.current.values()];
-      if (a !== undefined && b !== undefined)
-        gesture.current = { distance: Math.hypot(a.x - b.x, a.y - b.y), k: transform.k };
-    }
-  };
-
-  const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    const previous = pointers.current.get(event.pointerId);
-    if (previous === undefined) return;
-    // 버튼을 이미 뗀 마우스가 돌아온 경우: 남은 항목을 지우고 이동을 멈춘다.
-    if (event.pointerType === 'mouse' && event.buttons === 0) {
-      pointers.current.delete(event.pointerId);
-      return;
-    }
-    const current = { ...previous, x: event.clientX, y: event.clientY };
-    pointers.current.set(event.pointerId, current);
-
-    if (pointers.current.size === 2 && gesture.current !== null) {
-      const [a, b] = [...pointers.current.values()];
-      if (a === undefined || b === undefined) return;
-      const distance = Math.hypot(a.x - b.x, a.y - b.y);
-      const center = toViewBox((a.x + b.x) / 2, (a.y + b.y) / 2);
-      dragged.current = true;
-      const start = gesture.current;
-      setTransform((t) =>
-        zoomAt(t, (start.k * (distance / start.distance)) / t.k, center.x, center.y, width, height),
-      );
-      return;
-    }
-    if (pointers.current.size !== 1) return;
-    const rect = svgRef.current?.getBoundingClientRect();
-    if (rect === undefined || rect.width === 0) return;
-    const dx = current.x - previous.x;
-    const dy = current.y - previous.y;
-    // 임계값은 시작점부터의 누적 거리로 잰다. 천천히 끌어도 이동이 시작된다.
     if (
-      !dragged.current &&
-      Math.hypot(current.x - previous.startX, current.y - previous.startY) < 4
+      initialFilter === undefined &&
+      window.matchMedia('(max-width: 40rem)').matches &&
+      communities.length > 1
     )
-      return;
-    if (transform.k <= 1.001) return;
-    if (!dragged.current) {
-      // 끌기가 시작된 뒤에만 캡처한다. 처음부터 캡처하면 노드로 가야 할 click 이 svg 로 간다.
-      try {
-        event.currentTarget.setPointerCapture(event.pointerId);
-      } catch {
-        // 이미 끝난 포인터면 캡처 없이 계속한다.
-      }
-    }
-    dragged.current = true;
-    const ratio = width / rect.width;
-    setTransform((t) =>
-      clampTransform({ ...t, x: t.x + dx * ratio, y: t.y + dy * ratio }, width, height),
-    );
-  };
-
-  const onPointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
-    pointers.current.delete(event.pointerId);
-    if (pointers.current.size < 2) gesture.current = null;
-  };
-
-  // 휠 확대는 ctrl·⌘(트랙패드 핀치 포함)일 때만 잡는다. 그냥 휠은 페이지 스크롤에 남긴다.
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (svg === null) return;
-    const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      const point = toViewBox(event.clientX, event.clientY);
-      setTransform((t) =>
-        zoomAt(t, Math.exp(-event.deltaY * 0.0025), point.x, point.y, width, height),
-      );
-    };
-    svg.addEventListener('wheel', onWheel, { passive: false });
-    return () => svg.removeEventListener('wheel', onWheel);
-  }, [toViewBox, width, height]);
-
-  const zoomBy = (factor: number) =>
-    setTransform((t) => zoomAt(t, factor, width / 2, height / 2, width, height));
-  const resetView = () => setTransform({ k: 1, x: 0, y: 0 });
+      setView('summary');
+    // 처음 한 번만 정한다. 이후의 보기 전환은 독자가 한다.
+  }, []);
 
   // --- 선택·필터 ---
   const select = (index: number | null) => {
@@ -269,18 +158,7 @@ export default function PostGraph({ model, copy }: Props) {
 
   const ensureVisible = (index: number) => {
     const node = nodes[index];
-    if (node === undefined) return;
-    setTransform((t) => {
-      const sx = t.x + node.x * t.k;
-      const sy = t.y + node.y * t.k;
-      const margin = 40;
-      if (sx > margin && sx < width - margin && sy > margin && sy < height - margin) return t;
-      return clampTransform(
-        { ...t, x: width / 2 - node.x * t.k, y: height / 2 - node.y * t.k },
-        width,
-        height,
-      );
-    });
+    if (node !== undefined) ensureVisibleAt(node.x, node.y);
   };
 
   const enterCommunity = (id: number) => {
@@ -333,11 +211,16 @@ export default function PostGraph({ model, copy }: Props) {
     const counts = new Map<string, number>();
     for (const node of nodes)
       for (const tag of node.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-    return [...counts.entries()]
+    const top = [...counts.entries()]
       .filter(([, count]) => count >= 2)
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], lang))
       .slice(0, 40);
-  }, [nodes, lang]);
+    // 분류 지도에서 넘어온 태그는 글이 1편이거나 상위 40개 밖이어도 select 에 남긴다.
+    const active = filter.tag;
+    if (active !== null && !top.some(([tag]) => tag === active))
+      top.push([active, counts.get(active) ?? 0]);
+    return top;
+  }, [nodes, lang, filter.tag]);
   const seriesList = useMemo(() => {
     const map = new Map<string, string>();
     for (const node of nodes)
@@ -403,6 +286,28 @@ export default function PostGraph({ model, copy }: Props) {
       lift: forced && placement.zoom === 0 ? 0 : placement.lift,
     });
   });
+
+  // 툴팁: 호버·포커스한 노드 정보. 노드 원과 그 노드의 라벨을 피해 놓는다.
+  const tipIndex = hover ?? focused;
+  const tipNode = tipIndex === null ? undefined : nodes[tipIndex];
+  const tipItem = labelItems.find((item) => item.index === tipIndex);
+  const canvasRect = svgRef.current?.getBoundingClientRect();
+  const tipBounds = {
+    width: canvasRect?.width ?? width * scale,
+    height: canvasRect?.height ?? height * scale,
+  };
+  const tipAnchor =
+    tipNode === undefined ? { x: 0, y: 0, r: 0 } : toScreenAnchor(tipNode, transform, scale);
+  const tipAvoid =
+    tipNode === undefined || tipItem === undefined
+      ? []
+      : [
+          toScreenRect(
+            labelRect(tipNode, tipItem.side, tipItem.lift, profile, tier),
+            transform,
+            scale,
+          ),
+        ];
 
   // 연결 없는 글 묶음은 요약 보기의 왼쪽 아래 구석에 둔다. 다른 묶음의 이름표와 겹치지 않는다.
   const isoR = Math.max(18, 13 / scale);
@@ -511,26 +416,26 @@ export default function PostGraph({ model, copy }: Props) {
           )}
         </div>
         <p className="post-graph__count" aria-live="polite">
-          {filtered ? `${copy.filteredCount} ${enabled.size}/${nodes.length}` : ''}
+          {filtered
+            ? `${filter.category !== null ? `${filter.category} · ` : ''}${copy.filteredCount} ${enabled.size}/${nodes.length}`
+            : ''}
         </p>
       </div>
 
       <div className="post-graph__canvas">
+        <p id="post-graph-svg-desc" className="sr-only">
+          {copy.svgDesc}
+        </p>
         <svg
           ref={svgRef}
           viewBox={`0 0 ${width} ${height}`}
-          aria-labelledby="post-graph-svg-title post-graph-svg-desc"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          aria-label={copy.svgTitle}
+          aria-describedby="post-graph-svg-desc"
+          {...pointerHandlers}
           data-zoom={transform.k.toFixed(2)}
           data-pan={view === 'graph' && transform.k > 1.001 ? 'true' : 'false'}
           role="group"
         >
-          <title id="post-graph-svg-title">{copy.svgTitle}</title>
-          <desc id="post-graph-svg-desc">{copy.svgDesc}</desc>
-
           {view === 'graph' ? (
             <g
               transform={`translate(${transform.x} ${transform.y}) scale(${transform.k})`}
@@ -572,7 +477,9 @@ export default function PostGraph({ model, copy }: Props) {
                       data-id={node.id}
                       onMouseEnter={() => setHover(index)}
                       onMouseLeave={() => setHover(null)}
-                      onFocus={() => {
+                      onFocus={(event) => {
+                        // 마우스 클릭으로 받은 포커스는 호버가 대신한다. 키보드 포커스만 남긴다.
+                        if (!event.currentTarget.matches(':focus-visible')) return;
                         setFocused(index);
                         ensureVisible(index);
                       }}
@@ -748,6 +655,17 @@ export default function PostGraph({ model, copy }: Props) {
           )}
         </svg>
 
+        {view === 'graph' && tipNode !== undefined && (
+          <GraphTooltip anchor={tipAnchor} avoid={tipAvoid} bounds={tipBounds}>
+            <p className="graph-tooltip__title">{tipNode.title}</p>
+            <p className="graph-tooltip__meta">{`${tipNode.publishedAt} · ${tipNode.category}`}</p>
+            {tipNode.tags.length > 0 && (
+              <p className="graph-tooltip__tags">
+                {tipNode.tags.map((tag) => `#${tag}`).join(' ')}
+              </p>
+            )}
+          </GraphTooltip>
+        )}
         {view === 'graph' && (
           <div className="post-graph__zoom" role="group" aria-label={copy.zoomGroup}>
             <button type="button" onClick={() => zoomBy(1.6)} aria-label={copy.zoomIn}>

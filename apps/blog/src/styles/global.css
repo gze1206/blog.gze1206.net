@@ -2520,6 +2520,113 @@ pre.astro-code:hover > .code-copy-btn {
 
 /* --- 분류 목록 (NOR-152) --- */
 .taxonomy-section + .taxonomy-section,
+/* --- 분류 지도와 툴팁 (NOR-274) --- */
+.explore-graph {
+  margin-block: var(--space-section);
+}
+
+.explore-graph > .post-graph {
+  margin-block: 0;
+}
+
+.explore-graph__tabs {
+  display: inline-flex;
+  margin-bottom: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 9999px;
+}
+
+.explore-graph__tabs button {
+  padding: 0.5rem 1rem;
+  background: var(--theme-background);
+  color: var(--theme-muted-strong);
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.explore-graph__tabs button[aria-pressed='true'] {
+  background: var(--theme-accent);
+  color: var(--theme-background);
+  font-weight: 700;
+}
+
+.explore-graph__tabs button:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: -2px;
+}
+
+/* 카테고리는 큰 원에 두꺼운 고리를 둬 색 말고도 태그와 구별한다. */
+.taxonomy-map__node.is-category .post-graph__dot-node {
+  stroke: var(--theme-foreground);
+  stroke-width: 2.5px;
+  fill-opacity: 0.92;
+}
+
+.taxonomy-map__node.is-tag .post-graph__dot-node {
+  fill-opacity: 0.78;
+}
+
+.post-graph__labels .is-category text {
+  font-weight: 700;
+}
+
+.post-graph__edge.is-axis {
+  stroke-dasharray: 5 4;
+}
+
+.post-graph__cta {
+  display: inline-flex;
+  margin-right: var(--space-4);
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--theme-accent);
+  border-radius: 9999px;
+  color: var(--theme-accent);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.post-graph__cta:hover {
+  background: var(--theme-accent);
+  color: var(--theme-background);
+}
+
+.post-graph__related--inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.graph-tooltip {
+  position: absolute;
+  z-index: 3;
+  max-width: min(18rem, calc(100% - 1rem));
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 0.6rem;
+  background: var(--theme-surface);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--theme-foreground) 14%, transparent);
+  color: var(--theme-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.graph-tooltip p {
+  margin: 0;
+}
+
+.graph-tooltip__title {
+  font-weight: 700;
+}
+
+.graph-tooltip__meta,
+.graph-tooltip__tags {
+  color: var(--theme-muted-strong);
+}
+
 .post-graph + .taxonomy-section {
   margin-top: var(--space-section);
 }

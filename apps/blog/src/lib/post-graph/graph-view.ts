@@ -32,16 +32,24 @@ export interface GraphFilter {
   readonly community: number | null;
   readonly tag: string | null;
   readonly series: string | null;
+  /** 카테고리 이름. 분류 지도에서 "글 관계로 보기" 로 넘어올 때 쓴다(NOR-274). */
+  readonly category: string | null;
 }
 
 export function isFilterActive(filter: GraphFilter): boolean {
-  return filter.community !== null || filter.tag !== null || filter.series !== null;
+  return (
+    filter.community !== null ||
+    filter.tag !== null ||
+    filter.series !== null ||
+    filter.category !== null
+  );
 }
 
 export function matchesFilter(node: PostGraphNode, filter: GraphFilter): boolean {
   if (filter.community !== null && node.community !== filter.community) return false;
   if (filter.tag !== null && !node.tags.includes(filter.tag)) return false;
   if (filter.series !== null && node.series !== filter.series) return false;
+  if (filter.category !== null && node.category !== filter.category) return false;
   return true;
 }
 
@@ -143,4 +151,108 @@ export function fitTransform(
 /** 군집 이름을 화면에 쓸 문자열로. 태그는 `#` 을 붙여 시리즈·카테고리와 구별한다. */
 export function communityTitle(label: CommunityLabel): string {
   return label.kind === 'tag' ? `#${label.value}` : label.value;
+}
+
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+interface Rect extends Size {
+  readonly left: number;
+  readonly top: number;
+}
+
+const TOOLTIP_GAP = 10;
+
+function intersection(a: Rect, b: Rect): number {
+  const w = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
+  const h = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+/**
+ * 툴팁을 놓을 자리(화면 px, 캔버스 왼쪽 위 기준). 노드 원과 그 노드의 라벨(`avoid`)을 가리지
+ * 않는 자리를 위·아래·옆·모서리 순으로 찾고, 모두 겹치면 격자에서 가장 가까운 빈 곳, 그것도
+ * 없으면 겹침이 가장 작은 자리를 고른다. 어느 경우든 캔버스 경계 안에 둔다.
+ */
+export function placeTooltip(
+  size: Size,
+  anchor: { readonly x: number; readonly y: number; readonly r: number },
+  avoid: readonly Rect[],
+  bounds: Size,
+): { left: number; top: number } {
+  const { width: w, height: h } = size;
+  const { x, y, r } = anchor;
+  const clamp = (left: number, top: number): { left: number; top: number } => ({
+    left: Math.min(Math.max(0, bounds.width - w), Math.max(0, left)),
+    top: Math.min(Math.max(0, bounds.height - h), Math.max(0, top)),
+  });
+  const gap = r + TOOLTIP_GAP;
+  const circle: Rect = { left: x - r - 2, top: y - r - 2, width: 2 * r + 4, height: 2 * r + 4 };
+  const blockers = [circle, ...avoid];
+  const cost = (spot: { left: number; top: number }): number =>
+    blockers.reduce((sum, item) => sum + intersection({ ...spot, ...size }, item), 0);
+
+  const preferred = [
+    clamp(x - w / 2, y - gap - h),
+    clamp(x - w / 2, y + gap),
+    clamp(x + gap, y - h / 2),
+    clamp(x - gap - w, y - h / 2),
+    clamp(x + gap, y - gap - h),
+    clamp(x - gap - w, y - gap - h),
+    clamp(x + gap, y + gap),
+    clamp(x - gap - w, y + gap),
+  ];
+  const free = preferred.find((spot) => cost(spot) === 0);
+  if (free !== undefined) return free;
+
+  let best = preferred[0] ?? { left: 0, top: 0 };
+  let bestCost = cost(best);
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (let top = 0; top <= bounds.height - h; top += 12) {
+    for (let left = 0; left <= bounds.width - w; left += 12) {
+      const spot = { left, top };
+      const spotCost = cost(spot);
+      const distance = Math.hypot(left + w / 2 - x, top + h / 2 - y);
+      if (spotCost < bestCost || (spotCost === bestCost && distance < bestDistance)) {
+        best = spot;
+        bestCost = spotCost;
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}
+
+/** 뷰박스 좌표의 상자를 캔버스 화면 px 로 옮긴다(툴팁이 피할 영역 계산용). */
+export function toScreenRect(
+  box: {
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+  },
+  t: ViewTransform,
+  scale: number,
+): { left: number; top: number; width: number; height: number } {
+  return {
+    left: (t.x + box.left * t.k) * scale,
+    top: (t.y + box.top * t.k) * scale,
+    width: (box.right - box.left) * t.k * scale,
+    height: (box.bottom - box.top) * t.k * scale,
+  };
+}
+
+/** 노드 중심·반지름을 캔버스 화면 px 로 옮긴다. */
+export function toScreenAnchor(
+  node: { readonly x: number; readonly y: number; readonly r: number },
+  t: ViewTransform,
+  scale: number,
+): { x: number; y: number; r: number } {
+  return {
+    x: (t.x + node.x * t.k) * scale,
+    y: (t.y + node.y * t.k) * scale,
+    r: node.r * t.k * scale,
+  };
 }
