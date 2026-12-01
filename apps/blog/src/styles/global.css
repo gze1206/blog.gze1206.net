@@ -3076,11 +3076,6 @@ pre.astro-code:hover > .code-copy-btn {
   min-height: 2.5rem;
   padding: 0.25rem 0.55rem;
 }
-/* 대표 이미지가 없으면 빈 자리를 두지 않고 글만 보인다. */
-.portfolio-hero--compact .portfolio-hero__slide[data-no-image],
-.portfolio-hero--compact .portfolio-hero__slide[data-no-image][aria-hidden='true'] {
-  grid-template-columns: minmax(0, 1fr);
-}
 
 @media (min-width: 48rem) {
   .home-hero {
@@ -3145,4 +3140,81 @@ pre.astro-code:hover > .code-copy-btn {
 }
 .portfolio-hero:focus {
   outline: none;
+}
+
+/* --- 이미지 없는 항목의 플레이스홀더 (NOR-268) ---
+   이미지와 같은 크기 클래스를 함께 받으므로 종횡비·높이가 같다. 색은 전부 토큰이라 다크·라이트에서
+   따로 손대지 않는다. 장식이라 테두리와 모서리는 이미지가 쓰이는 자리의 것을 그대로 따른다. */
+.image-placeholder {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.35em;
+  overflow: hidden;
+  container-type: inline-size;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--theme-accent) 8%, transparent) 0 1px,
+      transparent 1px 14px
+    ),
+    linear-gradient(135deg, var(--theme-accent-soft), var(--theme-surface-sunken));
+  color: var(--theme-accent-strong);
+  text-align: center;
+  user-select: none;
+}
+.image-placeholder__mark {
+  font-size: clamp(1.5rem, 22cqw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.image-placeholder__stack {
+  max-width: 90%;
+  color: var(--theme-muted-strong);
+  font-size: clamp(0.6875rem, 3.2cqw, 0.9rem);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+/* 좁은 썸네일에서는 기술 표기가 넘치므로 이니셜만 둔다. */
+@container (max-width: 12rem) {
+  .image-placeholder__stack {
+    display: none;
+  }
+}
+/* 슬라이드는 가장 큰 슬라이드의 높이로 늘어난다. 세로로 쌓이는 판에서 남는 높이를 행들이 나눠 갖지
+   않도록 위로 붙여, 이미지 높이가 같으면 본문 위치도 슬라이드마다 같게 한다. */
+@media (max-width: 47.9988rem) {
+  .portfolio-hero:not(.portfolio-hero--compact) .portfolio-hero__slide {
+    align-content: start;
+  }
+}
+.detail__cover.image-placeholder {
+  aspect-ratio: 16 / 9;
+}
+
+/* 경력 상세의 참여 프로젝트 카드: 왼쪽에 대표 이미지 칸을 둔다. */
+.related-card {
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.3rem 1rem;
+}
+.related-card__thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.5rem;
+  object-fit: cover;
+  background: var(--theme-background);
+}
+.related-card__text {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+@media (min-width: 40rem) {
+  .related-card {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
 }

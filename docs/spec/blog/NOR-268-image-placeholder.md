@@ -1,7 +1,7 @@
 ---
 issue: NOR-268
 title: 이미지 없는 항목의 플레이스홀더
-status: in-progress
+status: done
 ---
 
 # NOR-268 — 이미지 없는 항목의 플레이스홀더
@@ -34,7 +34,7 @@ status: in-progress
 
 - 단위: `image-placeholder.test.ts`(AC-1, AC-2).
 - e2e: `image-placeholder.spec.ts`(AC-3 ~ AC-7).
-- 전후 캡처.
+- 전후 캡처를 [`NOR-268-captures/`](./NOR-268-captures/) 에 둔다(왼쪽 전, 오른쪽 후).
 
 ## 구현 계획
 
