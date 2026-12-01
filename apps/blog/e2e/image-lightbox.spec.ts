@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-// NOR-280: 포트폴리오 상세(대표 이미지 + 화면 갤러리)의 라이트박스. 글 본문은 image-lightbox-post.spec.ts.
+// NOR-281: 포트폴리오 상세(대표 이미지 + 화면 갤러리)의 라이트박스. 글 본문은 image-lightbox-post.spec.ts.
 const PROJECT = '/portfolio/glitch-trick';
 
-test('NOR-280 AC-5: 대표 이미지를 버튼으로 노출하고 열고 닫는다', async ({ page }) => {
+test('NOR-281 AC-5: 대표 이미지를 버튼으로 노출하고 열고 닫는다', async ({ page }) => {
   await page.goto(PROJECT);
   const trigger = page.getByRole('button', { name: /이미지 크게 보기/u }).first();
   await trigger.click();
@@ -32,7 +32,7 @@ test('NOR-280 AC-5: 대표 이미지를 버튼으로 노출하고 열고 닫는�
   await expect(page).toHaveURL(new RegExp(`${PROJECT}$`, 'u'));
 });
 
-test('NOR-280 AC-6: 여러 장이면 위치를 보이고 키보드로 넘긴다', async ({ page }) => {
+test('NOR-281 AC-6: 여러 장이면 위치를 보이고 키보드로 넘긴다', async ({ page }) => {
   await page.goto(PROJECT);
   const triggers = page.locator('img[data-lightbox][role="button"]');
   const total = await triggers.count();
@@ -51,7 +51,7 @@ test('NOR-280 AC-6: 여러 장이면 위치를 보이고 키보드로 넘긴다'
   await expect(dialog.getByRole('button', { name: '이전 이미지' })).toBeDisabled();
 });
 
-test('NOR-280 AC-7: 배경 스크롤을 잠그고 보던 이미지로 초점을 돌려준다', async ({ page }) => {
+test('NOR-281 AC-7: 배경 스크롤을 잠그고 보던 이미지로 초점을 돌려준다', async ({ page }) => {
   await page.goto(PROJECT);
   const triggers = page.locator('img[data-lightbox][role="button"]');
   const total = await triggers.count();
@@ -81,7 +81,7 @@ test('NOR-280 AC-7: 배경 스크롤을 잠그고 보던 이미지로 초점을 
   await expect(triggers.nth(1)).toBeFocused();
 });
 
-test('NOR-280 AC-8: 카드 썸네일·플레이스홀더·로고에는 붙지 않는다', async ({ page }) => {
+test('NOR-281 AC-8: 카드 썸네일·플레이스홀더·로고에는 붙지 않는다', async ({ page }) => {
   for (const path of ['/', '/portfolio', '/about', '/experience/devcat']) {
     await page.goto(path);
     await expect(page.locator('img[data-lightbox]')).toHaveCount(0);
@@ -96,7 +96,7 @@ test('NOR-280 AC-8: 카드 썸네일·플레이스홀더·로고에는 붙지 �
   await expect(dialog.getByRole('button', { name: '다음 이미지' })).toBeHidden();
 });
 
-test('NOR-280 AC-9: 영어 페이지는 영어 문구를 쓴다', async ({ page }) => {
+test('NOR-281 AC-9: 영어 페이지는 영어 문구를 쓴다', async ({ page }) => {
   await page.goto(`/en${PROJECT}`);
   await page
     .getByRole('button', { name: /View image larger/u })
@@ -108,7 +108,7 @@ test('NOR-280 AC-9: 영어 페이지는 영어 문구를 쓴다', async ({ page 
   await expect(dialog.getByRole('button', { name: 'Next image' })).toBeVisible();
 });
 
-test('NOR-280 AC-10: 움직임 줄이기에서는 애니메이션 없이 열고 닫는다', async ({ page }) => {
+test('NOR-281 AC-10: 움직임 줄이기에서는 애니메이션 없이 열고 닫는다', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(PROJECT);
   await page
@@ -122,7 +122,7 @@ test('NOR-280 AC-10: 움직임 줄이기에서는 애니메이션 없이 열고 
   await expect(dialog).toBeHidden();
 });
 
-test('NOR-280 AC-5: 이미지를 누르면 확대하고 다시 누르면 돌아온다', async ({ page }) => {
+test('NOR-281 AC-5: 이미지를 누르면 확대하고 다시 누르면 돌아온다', async ({ page }) => {
   await page.goto(PROJECT);
   await page
     .getByRole('button', { name: /이미지 크게 보기/u })
@@ -143,7 +143,7 @@ test('NOR-280 AC-5: 이미지를 누르면 확대하고 다시 누르면 돌아�
   await expect(page.getByRole('dialog', { name: '이미지 보기' })).toBeVisible();
 });
 
-test('NOR-280 AC-7: Esc 를 연달아 눌러도 스크롤 잠금과 숨긴 썸네일이 풀린다', async ({ page }) => {
+test('NOR-281 AC-7: Esc 를 연달아 눌러도 스크롤 잠금과 숨긴 썸네일이 풀린다', async ({ page }) => {
   await page.goto(PROJECT);
   const trigger = page.getByRole('button', { name: /이미지 크게 보기/u }).first();
   await trigger.click();
