@@ -482,7 +482,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
           rowsOf(item.result);
         // 사례 블록은 쪽 사이에서 끊지 않는다. 한 쪽에 들어가는 블록은 남은 자리가 모자라면 통째로
         // 다음 쪽으로 보낸다. 한 쪽보다 긴 블록은 나누되, 제목과 상황의 첫 두 줄이 함께 남게 한다.
-        const blockHeight = blockLines * lineHeight + 3 + 2 + 2 + 2 + 5;
+        const blockHeight = blockLines * lineHeight + 3 + 2 + 2 + 2;
         const fitsOnePage = gapBefore + blockHeight <= bottom - 41;
         const head =
           (rowsOf(item.title, 11, true) + Math.min(rowsOf(item.situation), 2)) * lineHeight + 3;

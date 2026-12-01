@@ -130,7 +130,7 @@ export const portfolioSchema = z
     period: z.string().min(1).optional(),
     /** 요약 화면의 한 줄 설명(NOR-259). 없으면 `summary` 의 첫 문장을 쓴다. */
     tagline: z.string().min(1).optional(),
-    /** 팀 형태. 예: "1인 개발", "5인 팀"(NOR-259). */
+    /** 팀. 팀 이름이나 "1인 개발" 같은 구성. 예: "게임로직3팀"(NOR-259·277). */
     team: z.string().min(1).optional(),
     /** 대표 성과 한 줄(NOR-259). */
     achievement: z.string().min(1).optional(),
@@ -240,7 +240,7 @@ export const experienceSchema = z
     highlights: z.array(z.string().min(1)).min(1),
     /** 요약 화면의 한 줄 설명(NOR-259). */
     summary: z.string().min(1).optional(),
-    /** 팀 구성(NOR-259). */
+    /** 팀(NOR-259·277). */
     team: z.string().min(1).optional(),
     stack: z.array(z.string().min(1)).min(1).optional(),
     /** 이 경력에서 한 프로젝트의 포트폴리오 id(NOR-259). 상세에서 해당 프로젝트로 잇는다. */
