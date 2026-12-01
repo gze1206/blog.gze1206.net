@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8').replace(
+  /\/\*[\s\S]*?\*\//gu,
+  '',
+);
 
 /** 선택자 목록(쉼표 구분)에 `selector` 가 정확히 들어 있는 규칙의 선언부를 모두 잇는다. */
 const declarationsOf = (selector: string) =>
