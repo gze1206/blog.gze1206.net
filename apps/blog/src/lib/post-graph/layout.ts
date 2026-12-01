@@ -75,7 +75,9 @@ export function layoutNodes(input: LayoutInput): LayoutResult {
       anchors.set(id, { x: region.left + regionW / 2, y: region.top + regionH / 2 });
       return;
     }
-    const angle = -Math.PI / 2 + (2 * Math.PI * index) / communityIds.length;
+    // 둘이면 좌우로 놓는다. 뷰박스가 가로로 넓어(1000×640) 위아래로 쌓으면 폭이 남는다.
+    const start = communityIds.length === 2 ? Math.PI : -Math.PI / 2;
+    const angle = start + (2 * Math.PI * index) / communityIds.length;
     anchors.set(id, {
       x: region.left + regionW / 2 + Math.cos(angle) * regionW * 0.3,
       y: region.top + regionH / 2 + Math.sin(angle) * regionH * 0.32,
