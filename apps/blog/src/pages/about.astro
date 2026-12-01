@@ -6,7 +6,8 @@
  * 어디에서 무엇을 만들었는지, 연락할 방법 — 은 여기에 모은다.
  *
  * 경력을 별도 페이지로 두었더니 같은 이야기가 두 곳에 나뉘었다(NOR-160). 소개를 읽은
- * 사람이 바로 이어서 볼 것이므로 한 화면에 둔다. 목록은 접혀 있어 길이를 늘리지 않는다.
+ * 사람이 바로 이어서 볼 것이므로 한 화면에 둔다. 항목은 펼침 없이 요약·기술·상세 링크를
+ * 본문 열에 모두 보여 준다(NOR-264).
  *
  * 읽은 책은 푸터에만 두었더니 아무도 지나가지 않았다(NOR-188). 무엇을 읽는 사람인지는
  * 소개의 일부이므로, 요즘 읽는 것 몇 권을 여기에 두고 전체 책장으로 보낸다.
@@ -71,8 +72,6 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
         <a href={localizePath(lang, portfolioPath())} class="home-text-link"
           >{en ? 'See portfolio →' : '포트폴리오 보기 →'}</a
         >
-      </p>
-      <p class="about__more">
         <a href="/resume.pdf" download class="home-text-link"
           >{en ? 'Download resume (Korean PDF) →' : '경력기술서 다운로드 (PDF) →'}</a
         >
@@ -196,20 +195,16 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
               <ol class="career-timeline">
                 {entries.map((experience) => (
                   <li>
-                    <details class="career-entry">
-                      <summary class="career-entry__summary">
-                        <span class="career-entry__period">
-                          {formatPeriod(experience.data.period, lang)}
-                        </span>
-                        <span class="career-entry__organization">
-                          {experience.data.organization}
-                        </span>
-                        <span class="career-entry__role">{experience.data.role}</span>
+                    <article class="career-entry">
+                      <span class="career-entry__period">
+                        {formatPeriod(experience.data.period, lang)}
+                      </span>
+                      <div class="career-entry__main">
+                        <h3 class="career-entry__organization">{experience.data.organization}</h3>
+                        <p class="career-entry__role">{experience.data.role}</p>
                         {experience.data.summary && (
-                          <span class="career-entry__summary-text">{experience.data.summary}</span>
+                          <p class="career-entry__summary-text">{experience.data.summary}</p>
                         )}
-                      </summary>
-                      <div class="career-entry__body">
                         {experience.data.stack && experience.data.stack.length > 0 && (
                           <ul
                             class="portfolio-card__stack career-entry__stack"
@@ -238,9 +233,10 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
                             : en
                               ? 'Experience details →'
                               : '경력 자세히 보기 →'}
+                          <span class="sr-only"> — {experience.data.organization}</span>
                         </a>
                       </div>
-                    </details>
+                    </article>
                   </li>
                 ))}
               </ol>
