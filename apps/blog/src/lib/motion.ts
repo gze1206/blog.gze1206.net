@@ -9,6 +9,7 @@ export const MOTION = {
   ease: {
     standard: 'cubic-bezier(0.33, 1, 0.68, 1)',
     emphasized: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    glide: 'cubic-bezier(0.3, 0, 0, 1)',
     exit: 'cubic-bezier(0.4, 0, 0.6, 1)',
     spring:
       'linear(0, 0.091, 0.282, 0.492, 0.676, 0.818, 0.916, 0.977, 1.011, 1.025, 1.028, 1.025, 1.02, 1.014, 1.009, 1.005, 1.002, 1, 1, 0.999, 0.999, 0.999, 1)',

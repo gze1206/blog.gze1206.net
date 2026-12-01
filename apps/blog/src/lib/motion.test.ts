@@ -22,6 +22,7 @@ describe('모션 토큰', () => {
       '--motion-duration-exit': `${MOTION.duration.exit}ms`,
       '--motion-ease-standard': MOTION.ease.standard,
       '--motion-ease-emphasized': MOTION.ease.emphasized,
+      '--motion-ease-glide': MOTION.ease.glide,
       '--motion-ease-exit': MOTION.ease.exit,
       '--motion-ease-spring': MOTION.ease.spring,
       '--motion-distance-sm': `${MOTION.distance.sm}px`,
@@ -125,7 +126,7 @@ describe('NOR-275 토큰 값', () => {
     expect(MOTION.duration.base).toBeGreaterThan(MOTION.duration.fast);
   });
 
-  it('NOR-275 AC-2: 이징은 길게 감속하고 닫힘 곡선은 끝이 부드럽다', () => {
+  it('NOR-275 AC-2: 이징은 길게 감속하고 모핑 곡선은 천천히 출발하며 닫힘 곡선은 끝이 부드럽다', () => {
     for (const curve of [MOTION.ease.standard, MOTION.ease.emphasized]) {
       const [, y1, , y2] = bezier(curve);
       expect(y1).toBeGreaterThanOrEqual(0.9);
@@ -134,6 +135,10 @@ describe('NOR-275 토큰 값', () => {
     const [, , x2, y2] = bezier(MOTION.ease.exit);
     expect(y2).toBe(1);
     expect(x2).toBeLessThan(1);
+    const [, glideY1, glideX2, glideY2] = bezier(MOTION.ease.glide);
+    expect(glideY1).toBe(0);
+    expect(glideY2).toBe(1);
+    expect(glideX2).toBeLessThanOrEqual(0.3);
   });
 
   it('NOR-275 AC-2: 스프링은 linear() 이고 1 을 넘는 값이 1.05 이하이며 1 로 끝난다', () => {
@@ -188,10 +193,10 @@ describe('NOR-275 페이지 전환·모핑 CSS', () => {
     expect(incoming).toMatch(/mix-blend-mode:\s*normal/u);
   });
 
-  it('NOR-275 AC-5: 모핑 group 은 slow·emphasized 이고 안쪽 교차 페이드는 더 짧으며 이미지는 cover 다', () => {
+  it('NOR-275 AC-5: 모핑 group 은 slow·glide 이고 안쪽 교차 페이드는 더 짧으며 이미지는 cover 다', () => {
     const group = ruleBodyOf('::view-transition-group(morph-title)');
     expect(group).toMatch(/--motion-duration-slow/u);
-    expect(group).toMatch(/--motion-ease-emphasized/u);
+    expect(group).toMatch(/--motion-ease-glide/u);
     const inner = ruleBodyOf('::view-transition-old(morph-image)');
     expect(inner).toMatch(/--motion-duration-base/u);
     expect(inner).toMatch(/--motion-ease-standard/u);

@@ -3789,6 +3789,7 @@ img.related-card__thumb {
   --motion-duration-exit: 200ms;
   --motion-ease-standard: cubic-bezier(0.33, 1, 0.68, 1);
   --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-glide: cubic-bezier(0.3, 0, 0, 1);
   --motion-ease-exit: cubic-bezier(0.4, 0, 0.6, 1);
   --motion-ease-spring: linear(
     0,
@@ -3855,11 +3856,11 @@ html[data-vt='theme']::view-transition-new(root) {
 }
 
 /* 공유 요소 모핑: 목록의 제목·이미지가 상세의 제목·이미지로 이어진다. 이름은 스크립트가 한 쌍에만 붙인다.
-   위치·크기(group)는 길게 감속하고, 안쪽 교차 페이드는 더 짧게 끝내 모양이 먼저 바뀐 채 이동이 이어진다. */
+   위치·크기(group)는 천천히 출발해 길게 감속하고(glide), 안쪽 교차 페이드는 더 짧게 끝내 모양이 먼저 바뀐 채 이동이 이어진다. */
 ::view-transition-group(morph-title),
 ::view-transition-group(morph-image) {
   animation-duration: var(--motion-duration-slow);
-  animation-timing-function: var(--motion-ease-emphasized);
+  animation-timing-function: var(--motion-ease-glide);
 }
 ::view-transition-group(morph-image) {
   overflow: clip;
