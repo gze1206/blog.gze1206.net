@@ -3088,7 +3088,7 @@ pre.astro-code:hover > .code-copy-btn {
 }
 .portfolio-hero--compact .portfolio-hero__body {
   min-width: 0;
-  padding: 0.85rem 1rem;
+  padding: 0.85rem 1rem 0.5rem;
 }
 .portfolio-hero--compact .portfolio-hero__body h2 {
   font-size: 1.15rem;
@@ -3120,8 +3120,10 @@ pre.astro-code:hover > .code-copy-btn {
   min-height: 2.5rem;
   padding: 0.25rem 0.55rem;
 }
-.portfolio-hero--compact .portfolio-hero__body {
-  padding-bottom: 0.5rem;
+/* 대표 이미지가 없으면 빈 자리를 두지 않고 글만 보인다. */
+.portfolio-hero--compact .portfolio-hero__slide[data-no-image],
+.portfolio-hero--compact .portfolio-hero__slide[data-no-image][aria-hidden='true'] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (min-width: 48rem) {

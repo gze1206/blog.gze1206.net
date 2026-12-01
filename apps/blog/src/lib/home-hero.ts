@@ -13,8 +13,12 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\
  * 걸리지 않게 앞뒤 경계를 지킨다. `.NET` 처럼 점으로 시작하는 이름은 `ASP.NET` 의 일부로도 센다.
  */
 function mentions(skill: string, text: string): boolean {
-  const lead = /^[A-Za-z0-9]/u.test(skill) ? '(?<![A-Za-z0-9])' : '';
-  return new RegExp(`${lead}${escapeRegExp(skill)}(?![A-Za-z0-9])`, 'iu').test(text);
+  const alphanumericStart = /^[A-Za-z0-9]/u.test(skill);
+  // 점으로 시작하는 이름(.NET)은 `ASP.NET` 의 일부로만 센다. `gze1206.net` 같은 도메인은 세지 않는다.
+  const lead = alphanumericStart ? '(?<![A-Za-z0-9])' : '(?:(?<![A-Za-z0-9])|(?<=ASP))';
+  // 짧은 이름(Go)과 점으로 시작하는 이름은 대소문자를 구분해 영어 낱말(go)에 걸리지 않게 한다.
+  const flags = !alphanumericStart || skill.length <= 3 ? 'u' : 'iu';
+  return new RegExp(`${lead}${escapeRegExp(skill)}(?![A-Za-z0-9])`, flags).test(text);
 }
 
 /**
@@ -53,9 +57,15 @@ export function latestCareerLine(
     readonly highlights: readonly string[];
   },
   lang: Lang,
+  /**
+   * 영어판이 한국어 값을 대신 쓰지 않도록, 영어 `highlights` 를 따로 받는다. 지역화된 값은 영어가
+   * 비면 한국어 `highlights` 로 되돌아가므로 영어판에서는 이 값만 믿는다.
+   */
+  options: { englishHighlights?: readonly string[] | undefined } = {},
 ): { period: string; work: string | undefined } {
+  const highlight = lang === 'en' ? options.englishHighlights?.[0] : experience.highlights[0];
   return {
     period: formatPeriod(experience.period, lang),
-    work: experience.summary ?? experience.highlights[0],
+    work: experience.summary ?? highlight,
   };
 }

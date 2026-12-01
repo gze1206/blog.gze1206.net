@@ -40,7 +40,8 @@ const [profile, experiences, showcase, allPortfolio] = await Promise.all([
 ]);
 const career = selectLatestCareer(experiences);
 const latest = career && localizeExperience(career.data, lang);
-const careerLine = latest && latestCareerLine(latest, lang);
+const careerLine =
+  latest && latestCareerLine(latest, lang, { englishHighlights: career?.data.en?.highlights });
 const coreSkills = selectCoreSkills({
   skills: profile.data.skills,
   groups: profile.data.skillGroups,

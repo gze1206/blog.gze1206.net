@@ -31,6 +31,7 @@ const en = lang === 'en';
         return (
           <article
             class="portfolio-hero__slide"
+            data-no-image={compact && !image ? '' : undefined}
             data-slide
             aria-label={entries.length > 1 ? `${index + 1} / ${entries.length}` : undefined}
             aria-hidden={index > 0 ? 'true' : undefined}
@@ -48,7 +49,7 @@ const en = lang === 'en';
                 fetchpriority={index === 0 ? 'high' : 'low'}
               />
             )}
-            {!image && <div class="portfolio-hero__image" aria-hidden="true" />}
+            {!image && !compact && <div class="portfolio-hero__image" aria-hidden="true" />}
             <div class="portfolio-hero__body">
               <h2>{entry.data.title}</h2>
               <p class="portfolio-hero__tagline">
