@@ -1,27 +1,27 @@
 {
   "title": "게임듀오 플레이어블 광고",
-  "summary": "게임듀오 GL팀에서 Phaser.js로 플레이어블 광고를 5~6편 정도 만든 작업입니다. 편을 거듭하며 JavaScript를 TypeScript로 점진적으로 교체하고 빌드 파이프라인을 타입 기반으로 정비했으며, ECS 방식으로 시작해 Pure ECS 프레임워크까지 도입했습니다.",
-  "role": "플레이어블 광고 개발 — GL팀",
+  "summary": "게임듀오에서 Phaser.js로 5~6편 정도 만든 플레이어블 광고입니다.",
+  "role": "플레이어블 광고 개발",
   "period": "2025.05 – 2025.09",
-  "tagline": "플레이어블 광고를 만들며 TypeScript와 ECS로 개발 방식을 단계적으로 개선했습니다.",
+  "tagline": "플레이어블 광고를 만들며, TypeScript 전환과 ECS 도입으로 개발 방식을 단계적으로 개선했습니다.",
   "team": "GL팀",
   "achievement": "서너 번째 광고부터 작업 속도가 눈에 띄게 빨라졌습니다.",
   "placeholderLabel": "플레이어블 광고",
   "priority": 3,
   "cases": [
     {
-      "title": "JavaScript를 TypeScript로 점진적으로 교체하고 빌드 파이프라인까지 타입 기반으로",
-      "situation": "플레이어블 광고를 여러 편 이어서 만들었고, 기존 코드는 JavaScript였습니다.",
-      "task": "광고를 계속 만들어 가는 중에, 기존 JavaScript 코드와 빌드 관련 도구를 안정적으로 유지할 방법이 필요했습니다.",
-      "action": "두 번째 광고부터 JavaScript 코드를 TypeScript로 점진적으로 교체했습니다. 세 번째 광고부터는 빌드 관련 파이프라인도 TypeScript의 타입을 기반으로 바꿨습니다.",
+      "title": "TypeScript 점진 전환과 타입 기반 빌드 파이프라인 정비",
+      "situation": "플레이어블 광고를 이어서 여러 편 만들고 있었고, 기존 코드는 JavaScript로 작성돼 있었습니다.",
+      "task": "광고를 계속 만들면서 기존 JavaScript 코드와 빌드 도구를 안정적으로 유지할 방법을 찾아야 했습니다.",
+      "action": "두 번째 광고부터 JavaScript 코드를 TypeScript로 점진적으로 교체했습니다. 세 번째 광고부터는 빌드 파이프라인도 TypeScript 타입 기반으로 바꿨습니다.",
       "result": "빌드 파이프라인을 포함한 도구가 안정적으로 동작했습니다."
     },
     {
-      "title": "ECS 레이어에서 계층을 관리하고 Phaser.js에 반영하기",
+      "title": "ECS 레이어의 계층 관리와 Phaser.js 반영",
       "situation": "만들어야 하는 콘텐츠 중에는 ECS로 중복 코드를 줄이고 컴포넌트를 조합해 구성할 수 있는 것이 많았습니다. 반면 Phaser.js에서는 Container만 계층 구조를 가질 수 있습니다. 여러 부분으로 이루어진 캐릭터를 표현하려면 컨테이너 안에 이미지를 넣고, 컨테이너끼리 계층 구조를 이루게 해야 했습니다.",
-      "task": "더 유연한 개발과 성능 향상을 목표로, ECS를 쓰면서도 Phaser.js의 계층 구조 제약을 함께 다룰 방법이 필요했습니다.",
+      "task": "더 유연한 개발과 성능 향상을 위해, ECS를 쓰면서도 Phaser.js의 계층 구조 제약을 다룰 방법을 찾아야 했습니다.",
       "action": "서너 번째 광고부터 ECS 방식을 쓰기 시작했고, 마지막 프로젝트 전후로 Pure ECS 프레임워크를 도입했습니다. 컴포넌트 스토어를 두고, 세대와 식별 정보를 정수 하나에 함께 담는 EntityId를 사용했습니다. 계층 구조는 별도의 ECS 레이어에서 관리하고 그 결과를 Phaser.js에 반영했습니다. 스킬과 적 등은 데이터 드리븐으로 기술했습니다.",
-      "result": "서너 번째 광고부터 작업 속도가 눈에 띄게 빨라졌습니다. 스킬과 적 등을 데이터 드리븐으로 기술해 두어 관련 변경 요청에 빠르게 대응할 수 있었습니다."
+      "result": "서너 번째 광고부터 작업 속도가 눈에 띄게 빨라졌고, 스킬과 적 등을 데이터 드리븐으로 기술해 둔 덕분에 관련 변경 요청에 빠르게 대응할 수 있었습니다."
     }
   ],
   "stack": ["TypeScript", "Phaser.js", "ECS"],
@@ -29,22 +29,23 @@
   "media": [],
   "highlights": [
     "Phaser.js 플레이어블 광고 5~6편 정도 개발",
-    "JavaScript를 TypeScript로 점진적으로 교체하고 빌드 파이프라인을 타입 기반으로 정비",
-    "ECS 방식에서 Pure ECS 프레임워크로 전환",
-    "스킬과 적 등을 데이터 드리븐으로 기술해 변경 요청에 빠르게 대응"
+    "TypeScript 점진 전환과 타입 기반 빌드 파이프라인 정비",
+    "ECS 방식 적용에서 Pure ECS 프레임워크 도입까지",
+    "ECS 레이어의 계층 관리와 Phaser.js 반영",
+    "스킬과 적 등의 데이터 드리븐 정의"
   ],
   "en": {
     "title": "GameDuo playable ads",
-    "summary": "Around five or six playable ads built with Phaser.js on the GameDuo GL team. Over the series I gradually replaced JavaScript with TypeScript, moved the build pipeline onto TypeScript types, and progressed from an ECS approach to a Pure ECS framework.",
-    "role": "Playable ad development — GL Team",
-    "tagline": "Built playable ads and improved the workflow step by step with TypeScript and ECS.",
+    "summary": "A series of playable ads, around five or six in all, built with Phaser.js at GameDuo.",
+    "role": "Playable ad development",
+    "tagline": "Built a series of playable ads, improving the development workflow step by step with the move to TypeScript and ECS.",
     "team": "GL Team",
     "achievement": "Work became noticeably faster from around the third or fourth ad.",
     "cases": [
       {
-        "title": "Gradually replacing JavaScript with TypeScript, down to the build pipeline",
+        "title": "Gradually moving from JavaScript to TypeScript, down to the build pipeline",
         "situation": "I made several playable ads in a row, and the existing code was JavaScript.",
-        "task": "While continuing to build new ads, I needed a stable way to keep the existing JavaScript code and the build-related tooling reliable.",
+        "task": "While continuing to build new ads, I needed a way to keep the existing JavaScript code and the build tooling stable.",
         "action": "From the second ad, I gradually replaced JavaScript code with TypeScript. From the third ad, I also rebuilt the build pipeline on TypeScript types.",
         "result": "The tools, including the build pipeline, ran stably."
       },
@@ -53,15 +54,16 @@
         "situation": "Much of the content I had to build could be assembled from components with ECS, cutting duplicate code. Phaser.js, however, lets only a Container hold a hierarchy. To represent a character made of several parts, I had to put the images inside containers and arrange the containers in a hierarchy.",
         "task": "With the goal of more flexible development and better performance, I needed a way to use ECS while also working around Phaser.js's hierarchy constraint.",
         "action": "From around the third or fourth ad I began using an ECS approach, and around the final project I introduced a Pure ECS framework. It had component stores and an EntityId that packed generation and identity into a single integer. Hierarchies were managed in a separate ECS layer and the results applied to Phaser.js. Skills, enemies and so on were described in a data-driven way.",
-        "result": "Work became noticeably faster from around the third or fourth ad. Because skills, enemies and more were described in a data-driven way, I could respond quickly to related change requests."
+        "result": "Work became noticeably faster from around the third or fourth ad, and because skills, enemies and more were described in a data-driven way, I could respond quickly to related change requests."
       }
     ],
     "stack": ["TypeScript", "Phaser.js", "ECS"],
     "highlights": [
-      "Built around five or six playable ads with Phaser.js",
-      "Gradually replaced JavaScript with TypeScript and moved the build pipeline onto TypeScript types",
-      "Moved from an ECS approach to a Pure ECS framework",
-      "Described skills, enemies and more in a data-driven way to respond quickly to change requests"
+      "Built about five or six playable ads with Phaser.js",
+      "Gradually moved from JavaScript to TypeScript and moved the build pipeline onto TypeScript types",
+      "Adopted an ECS approach and then a Pure ECS framework",
+      "Managed hierarchy in an ECS layer and applied it to Phaser.js",
+      "Described skills, enemies and more in a data-driven way"
     ],
     "media": [],
     "placeholderLabel": "Playable Ads"
