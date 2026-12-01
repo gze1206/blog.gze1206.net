@@ -38,7 +38,7 @@ test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 �
     '/en/portfolio/glitch-trick',
   ]) {
     await page.goto(path);
-    const link = page.getByRole('link', { name: 'Bezi jam #15', exact: true });
+    const link = page.getByRole('link', { name: 'Bezi jam #15', exact: true }).first();
     await expect(link).toHaveAttribute('href', 'https://itch.io/jam/bezi-jam-15');
     if (path.endsWith('/glitch-trick')) {
       const description = page.locator('meta[name=description]');
@@ -54,3 +54,26 @@ test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 �
     }
   }
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const path of ['/portfolio/glitch-trick', '/en/portfolio/glitch-trick']) {
+    test(`NOR-280 AC-4: ${path} 개요의 링크는 본문과 구별되는 링크다 (${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(path);
+      const overview = page.locator('#overview-heading + .detail__prose');
+      const link = overview.getByRole('link', { name: 'Bezi jam #15', exact: true });
+      await expect(link).toHaveAttribute('href', 'https://itch.io/jam/bezi-jam-15');
+      const style = async (selector: ReturnType<typeof page.locator>) =>
+        selector.evaluate((element) => {
+          const computed = getComputedStyle(element);
+          return { color: computed.color, decoration: computed.textDecorationLine };
+        });
+      const [linkStyle, proseStyle] = [await style(link), await style(overview)];
+      expect(linkStyle.color).not.toBe(proseStyle.color);
+      expect(linkStyle.decoration).toBe('underline');
+      expect(proseStyle.decoration).not.toBe('underline');
+    });
+  }
+}
