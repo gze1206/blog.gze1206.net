@@ -1,0 +1,25 @@
+[
+  {
+    "case": "홈→소개(루트)",
+    "frames": 31,
+    "durationMs": 544,
+    "minCoverage": 0.997,
+    "morphLastStepPx": null,
+    "morphMaxStepPx": null
+  },
+  {
+    "case": "포트폴리오 목록→상세(모핑)",
+    "frames": 31,
+    "durationMs": 537,
+    "minCoverage": 0.997,
+    "morphLastStepPx": 0.45,
+    "morphMaxStepPx": 54.4
+  },
+  {
+    "case": "글 목록→상세(모핑)",
+    "frames": 0,
+    "minCoverage": null,
+    "morphLastStepPx": null,
+    "morphMaxStepPx": null
+  }
+]

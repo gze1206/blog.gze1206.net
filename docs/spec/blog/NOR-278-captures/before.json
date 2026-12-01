@@ -4,48 +4,53 @@
     "speed": "slow",
     "elements": 3,
     "seen": 3,
-    "blankMsMax": 133,
-    "blankMsTotal": 350,
-    "firstSeenOpacityAvg": 0,
-    "shownTopAvg": 0.87
+    "maxOpacityStep": 0,
+    "blankMsMax": 0,
+    "blankMsTotal": 0,
+    "firstSeenOpacityAvg": 1,
+    "shownTopAvg": 1
   },
   {
     "path": "/",
     "speed": "normal",
     "elements": 3,
     "seen": 3,
+    "maxOpacityStep": 0.15,
     "blankMsMax": 117,
     "blankMsTotal": 350,
     "firstSeenOpacityAvg": 0,
-    "shownTopAvg": 0.36
+    "shownTopAvg": 0.76
   },
   {
     "path": "/",
     "speed": "fast",
     "elements": 3,
     "seen": 3,
+    "maxOpacityStep": 0.15,
     "blankMsMax": 117,
     "blankMsTotal": 350,
     "firstSeenOpacityAvg": 0,
-    "shownTopAvg": 0.34
+    "shownTopAvg": 0.43
   },
   {
     "path": "/",
     "speed": "jump",
     "elements": 3,
     "seen": 3,
-    "blankMsMax": 117,
-    "blankMsTotal": 350,
+    "maxOpacityStep": 0.15,
+    "blankMsMax": 217,
+    "blankMsTotal": 483,
     "firstSeenOpacityAvg": 0,
-    "shownTopAvg": 0.35
+    "shownTopAvg": 0.19
   },
   {
     "path": "/about",
     "speed": "slow",
     "elements": 5,
     "seen": 5,
+    "maxOpacityStep": 0.15,
     "blankMsMax": 133,
-    "blankMsTotal": 433,
+    "blankMsTotal": 417,
     "firstSeenOpacityAvg": 0.23,
     "shownTopAvg": 0.86
   },
@@ -54,38 +59,42 @@
     "speed": "normal",
     "elements": 5,
     "seen": 5,
-    "blankMsMax": 117,
-    "blankMsTotal": 417,
+    "maxOpacityStep": 0.15,
+    "blankMsMax": 133,
+    "blankMsTotal": 483,
     "firstSeenOpacityAvg": 0.2,
-    "shownTopAvg": 0.37
+    "shownTopAvg": 0.77
   },
   {
     "path": "/about",
     "speed": "fast",
     "elements": 5,
     "seen": 5,
+    "maxOpacityStep": 0.15,
     "blankMsMax": 117,
-    "blankMsTotal": 417,
+    "blankMsTotal": 467,
     "firstSeenOpacityAvg": 0.2,
-    "shownTopAvg": 0.09
+    "shownTopAvg": 0.51
   },
   {
     "path": "/about",
     "speed": "jump",
     "elements": 5,
-    "seen": 5,
-    "blankMsMax": 133,
-    "blankMsTotal": 400,
-    "firstSeenOpacityAvg": 0.2,
-    "shownTopAvg": -0.02
+    "seen": 1,
+    "maxOpacityStep": 0.15,
+    "blankMsMax": 117,
+    "blankMsTotal": 117,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": 0.25
   },
   {
     "path": "/portfolio",
     "speed": "slow",
     "elements": 5,
     "seen": 5,
-    "blankMsMax": 150,
-    "blankMsTotal": 400,
+    "maxOpacityStep": 0.15,
+    "blankMsMax": 167,
+    "blankMsTotal": 450,
     "firstSeenOpacityAvg": 0.4,
     "shownTopAvg": 0.81
   },
@@ -94,76 +103,84 @@
     "speed": "normal",
     "elements": 5,
     "seen": 5,
+    "maxOpacityStep": 0.15,
     "blankMsMax": 150,
     "blankMsTotal": 384,
     "firstSeenOpacityAvg": 0.4,
-    "shownTopAvg": 0.2
+    "shownTopAvg": 0.73
   },
   {
     "path": "/portfolio",
     "speed": "fast",
     "elements": 5,
     "seen": 5,
+    "maxOpacityStep": 0.15,
     "blankMsMax": 150,
-    "blankMsTotal": 384,
+    "blankMsTotal": 383,
     "firstSeenOpacityAvg": 0.4,
-    "shownTopAvg": 0.22
+    "shownTopAvg": 0.52
   },
   {
     "path": "/portfolio",
     "speed": "jump",
     "elements": 5,
-    "seen": 5,
-    "blankMsMax": 150,
-    "blankMsTotal": 383,
-    "firstSeenOpacityAvg": 0.4,
-    "shownTopAvg": 0.22
+    "seen": 1,
+    "maxOpacityStep": 1,
+    "blankMsMax": 17,
+    "blankMsTotal": 17,
+    "firstSeenOpacityAvg": 0,
+    "shownTopAvg": -0.12
   },
   {
     "path": "/portfolio/mabinogi-mobile",
     "speed": "slow",
     "elements": 3,
     "seen": 3,
+    "maxOpacityStep": 1,
     "blankMsMax": 217,
-    "blankMsTotal": 283,
-    "firstSeenOpacityAvg": 0.43,
-    "shownTopAvg": 0.89
+    "blankMsTotal": 300,
+    "firstSeenOpacityAvg": 0.09,
+    "shownTopAvg": 0.88
   },
   {
     "path": "/portfolio/mabinogi-mobile",
     "speed": "normal",
     "elements": 3,
     "seen": 3,
-    "blankMsMax": 117,
-    "blankMsTotal": 350,
+    "maxOpacityStep": 0.15,
+    "blankMsMax": 150,
+    "blankMsTotal": 367,
     "firstSeenOpacityAvg": 0,
-    "shownTopAvg": -0.21
+    "shownTopAvg": 0.75
   },
   {
     "path": "/portfolio/mabinogi-mobile",
     "speed": "fast",
     "elements": 3,
     "seen": 3,
-    "blankMsMax": 117,
-    "blankMsTotal": 317,
+    "maxOpacityStep": 0.15,
+    "blankMsMax": 133,
+    "blankMsTotal": 350,
     "firstSeenOpacityAvg": 0,
-    "shownTopAvg": -0.2
+    "shownTopAvg": 0.44
   },
   {
     "path": "/portfolio/mabinogi-mobile",
     "speed": "jump",
     "elements": 3,
-    "seen": 3,
-    "blankMsMax": 117,
-    "blankMsTotal": 317,
+    "seen": 1,
+    "maxOpacityStep": 1,
+    "blankMsMax": 17,
+    "blankMsTotal": 17,
     "firstSeenOpacityAvg": 0,
-    "shownTopAvg": -0.23
+    "shownTopAvg": -0.54
   },
   {
     "path": "/blog",
     "speed": "slow",
     "elements": 4,
     "seen": 4,
+    "maxOpacityStep": 0,
     "blankMsMax": 0,
     "blankMsTotal": 0,
     "firstSeenOpacityAvg": 1,
@@ -174,9 +191,10 @@
     "speed": "normal",
     "elements": 4,
     "seen": 4,
-    "blankMsMax": 150,
-    "blankMsTotal": 150,
-    "firstSeenOpacityAvg": 0.75,
+    "maxOpacityStep": 0,
+    "blankMsMax": 0,
+    "blankMsTotal": 0,
+    "firstSeenOpacityAvg": 1,
     "shownTopAvg": 0.64
   },
   {
@@ -184,26 +202,29 @@
     "speed": "fast",
     "elements": 4,
     "seen": 4,
+    "maxOpacityStep": 0,
     "blankMsMax": 0,
     "blankMsTotal": 0,
     "firstSeenOpacityAvg": 1,
-    "shownTopAvg": 0.66
+    "shownTopAvg": 0.6
   },
   {
     "path": "/blog",
     "speed": "jump",
     "elements": 4,
-    "seen": 4,
+    "seen": 3,
+    "maxOpacityStep": 0,
     "blankMsMax": 0,
     "blankMsTotal": 0,
     "firstSeenOpacityAvg": 1,
-    "shownTopAvg": 0.66
+    "shownTopAvg": 0.27
   },
   {
     "path": "/blog/c-9-0-record-type",
     "speed": "slow",
     "elements": 0,
     "seen": 0,
+    "maxOpacityStep": 0,
     "blankMsMax": 0,
     "blankMsTotal": 0,
     "firstSeenOpacityAvg": 0,
@@ -214,6 +235,7 @@
     "speed": "normal",
     "elements": 0,
     "seen": 0,
+    "maxOpacityStep": 0,
     "blankMsMax": 0,
     "blankMsTotal": 0,
     "firstSeenOpacityAvg": 0,
@@ -224,6 +246,7 @@
     "speed": "fast",
     "elements": 0,
     "seen": 0,
+    "maxOpacityStep": 0,
     "blankMsMax": 0,
     "blankMsTotal": 0,
     "firstSeenOpacityAvg": 0,
@@ -234,6 +257,7 @@
     "speed": "jump",
     "elements": 0,
     "seen": 0,
+    "maxOpacityStep": 0,
     "blankMsMax": 0,
     "blankMsTotal": 0,
     "firstSeenOpacityAvg": 0,

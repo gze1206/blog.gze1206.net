@@ -5,23 +5,27 @@ import { MOTION, REVEAL_SELECTORS, revealPlan } from './motion';
 const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-/** 균형 잡힌 중괄호로 `head { … }` 블록 본문을 꺼낸다. */
-const blockOf = (head: RegExp): string => {
-  const match = head.exec(css);
-  if (!match) return '';
+/** `{` 가 있는 위치에서 짝이 맞는 `}` 까지의 본문. */
+const bodyFrom = (open: number): string => {
   let depth = 0;
-  const start = css.indexOf('{', match.index);
-  for (let i = start; i < css.length; i++) {
+  for (let i = open; i < css.length; i++) {
     if (css[i] === '{') depth++;
-    if (css[i] === '}' && --depth === 0) return css.slice(start + 1, i);
+    if (css[i] === '}' && --depth === 0) return css.slice(open + 1, i);
   }
   return '';
 };
+/** 머리말 정규식에 맞는 첫 블록의 본문. */
+const blockOf = (head: RegExp): string => {
+  const match = head.exec(css);
+  return match ? bodyFrom(css.indexOf('{', match.index)) : '';
+};
+/** 선택자로 끝나는 머리를 가진 규칙 본문을 모두 이어 붙인다(같은 선택자가 여러 규칙에 나올 수 있다). */
 const ruleBody = (selector: string): string => {
-  const at = css.indexOf(selector + ' {');
-  return at < 0
-    ? ''
-    : blockOf(new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&') + ' \\{', 'u'));
+  const bodies: string[] = [];
+  for (let at = css.indexOf(selector + ' {'); at >= 0; at = css.indexOf(selector + ' {', at + 1)) {
+    bodies.push(bodyFrom(css.indexOf('{', at)));
+  }
+  return bodies.join('\n');
 };
 
 /** 3차 베지에 이징 f(x). 프레임 계산용이라 이분법이면 충분하다. */
@@ -98,7 +102,7 @@ describe('NOR-278 스크롤 연동 CSS', () => {
 
   it('NOR-278 AC-4: 캐러셀 안은 제외하고 동작 줄이기가 아닐 때만 켜진다', () => {
     expect(linked).toMatch(/:not\(\[data-portfolio-hero\]\s*\*\)/u);
-    expect(supports).toMatch(/@media \(prefers-reduced-motion: no-preference\)/u);
+    expect(supports).toMatch(/@media screen and \(prefers-reduced-motion: no-preference\)/u);
   });
 
   it('NOR-278 AC-5: 키프레임은 opacity 와 transform 만 바꾸고 이동은 토큰을 쓴다', () => {

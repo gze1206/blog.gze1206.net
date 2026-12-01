@@ -5,7 +5,14 @@ import { writeFileSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'https://gze1206.net';
 const out = process.argv[3];
-const PAGES = ['/', '/about', '/portfolio', '/portfolio/mabinogi-mobile', '/blog', '/blog/c-9-0-record-type'];
+const PAGES = [
+  '/',
+  '/about',
+  '/portfolio',
+  '/portfolio/mabinogi-mobile',
+  '/blog',
+  '/blog/c-9-0-record-type',
+];
 const SPEEDS = { slow: 300, normal: 1000, fast: 3000, jump: Infinity };
 const SELECTOR = [
   '.home-section',
@@ -30,7 +37,14 @@ for (const path of PAGES) {
           const els = [...document.querySelectorAll(selector)];
           const vh = window.innerHeight;
           const max = document.documentElement.scrollHeight - vh;
-          const stats = els.map(() => ({ frames: 0, blank: 0, firstSeen: null, firstShown: null }));
+          const stats = els.map(() => ({
+            frames: 0,
+            blank: 0,
+            firstSeen: null,
+            firstShown: null,
+            lastOp: null,
+            maxStep: 0,
+          }));
           let last = performance.now();
           let y = 0;
           let settleFrames = 0;
@@ -40,19 +54,24 @@ for (const path of PAGES) {
               const visible = Math.min(rect.bottom, vh) - Math.max(rect.top, 0);
               const op = parseFloat(getComputedStyle(el).opacity);
               const s = stats[i];
+              // 화면 안에 있는 동안 한 프레임에 불투명도가 얼마나 뛰는지("툭"의 크기).
+              if (visible > 0 && s.lastOp !== null)
+                s.maxStep = Math.max(s.maxStep, Math.abs(op - s.lastOp));
+              s.lastOp = visible > 0 ? op : null;
               if (visible >= Math.min(80, rect.height * 0.3)) {
                 s.frames++;
                 if (s.firstSeen === null) s.firstSeen = { top: rect.top / vh, op };
                 if (op < 0.6) s.blank += dt;
               }
-              if (s.firstShown === null && op >= 0.6 && rect.top < vh) s.firstShown = { top: rect.top / vh };
+              if (s.firstShown === null && op >= 0.6 && rect.top < vh)
+                s.firstShown = { top: rect.top / vh };
             });
           };
           const step = (now) => {
             const dt = now - last;
             last = now;
             if (speed === Infinity) {
-              window.scrollTo(0, max);
+              window.scrollTo({ top: max, behavior: 'instant' });
               settleFrames++;
               sample(dt);
               if (settleFrames > 90) finish();
@@ -60,7 +79,7 @@ for (const path of PAGES) {
               return;
             }
             y = Math.min(max, y + (speed * dt) / 1000);
-            window.scrollTo(0, y);
+            window.scrollTo({ top: y, behavior: 'instant' });
             sample(dt);
             if (y >= max) {
               settleFrames++;
@@ -75,10 +94,15 @@ for (const path of PAGES) {
             resolve({
               elements: els.length,
               seen: seen.length,
+              maxOpacityStep: +Math.max(0, ...stats.map((s) => s.maxStep)).toFixed(2),
               blankMsMax: Math.round(Math.max(0, ...blank)),
               blankMsTotal: Math.round(blank.reduce((a, b) => a + b, 0)),
-              firstSeenOpacityAvg: +(seen.reduce((a, s) => a + s.firstSeen.op, 0) / (seen.length || 1)).toFixed(2),
-              shownTopAvg: shown.length ? +(shown.reduce((a, b) => a + b, 0) / shown.length).toFixed(2) : null,
+              firstSeenOpacityAvg: +(
+                seen.reduce((a, s) => a + s.firstSeen.op, 0) / (seen.length || 1)
+              ).toFixed(2),
+              shownTopAvg: shown.length
+                ? +(shown.reduce((a, b) => a + b, 0) / shown.length).toFixed(2)
+                : null,
             });
           };
           requestAnimationFrame((t) => {
