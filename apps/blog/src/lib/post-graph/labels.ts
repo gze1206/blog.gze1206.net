@@ -38,6 +38,7 @@ const FONT_PX = 11;
 const LABEL_HEIGHT_PX = 14;
 const LABEL_MAX_CHARS = 22;
 const GAP_PX = 2;
+const SMALL_GRAPH = 24;
 
 export function labelText(title: string): string {
   const chars = [...title];
@@ -174,7 +175,9 @@ export function assignLabels(
     bottom: node.y + node.r,
   }));
   const share = LABEL_PROFILES[profile].share;
-  const firstTierCap = Math.max(4, Math.round(nodes.length * share));
+  // 노드가 적으면(24개 이하) 이름을 전부 보여 준다. 붐비지 않는데 감출 이유가 없다.
+  const firstTierCap =
+    nodes.length <= SMALL_GRAPH ? nodes.length : Math.max(4, Math.round(nodes.length * share));
   const inside = (box: Box): boolean =>
     box.left >= EDGE_MARGIN &&
     box.top >= EDGE_MARGIN &&

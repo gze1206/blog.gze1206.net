@@ -224,3 +224,35 @@ export function placeTooltip(
   }
   return best;
 }
+
+/** 뷰박스 좌표의 상자를 캔버스 화면 px 로 옮긴다(툴팁이 피할 영역 계산용). */
+export function toScreenRect(
+  box: {
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+  },
+  t: ViewTransform,
+  scale: number,
+): { left: number; top: number; width: number; height: number } {
+  return {
+    left: (t.x + box.left * t.k) * scale,
+    top: (t.y + box.top * t.k) * scale,
+    width: (box.right - box.left) * t.k * scale,
+    height: (box.bottom - box.top) * t.k * scale,
+  };
+}
+
+/** 노드 중심·반지름을 캔버스 화면 px 로 옮긴다. */
+export function toScreenAnchor(
+  node: { readonly x: number; readonly y: number; readonly r: number },
+  t: ViewTransform,
+  scale: number,
+): { x: number; y: number; r: number } {
+  return {
+    x: (t.x + node.x * t.k) * scale,
+    y: (t.y + node.y * t.k) * scale,
+    r: node.r * t.k * scale,
+  };
+}

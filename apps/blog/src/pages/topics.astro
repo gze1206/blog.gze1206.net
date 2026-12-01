@@ -3,7 +3,7 @@
  * 탐색 (NOR-135, NOR-137, NOR-152, NOR-269).
  *
  * 한국어는 네 가지 관점을 한 페이지에서 준다: 큰 분류(카테고리), 이어 읽기(시리즈, NOR-207),
- * 관계(글 관계 그래프), 세부 색인(태그). 그래프는 **보조 수단**이다. 그래프가 뜨지 않아도
+ * 관계(분류 지도와 글 관계 그래프, NOR-274), 세부 색인(태그). 그래프는 **보조 수단**이다. 그래프가 뜨지 않아도
  * 그래프 안의 글 목록과 위아래의 정적 목록으로 모든 글과 분류에 갈 수 있다.
  *
  * `/en/topics` 도 이 페이지를 그린다. 분류 목록은 한국어 글만 다루므로 영어에서는 그래프만 둔다.
@@ -12,15 +12,20 @@
 import TaxonomyCategoryList from '../components/TaxonomyCategoryList.astro';
 import TaxonomySeriesList from '../components/TaxonomySeriesList.astro';
 import TaxonomyTagList from '../components/TaxonomyTagList.astro';
-import PostGraph from '../islands/PostGraph';
+import ExploreGraph from '../islands/ExploreGraph';
 import ListLayout from '../layouts/ListLayout.astro';
-import { getCategoryGroups, getPostGraph, getSeriesWithPosts, getTagGroups } from '../lib/content';
+import {
+  getCategoryGroups,
+  getExploreGraphs,
+  getSeriesWithPosts,
+  getTagGroups,
+} from '../lib/content';
 import { langFromPath } from '../lib/i18n';
 import { GRAPH_COPY } from '../lib/post-graph/graph-copy';
 
 const lang = langFromPath(Astro.url.pathname);
 const en = lang === 'en';
-const model = await getPostGraph(lang);
+const { model, map } = await getExploreGraphs(lang);
 
 const [categories, tags, seriesWithPosts] = en
   ? [[], [], []]
@@ -43,6 +48,6 @@ const series = seriesWithPosts.map(({ series, posts }) => ({
 >
   {!en && <TaxonomyCategoryList categories={categories} />}
   {!en && <TaxonomySeriesList series={series} />}
-  <PostGraph client:load model={model} copy={GRAPH_COPY[lang]} />
+  <ExploreGraph client:load map={map} model={model} copy={GRAPH_COPY[lang]} />
   {!en && <TaxonomyTagList tags={tags} />}
 </ListLayout>

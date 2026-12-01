@@ -12,9 +12,17 @@ interface Visibility {
   labelCollisions: number;
 }
 
-async function openGraph(page: Page, path = '/smoke/graph'): Promise<void> {
+/** 글 관계 그래프(두 번째 보기)를 연다. 기본 보기는 분류 지도다(NOR-274). */
+async function openGraph(page: Page, path = '/smoke/graph', tab = '글 관계'): Promise<void> {
   await page.goto(path);
-  await page.locator('.post-graph[data-ready="true"]').waitFor();
+  await page.getByRole('button', { name: tab }).click();
+  await page.locator('.explore-graph[data-view="posts"] .post-graph[data-ready="true"]').waitFor();
+}
+
+/** 분류 지도(기본 보기)를 연다. */
+async function openMap(page: Page, path = '/smoke/graph'): Promise<void> {
+  await page.goto(path);
+  await page.locator('.explore-graph[data-view="map"] .post-graph[data-ready="true"]').waitFor();
 }
 
 /** 화면 좌표 기준 시인성 지표. 원은 실제 원 기하로, 라벨은 상자로 겹침을 센다. */
@@ -271,14 +279,177 @@ test.describe('모바일 390px', () => {
   });
 });
 
-test('NOR-269 AC-23: 영어 스모크 그래프는 영어 문구로 같은 파이프라인을 그린다', async ({
+test('NOR-269 AC-23: 영어 스모크 글 관계 그래프는 영어 문구로 같은 파이프라인을 그린다', async ({
   page,
 }) => {
-  await openGraph(page, '/smoke/graph-en');
+  await openGraph(page, '/smoke/graph-en', 'Post graph');
   await expect(page.getByRole('heading', { name: 'Post relationship graph' })).toBeVisible();
   await expect(page.locator('.post-graph__node')).toHaveCount(120);
   await expect(page.locator('.post-graph__list a').first()).toHaveAttribute(
     'href',
     /^\/en\/blog\//u,
   );
+});
+
+/** 툴팁 상자가 그 노드의 원·라벨 상자를 가리지 않고 캔버스 안에 있는지 잰다. */
+async function tooltipClearance(page: Page): Promise<{
+  inside: boolean;
+  coversNode: boolean;
+  coversLabel: boolean;
+}> {
+  return page.evaluate(() => {
+    const tip = document.querySelector('.graph-tooltip')?.getBoundingClientRect();
+    const canvas = document.querySelector('.post-graph__canvas svg')?.getBoundingClientRect();
+    const active = document
+      .querySelector('.post-graph__labels .is-focus text')
+      ?.getBoundingClientRect();
+    const node = document
+      .querySelector(
+        '.post-graph__node:hover .post-graph__dot-node, .post-graph__node:focus .post-graph__dot-node',
+      )
+      ?.getBoundingClientRect();
+    if (tip === undefined || canvas === undefined) throw new Error('툴팁 또는 캔버스가 없다');
+    const hit = (a: DOMRect, b: DOMRect | undefined): boolean =>
+      b !== undefined &&
+      a.left < b.right &&
+      b.left < a.right &&
+      a.top < b.bottom &&
+      b.top < a.bottom;
+    return {
+      inside:
+        tip.left >= canvas.left - 1 &&
+        tip.right <= canvas.right + 1 &&
+        tip.top >= canvas.top - 1 &&
+        tip.bottom <= canvas.bottom + 1,
+      coversNode: hit(tip, node),
+      coversLabel: hit(tip, active),
+    };
+  });
+}
+
+test.describe('NOR-274 분류 지도 기본 보기', () => {
+  test.use({ viewport: { width: 1366, height: 900 } });
+
+  test('NOR-274 AC-10: 기본 보기는 분류 지도이고 SVG 에 title 이 없으며 aria-label 이 있다', async ({
+    page,
+  }) => {
+    await openMap(page);
+    await expect(page.getByRole('heading', { name: '카테고리·태그 지도' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '분류 지도' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    for (const view of ['map', 'posts'] as const) {
+      if (view === 'posts') await openGraph(page);
+      const svg = page.locator('.post-graph__canvas svg');
+      await expect(svg.locator('title')).toHaveCount(0);
+      await expect(svg.locator('[title]')).toHaveCount(0);
+      expect(await svg.getAttribute('aria-label')).toBeTruthy();
+      const describedBy = await svg.getAttribute('aria-describedby');
+      await expect(page.locator(`#${describedBy}`)).not.toBeEmpty();
+    }
+  });
+
+  test('NOR-274 AC-6: 분류 지도는 라벨 충돌이 없고 카테고리·태그 노드가 함께 나온다', async ({
+    page,
+  }) => {
+    await openMap(page);
+    const categories = await page.locator('.taxonomy-map__node.is-category').count();
+    const tags = await page.locator('.taxonomy-map__node.is-tag').count();
+    expect(categories).toBeGreaterThan(3);
+    expect(tags).toBeGreaterThan(10);
+    const visibility = await measureVisibility(page);
+    console.log(`[NOR-274 map visibility 1366] ${JSON.stringify(visibility)}`);
+    expect(visibility.labelCollisions).toBe(0);
+    expect(visibility.nodeOverlapRatio).toBeLessThan(0.002);
+  });
+
+  test('NOR-274 AC-12: 노드 호버·포커스 시 자체 툴팁이 노드와 라벨을 가리지 않고 뜬다', async ({
+    page,
+  }) => {
+    await openMap(page);
+    const first = page.locator('.taxonomy-map__node').nth(2);
+    await first.hover({ force: true });
+    const tip = page.locator('.graph-tooltip');
+    await expect(tip).toBeVisible();
+    await expect(tip).not.toContainText('글 사이의 관계 그래프');
+    expect(await tooltipClearance(page)).toEqual({
+      inside: true,
+      coversNode: false,
+      coversLabel: false,
+    });
+
+    // 키보드 포커스에서도 같은 툴팁이 뜬다.
+    await page.mouse.move(0, 0);
+    await expect(tip).toHaveCount(0);
+    await page.locator('.taxonomy-map__node[tabindex="0"]').focus();
+    await expect(tip).toBeVisible();
+
+    // 글 관계 그래프의 툴팁은 글 제목·날짜·태그를 보여 준다.
+    await openGraph(page);
+    await page.locator('.post-graph__node').nth(5).hover({ force: true });
+    await expect(page.locator('.graph-tooltip__title')).toBeVisible();
+    await expect(page.locator('.graph-tooltip__meta')).toContainText(/\d{4}-\d{2}-\d{2}/u);
+    const clearance = await tooltipClearance(page);
+    expect(clearance.inside).toBe(true);
+    expect(clearance.coversNode).toBe(false);
+    expect(clearance.coversLabel).toBe(false);
+  });
+
+  test('NOR-274 AC-11: 노드를 고르면 글 목록이 나오고 "글 관계로 보기" 로 그 분류의 글 그래프로 이어진다', async ({
+    page,
+  }) => {
+    await openMap(page);
+    const tag = page.locator('.taxonomy-map__node.is-tag').first();
+    const name = (await tag.getAttribute('aria-label')) ?? '';
+    await tag.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.post-graph__selected')).toBeVisible();
+    expect(await page.locator('.post-graph__related a').count()).toBeGreaterThan(0);
+    await expect(page.getByRole('link', { name: /태그 페이지/u })).toHaveAttribute(
+      'href',
+      /^\/tags\//u,
+    );
+
+    await page.getByRole('button', { name: '글 관계로 보기' }).click();
+    await expect(page.locator('.explore-graph')).toHaveAttribute('data-view', 'posts');
+    await expect(page.locator('.post-graph__count')).toContainText('조건에 맞는 글');
+    expect(name).not.toBe('');
+    expect(await page.locator('.post-graph__node.is-filtered').count()).toBeGreaterThan(0);
+  });
+
+  test('NOR-274 AC-13: 분류 지도의 대체 목록이 모든 카테고리를 담는다', async ({ page }) => {
+    await openMap(page);
+    const categories = await page.locator('.taxonomy-map__node.is-category').count();
+    await page.locator('.post-graph__list summary').click();
+    await expect(page.locator('.post-graph__list section')).toHaveCount(categories);
+  });
+});
+
+test.describe('NOR-274 모바일·영어', () => {
+  test('NOR-274 AC-13: 390px 에서 가로 스크롤이 없고 분류 지도가 기본이다', async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      colorScheme: 'dark',
+    });
+    const page = await context.newPage();
+    await openMap(page);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    await expect(page.locator('.taxonomy-map')).toBeVisible();
+    await context.close();
+  });
+
+  test('NOR-274 AC-13: 영어 스모크도 분류 지도가 기본이고 영어 문구를 쓴다', async ({ page }) => {
+    await openMap(page, '/smoke/graph-en');
+    await expect(page.getByRole('heading', { name: 'Category and tag map' })).toBeVisible();
+    await page.locator('.taxonomy-map__node').first().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'See as post graph' })).toBeVisible();
+    // 영어에는 분류 페이지가 없으므로 이동 링크를 두지 않는다.
+    await expect(page.locator('.post-graph__action a')).toHaveCount(0);
+  });
 });

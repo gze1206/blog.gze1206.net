@@ -27,6 +27,7 @@ import {
 } from './posts';
 import { buildSeriesLabels, type SeriesLabel } from './series-nav';
 import { findTranslation, type Lang } from './i18n';
+import { buildTaxonomyMap, type TaxonomyMapModel } from './post-graph/taxonomy-map';
 import { buildPostGraph, type PostGraphModel } from './post-graph/build';
 
 export type Post = CollectionEntry<'posts'>;
@@ -171,23 +172,23 @@ export async function getSeriesWithPosts(): Promise<SeriesWithPosts[]> {
  * 탐색 페이지의 글 관계 그래프 (NOR-269). 한 언어의 노출 대상 글만 쓰며, 계산은 빌드 때 끝난다.
  * 본문은 직접 링크를 찾는 데만 쓰고 결과에는 싣지 않는다.
  */
-export async function getPostGraph(lang: Lang = 'ko'): Promise<PostGraphModel> {
+export async function getExploreGraphs(
+  lang: Lang = 'ko',
+): Promise<{ model: PostGraphModel; map: TaxonomyMapModel }> {
   const [posts, labels] = await Promise.all([getVisiblePosts(lang), getSeriesLabels(lang)]);
-  return buildPostGraph(
-    posts.map((post) => ({
-      slug: post.data.slug,
-      title: post.data.title,
-      description: post.data.description,
-      category: post.data.category,
-      tags: post.data.tags,
-      series: post.data.series,
-      seriesName: labels.get(post.data.slug)?.name,
-      seriesOrder: post.data.seriesOrder,
-      publishedAt: post.data.publishedAt,
-      lang: post.data.lang,
-      draft: post.data.draft,
-      body: post.body,
-    })),
-    lang,
-  );
+  const inputs = posts.map((post) => ({
+    slug: post.data.slug,
+    title: post.data.title,
+    description: post.data.description,
+    category: post.data.category,
+    tags: post.data.tags,
+    series: post.data.series,
+    seriesName: labels.get(post.data.slug)?.name,
+    seriesOrder: post.data.seriesOrder,
+    publishedAt: post.data.publishedAt,
+    lang: post.data.lang,
+    draft: post.data.draft,
+    body: post.body,
+  }));
+  return { model: buildPostGraph(inputs, lang), map: buildTaxonomyMap(inputs, lang) };
 }
