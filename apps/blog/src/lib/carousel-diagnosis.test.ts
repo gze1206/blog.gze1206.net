@@ -17,9 +17,9 @@ const hidden = () => slide({ inert: true, opacity: 0 });
 
 describe('diagnoseCarousel', () => {
   it('NOR-271 AC-2: 정상 정지 상태는 문제가 없다', () => {
-    expect(diagnoseCarousel({ slides: [slide(), hidden(), hidden()], transitioning: false })).toEqual(
-      [],
-    );
+    expect(
+      diagnoseCarousel({ slides: [slide(), hidden(), hidden()], transitioning: false }),
+    ).toEqual([]);
   });
 
   it('NOR-271 AC-2: 보이는 슬라이드가 하나가 아니면 알린다', () => {

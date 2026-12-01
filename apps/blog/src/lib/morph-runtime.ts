@@ -44,7 +44,7 @@ export function installMorph(
 
   const isVisible = (element: HTMLElement) =>
     typeof element.checkVisibility === 'function'
-      ? element.checkVisibility({ visibilityProperty: true })
+      ? element.checkVisibility({ visibilityProperty: true, opacityProperty: true })
       : true;
 
   const name = (element: Element | null, value: string) => {

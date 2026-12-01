@@ -868,7 +868,10 @@ summary:focus-visible {
 }
 .portfolio-hero__slide[aria-hidden='true'] {
   display: grid;
-  visibility: hidden;
+  /* visibility 는 상속 속성이라 자식(본문)에 애니메이션이 걸리면 Chromium 에서 상속값이 갱신되지
+     않은 채 고착될 수 있다(NOR-271). 숨김은 상속되지 않는 opacity 로만 한다. */
+  opacity: 0;
+  pointer-events: none;
 }
 .portfolio-hero__slide {
   display: grid;
