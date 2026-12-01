@@ -5,6 +5,8 @@ import {
   formatPeriod,
   highlightFigures,
   neighbors,
+  portfolioLinks,
+  teamLabel,
 } from './career-display';
 
 describe('NOR-259 경력·포트폴리오 표시 도우미', () => {
@@ -61,5 +63,59 @@ describe('NOR-259 경력·포트폴리오 표시 도우미', () => {
     expect(neighbors(list, 'a')).toEqual({ prev: undefined, next: list[1] });
     expect(neighbors(list, 'c')).toEqual({ prev: list[1], next: undefined });
     expect(neighbors(list, 'x')).toEqual({ prev: undefined, next: undefined });
+  });
+});
+
+describe('NOR-277 팀 라벨과 링크 표시명', () => {
+  it('NOR-277 AC-1: 상세 메타 패널의 팀 라벨은 한국어 "팀", 영어 "Team" 이다', () => {
+    expect(teamLabel('ko')).toBe('팀');
+    expect(teamLabel('en')).toBe('Team');
+  });
+
+  it('NOR-277 AC-2: 경력 상세 카드도 같은 팀 라벨 함수를 쓴다', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const source = await readFile(
+      new URL('../components/ExperienceDetail.astro', import.meta.url),
+      'utf8',
+    );
+    expect(source).toContain('teamLabel(lang)');
+    expect(source).not.toMatch(/팀 구성|팀 형태/u);
+  });
+
+  it('NOR-277 AC-5: 표시명은 지정이 있으면 그것을, 없으면 종류별 기본을 쓴다', () => {
+    const links = [
+      {
+        demo: 'https://store.steampowered.com/app/1/',
+        label: '스팀 상점 페이지',
+        labelEn: 'Steam store page',
+      },
+      { video: 'https://youtu.be/x' },
+      { repo: 'https://github.com/x' },
+    ];
+    expect(portfolioLinks(links, 'ko').map((link) => link.label)).toEqual([
+      '스팀 상점 페이지',
+      '영상',
+      '저장소',
+    ]);
+    expect(portfolioLinks(links, 'en').map((link) => link.label)).toEqual([
+      'Steam store page',
+      'Video',
+      'Repository',
+    ]);
+    expect(portfolioLinks(links, 'ko')[0]).toMatchObject({
+      kind: 'demo',
+      url: 'https://store.steampowered.com/app/1/',
+    });
+  });
+
+  it('NOR-277 AC-5: 영어 화면은 labelEn 이 없으면 한국어 label 이 아니라 영어 기본으로 돌아간다', () => {
+    const links = [{ demo: 'https://example.test/', label: '체험판' }];
+    expect(portfolioLinks(links, 'en')[0]?.label).toBe('Demo');
+    expect(portfolioLinks(links, 'ko')[0]?.label).toBe('체험판');
+  });
+
+  it('NOR-277 AC-5: 한 항목에 여러 URL 이 있으면 모두 종류별 기본 표시명으로 낸다', () => {
+    const links = [{ repo: 'https://github.com/x', demo: 'https://example.test/' }];
+    expect(portfolioLinks(links, 'ko').map((link) => link.label)).toEqual(['저장소', '데모']);
   });
 });

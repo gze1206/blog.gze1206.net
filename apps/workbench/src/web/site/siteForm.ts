@@ -147,7 +147,7 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     },
     { key: 'endDate', label: '끝난 날짜', type: 'date' },
     { key: 'summary', label: '한 줄 설명 (요약 화면)', type: 'text', optional: true },
-    { key: 'team', label: '팀 구성', type: 'text', optional: true },
+    { key: 'team', label: '팀', type: 'text', optional: true },
     { key: 'stack', label: '기술 스택(한 줄에 하나)', type: 'lines', optional: true },
     { key: 'projects', label: '관련 프로젝트 id(한 줄에 하나)', type: 'lines', optional: true },
     { key: 'highlights', label: '한 일(한 줄에 하나)', type: 'lines' },
@@ -169,7 +169,7 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
     { key: 'showInResume', label: '경력기술서 PDF에 수록', type: 'boolean', defaultValue: true },
     { key: 'title', label: '제목', type: 'text' },
     { key: 'tagline', label: '한 줄 설명 (요약 화면)', type: 'text', optional: true },
-    { key: 'team', label: '팀 형태 (예: 1인 개발)', type: 'text', optional: true },
+    { key: 'team', label: '팀 (예: 게임로직3팀, 1인 개발)', type: 'text', optional: true },
     { key: 'achievement', label: '대표 성과 한 줄', type: 'text', optional: true },
     {
       key: 'placeholderLabel',
@@ -229,6 +229,8 @@ export const SITE_FIELDS: Record<SiteCollection, readonly SiteField[]> = {
         { key: 'demo', label: '데모', optional: true },
         { key: 'video', label: '영상', optional: true },
         { key: 'article', label: '글', optional: true },
+        { key: 'label', label: '표시명(선택, 주소 하나일 때)', optional: true },
+        { key: 'labelEn', label: 'EN · Label', optional: true },
       ],
     },
     {

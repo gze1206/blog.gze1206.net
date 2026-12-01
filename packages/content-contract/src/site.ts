@@ -33,15 +33,37 @@ const sitePathSchema = z
   })
   .refine((value) => !value.split('/').includes('..'), { message: '.. 은 쓸 수 없습니다' });
 
+const LINK_KINDS = ['repo', 'demo', 'video', 'article'] as const;
+
+/**
+ * 링크 항목. `label`·`labelEn` 은 종류별 기본 표시명 대신 쓸 문구다(NOR-277).
+ * 표시명은 URL 하나에 붙으므로 지정하려면 항목에 URL 이 하나뿐이어야 한다.
+ */
 const portfolioLinkSchema = z
   .object({
     repo: httpUrl.optional(),
     demo: httpUrl.optional(),
     video: httpUrl.optional(),
     article: httpUrl.optional(),
+    label: z.string().min(1).max(24).optional(),
+    labelEn: z.string().min(1).max(24).optional(),
   })
-  .refine((link) => Object.values(link).some((v) => v !== undefined), {
-    message: 'links 항목에 최소 1개의 URL이 필요합니다',
+  .superRefine((link, context) => {
+    const urls = LINK_KINDS.filter((kind) => link[kind] !== undefined).length;
+    if (urls === 0)
+      context.addIssue({ code: 'custom', message: 'links 항목에 최소 1개의 URL이 필요합니다' });
+    if (link.label !== undefined && urls > 1)
+      context.addIssue({
+        code: 'custom',
+        path: ['label'],
+        message: '표시명은 URL 이 하나인 항목에만 쓸 수 있습니다',
+      });
+    if (link.labelEn !== undefined && link.label === undefined)
+      context.addIssue({
+        code: 'custom',
+        path: ['labelEn'],
+        message: '영어 표시명은 한국어 표시명과 함께 씁니다',
+      });
   });
 
 /**
@@ -108,7 +130,7 @@ export const portfolioSchema = z
     period: z.string().min(1).optional(),
     /** 요약 화면의 한 줄 설명(NOR-259). 없으면 `summary` 의 첫 문장을 쓴다. */
     tagline: z.string().min(1).optional(),
-    /** 팀 형태. 예: "1인 개발", "5인 팀"(NOR-259). */
+    /** 팀. 팀 이름이나 "1인 개발" 같은 구성. 예: "게임로직3팀"(NOR-259·277). */
     team: z.string().min(1).optional(),
     /** 대표 성과 한 줄(NOR-259). */
     achievement: z.string().min(1).optional(),
@@ -218,7 +240,7 @@ export const experienceSchema = z
     highlights: z.array(z.string().min(1)).min(1),
     /** 요약 화면의 한 줄 설명(NOR-259). */
     summary: z.string().min(1).optional(),
-    /** 팀 구성(NOR-259). */
+    /** 팀(NOR-259·277). */
     team: z.string().min(1).optional(),
     stack: z.array(z.string().min(1)).min(1).optional(),
     /** 이 경력에서 한 프로젝트의 포트폴리오 id(NOR-259). 상세에서 해당 프로젝트로 잇는다. */

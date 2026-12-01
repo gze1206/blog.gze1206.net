@@ -16,8 +16,9 @@ import {
   cardTagline,
   formatPeriod,
   highlightFigures,
-  linkLabels,
   neighbors,
+  portfolioLinks,
+  teamLabel,
 } from '../lib/career-display';
 
 interface Props {
@@ -33,10 +34,7 @@ const media = data.media.filter((image) => image.src !== cover?.src);
 const videos = data.links.flatMap((link) =>
   link.video ? [{ url: link.video, id: youtubeId(link.video) }] : [],
 );
-const links = data.links.flatMap((link) =>
-  Object.entries(link).filter(([kind]) => kind !== 'video'),
-);
-const labels = linkLabels(lang);
+const links = portfolioLinks(data.links, lang).filter(({ kind }) => kind !== 'video');
 const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
 const tagline = cardTagline(data);
 const period = data.period ? formatPeriod(data.period, lang) : undefined;
@@ -61,7 +59,7 @@ const toItem = (entry: CollectionEntry<'portfolio'> | undefined) => {
 
 const metaRows = [
   { label: en ? 'Period' : '기간', value: period },
-  { label: en ? 'Team' : '팀 형태', value: data.team },
+  { label: teamLabel(lang), value: data.team },
   { label: en ? 'Role' : '역할', value: data.role },
 ].filter((row): row is { label: string; value: string } => Boolean(row.value));
 ---
@@ -162,10 +160,10 @@ const metaRows = [
             <dt>{en ? 'Links' : '링크'}</dt>
             <dd>
               <ul class="meta-panel__links">
-                {links.map(([kind, url]) => (
+                {links.map(({ url, label }) => (
                   <li>
                     <a href={url} target="_blank" rel="noopener noreferrer">
-                      {labels[kind] ?? kind}
+                      {label}
                     </a>
                   </li>
                 ))}

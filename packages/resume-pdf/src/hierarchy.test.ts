@@ -80,14 +80,13 @@ describe('NOR-259 경력기술서 위계', () => {
     expect(betweenProjects).toBeGreaterThan(betweenCases);
   });
 
-  it('NOR-259 AC-9: 새 필드(팀 형태·대표 성과)를 라벨 행으로 출력한다', async () => {
+  it('NOR-259 AC-9: 새 필드(팀·대표 성과)를 라벨 행으로 출력한다', async () => {
     const lines = drawn(
       await render([{ ...project('알파', 1), team: '1인 개발', achievement: '성과 한 줄' }]),
     );
     const texts = lines.map((entry) => entry.text);
-    expect(texts).toEqual(
-      expect.arrayContaining(['팀 형태', '1인 개발', '대표 성과', '성과 한 줄']),
-    );
+    expect(texts).not.toContain('팀 형태');
+    expect(texts).toEqual(expect.arrayContaining(['팀', '1인 개발', '대표 성과', '성과 한 줄']));
   });
 
   it('NOR-259 AC-10: 연락처 아이콘은 서비스마다 다르다', () => {
@@ -111,5 +110,51 @@ describe('NOR-259 경력기술서 위계', () => {
       const next = events[index + 1];
       expect(next && 'page' in next, `${event.text} 뒤에서 쪽이 바뀜`).toBeFalsy();
     });
+  });
+
+  it('NOR-277 AC-3: 팀 행의 라벨은 "팀" 이다', async () => {
+    const lines = drawn(await render([{ ...project('알파', 1), team: '게임로직3팀' }]));
+    const index = lines.findIndex((entry) => entry.text === '게임로직3팀');
+    expect(lines[index - 1]?.text).toBe('팀');
+  });
+
+  it('NOR-277 AC-8: 한 쪽에 들어가는 사례 블록은 쪽 경계를 넘지 않는다', async () => {
+    const events = await render([project('알파', 14), project('베타', 14)]);
+    expect(events.filter((event) => 'page' in event).length).toBeGreaterThan(2);
+    for (const name of ['알파', '베타']) {
+      for (let index = 0; index < 14; index++) {
+        const from = events.findIndex(
+          (event) => 'text' in event && event.text === `${name} 사례제목${index}`,
+        );
+        const to = events.findIndex(
+          (event) => 'text' in event && event.text === `${name}결과${index}`,
+        );
+        expect(from).toBeGreaterThanOrEqual(0);
+        const between = events.slice(from, to + 1).filter((event) => 'page' in event);
+        expect(between, `${name} 사례 ${index + 1} 이 쪽 중간에서 끊김`).toHaveLength(0);
+      }
+    }
+  });
+
+  it('NOR-277 AC-9: 한 쪽보다 긴 사례 블록도 제목과 첫 줄이 함께 남는다', async () => {
+    for (let filler = 0; filler <= 9; filler++) {
+      const events = await render([
+        project('알파', filler),
+        {
+          ...project('베타', 1),
+          cases: project('베타', 1).cases.map((item) => ({
+            ...item,
+            situation: '상황 '.repeat(1500),
+          })),
+        },
+      ]);
+      const title = events.findIndex((event) => 'text' in event && event.text === '베타 사례제목0');
+      expect(title).toBeGreaterThanOrEqual(0);
+      const first = events.findIndex(
+        (event, index) => index > title && 'text' in event && event.text.startsWith('상황 상황'),
+      );
+      const between = events.slice(title, first + 1).filter((event) => 'page' in event);
+      expect(between, `알파 사례 ${filler}개 뒤에서 제목과 첫 줄이 갈라짐`).toHaveLength(0);
+    }
   });
 });

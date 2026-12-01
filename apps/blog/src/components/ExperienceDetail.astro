@@ -7,7 +7,13 @@ import { langFromPath, localizePath } from '../lib/i18n';
 import { localizeExperience, localizePortfolio } from '../lib/site-i18n';
 import { getPortfolio } from '../lib/portfolio';
 import { getVisibleExperiences } from '../lib/experience';
-import { cardTagline, formatPeriod, highlightFigures, neighbors } from '../lib/career-display';
+import {
+  cardTagline,
+  formatPeriod,
+  highlightFigures,
+  neighbors,
+  teamLabel,
+} from '../lib/career-display';
 import { portfolioSummary } from '../lib/portfolio-summary';
 import DetailNav from './DetailNav.astro';
 interface Props {
@@ -55,7 +61,7 @@ const metaRows = [
   { label: en ? 'Organization' : '소속', value: data.organization },
   { label: en ? (education ? 'Major' : 'Role') : education ? '전공' : '역할', value: data.role },
   { label: en ? 'Period' : '기간', value: period },
-  { label: en ? 'Team' : '팀 구성', value: data.team },
+  { label: teamLabel(lang), value: data.team },
 ].filter((row): row is { label: string; value: string } => Boolean(row.value));
 ---
 

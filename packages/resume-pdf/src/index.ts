@@ -455,7 +455,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       const parts = publicPortfolioSummary(data.summary, resume.portfolioProjectIds);
       row(parts.map((part) => part.text).join(''), { label: '소개', parts });
       if (data.period) row(formatPeriod(data.period), { label: '진행 기간' });
-      if (data.team) row(data.team, { label: '팀 형태' });
+      if (data.team) row(data.team, { label: '팀' });
       row(data.stack.join(', '), { label: '기술 스택' });
       if (data.role) row(data.role, { label: '역할' });
       if (data.achievement) row(data.achievement, { label: '대표 성과' });
@@ -470,12 +470,24 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
           row(highlight, { label: index === 0 ? '업무 내용' : '', bullet: true, gap: 2 }),
         );
       for (const [index, item] of data.cases.entries()) {
-        // 사례 제목만 쪽 끝에 남지 않도록 제목과 상황의 첫 두 줄이 들어갈 자리를 확보한다.
         const gapBefore = index === 0 ? 8 : 14;
-        const titleLines = lines(item.title, right - (field + 10), 11, true).length;
-        const firstLines = Math.min(lines(item.situation, right - (field + 10)).length, 2);
+        const caseWidth = right - (field + 10);
+        const rowsOf = (value: string, size = 10, bold = false) =>
+          lines(value, caseWidth, size, bold).length;
+        const blockLines =
+          rowsOf(item.title, 11, true) +
+          rowsOf(item.situation) +
+          rowsOf(item.task) +
+          rowsOf(item.action) +
+          rowsOf(item.result);
+        // 사례 블록은 쪽 사이에서 끊지 않는다. 한 쪽에 들어가는 블록은 남은 자리가 모자라면 통째로
+        // 다음 쪽으로 보낸다. 한 쪽보다 긴 블록은 나누되, 제목과 상황의 첫 두 줄이 함께 남게 한다.
+        const blockHeight = blockLines * lineHeight + 3 + 2 + 2 + 2;
+        const fitsOnePage = gapBefore + blockHeight <= bottom - 41;
+        const head =
+          (rowsOf(item.title, 11, true) + Math.min(rowsOf(item.situation), 2)) * lineHeight + 3;
         const before = y;
-        ensure(gapBefore + (titleLines + firstLines) * lineHeight + 3);
+        ensure(gapBefore + (fitsOnePage ? blockHeight : head));
         if (y >= before) y += gapBefore;
         row(item.title, { label: `사례 ${index + 1}`, size: 11, bold: true, gap: 3 });
         row(item.situation, { label: '상황', gap: 2 });
