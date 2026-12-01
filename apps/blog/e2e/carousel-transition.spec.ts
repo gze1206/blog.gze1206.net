@@ -220,3 +220,101 @@ test.describe('스와이프', () => {
     });
   }
 });
+
+/** 정지 상태: 보이는 슬라이드 하나, 본문 불투명, 인라인 스타일과 애니메이션 없음. */
+const expectClean = async (page: Page) => {
+  const state = await heroOf(page).evaluate((hero) =>
+    [...hero.querySelectorAll<HTMLElement>('[data-slide]')].map((slide) => {
+      const body = slide.querySelector<HTMLElement>('.portfolio-hero__body');
+      return {
+        visible: getComputedStyle(slide).visibility === 'visible',
+        opacity: body ? getComputedStyle(body).opacity : '1',
+        height: body ? body.getBoundingClientRect().height : 0,
+        animations: slide.getAnimations({ subtree: true }).length,
+        inline: slide.getAttribute('style') ?? '',
+      };
+    }),
+  );
+  const shown = state.filter((slide) => slide.visible);
+  expect(shown).toHaveLength(1);
+  expect(shown[0]?.opacity).toBe('1');
+  expect(shown[0]?.height).toBeGreaterThan(20);
+  for (const slide of state) {
+    expect(slide.animations).toBe(0);
+    expect(slide.inline).toBe('');
+  }
+};
+
+for (const path of ['/portfolio', '/']) {
+  test.describe(`본문 방어 ${path}`, () => {
+    test(`NOR-265 AC-2 전환 중 애니메이션이 멈춰도 본문이 비지 않는다 (${path})`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const hero = heroOf(page);
+      // 클릭과 같은 틱에 모든 애니메이션을 시작 상태에서 멈춰 타임라인 정지를 흉내 낸다.
+      await hero.evaluate((element) => {
+        element.querySelector<HTMLButtonElement>('[data-next]')?.click();
+        for (const node of element.querySelectorAll('[data-slide], .portfolio-hero__body')) {
+          for (const animation of node.getAnimations()) {
+            animation.pause();
+            animation.currentTime = 0;
+          }
+        }
+      });
+      await expect.poll(() => visibleCount(page), { timeout: 3000 }).toBe(1);
+      await expectClean(page);
+    });
+
+    test(`NOR-265 AC-3 연타와 자동 넘김을 길게 반복해도 정지 상태가 깨끗하다 (${path})`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      await page.goto(path);
+      const hero = heroOf(page);
+      await page.mouse.move(0, 0);
+      for (let round = 0; round < 8; round++) {
+        const burst = 1 + (round % 4);
+        for (let i = 0; i < burst; i++) {
+          await hero.locator(round % 3 === 0 ? '[data-prev]' : '[data-next]').click();
+          await page.waitForTimeout(40 + ((i * 130) % 380));
+        }
+        await expect.poll(() => visibleCount(page), { timeout: 3000 }).toBe(1);
+        await page.waitForTimeout(900);
+        await expectClean(page);
+      }
+      // 포커스를 캐러셀 밖으로 옮겨 자동 넘김이 도는 동안 세 번 지켜본다.
+      await page.locator('h1').click();
+      await page.mouse.move(0, 0);
+      for (let i = 0; i < 3; i++) {
+        const before = await hero.locator('[data-status]').textContent();
+        await expect(hero.locator('[data-status]')).not.toHaveText(before ?? '', {
+          timeout: 10_000,
+        });
+        await page.waitForTimeout(600);
+        await expectClean(page);
+      }
+    });
+
+    test(`NOR-265 AC-4 전환 도중 탭이 숨었다 돌아와도 정지 상태가 깨끗하다 (${path})`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const hero = heroOf(page);
+      for (let i = 0; i < 3; i++) {
+        await hero.locator('[data-next]').click();
+        await page.evaluate(() => {
+          Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await page.waitForTimeout(150);
+        await page.evaluate(() => {
+          Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await page.waitForTimeout(100);
+        await expectClean(page);
+      }
+    });
+  });
+}

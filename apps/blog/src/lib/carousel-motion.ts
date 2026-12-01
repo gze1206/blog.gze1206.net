@@ -76,3 +76,9 @@ export function slideFrames(input: {
     },
   };
 }
+
+/** 전환이 이 시간 안에 정리되지 않으면 감시 타이머가 강제로 정지 상태로 되돌린다. */
+export function settleDelay(reduced: boolean) {
+  const { timing } = slideFrames({ direction: 'next', offset: 0, width: 0, reduced });
+  return Math.max(timing.slide.duration, timing.body.delay + timing.body.duration) + 250;
+}
