@@ -202,6 +202,23 @@ const en = lang === 'en';
         return animation;
       };
 
+      /**
+       * 전환이 멈춘 채 남지 않도록 감시한다. 메인 스레드가 막혀 정상 전환이 늦어진 경우를 위해
+       * 아직 돌고 있으면 두 번까지만 연장하고, 그래도 끝나지 않으면 강제로 정리한다.
+       */
+      const armWatchdog = (token: number, extensions = 0) => {
+        clearTimeout(watchdog);
+        watchdog = setTimeout(
+          () => {
+            if (token !== epoch) return;
+            const alive = animations.some((animation) => animation.playState === 'running');
+            if (alive && extensions < 2) armWatchdog(token, extensions + 1);
+            else settle();
+          },
+          extensions === 0 ? settleDelay(motion.matches) : 300,
+        );
+      };
+
       const play = (
         from: HTMLElement,
         to: HTMLElement,
@@ -231,10 +248,7 @@ const en = lang === 'en';
             : run(bodyOf(to), frames.body, frames.timing.body, 'backwards'),
         ];
         // 어떤 이유로든 전환이 끝나지 않고 멈춰도 본문이 투명한 채 남지 않도록 감시한다.
-        clearTimeout(watchdog);
-        watchdog = setTimeout(() => {
-          if (token === epoch) settle();
-        }, settleDelay(motion.matches));
+        armWatchdog(token);
         void Promise.all(done.map((animation) => animation?.finished)).then(
           () => {
             if (token === epoch) settle();
@@ -411,6 +425,7 @@ const en = lang === 'en';
               timing,
             );
             const token = epoch;
+            armWatchdog(token);
             void back?.finished.then(
               () => token === epoch && settle(),
               () => undefined,
@@ -460,11 +475,14 @@ const en = lang === 'en';
       };
       motion.addEventListener('change', onMotionChange);
       const onVisibility = () => {
-        if (!document.hidden) settle();
+        if (!document.hidden && !dragging) settle();
         schedule();
       };
       const onPageShow = (event: PageTransitionEvent) => {
         if (event.persisted) {
+          drag = undefined;
+          dragging = false;
+          neighbor = undefined;
           settle();
           schedule();
         }

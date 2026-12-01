@@ -280,7 +280,7 @@ for (const path of ['/portfolio', '/']) {
           await page.waitForTimeout(40 + ((i * 130) % 380));
         }
         await expect.poll(() => visibleCount(page), { timeout: 3000 }).toBe(1);
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(900);
         await expectClean(page);
       }
       // 포커스를 캐러셀 밖으로 옮겨 자동 넘김이 도는 동안 세 번 지켜본다.
