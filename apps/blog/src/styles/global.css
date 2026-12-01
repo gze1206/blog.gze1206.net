@@ -2598,11 +2598,18 @@ pre.astro-code:hover > .code-copy-btn {
   word-break: keep-all;
 }
 
+/* 대표 이미지는 화면 높이에 비례해 상한을 둔다(NOR-270). 위쪽 머리글·제목·소개 줄이 차지하는
+   높이(약 33rem, 영어처럼 줄이 길어지는 경우와 대표 성과 줄 포함)를 뺀 만큼만 쓰면 1366×768 첫 화면에 제목·이미지·대표 성과가 함께 들어온다.
+   이미지는 잘리지 않도록 contain 으로 맞추고, 남는 면은 패널 색으로 채운다. 아주 낮은 화면에서도
+   8rem 밑으로는 줄이지 않는다. */
 .detail__cover {
   width: 100%;
   height: auto;
+  max-height: clamp(8rem, calc(100svh - 33rem), 32rem);
   border: 1px solid var(--theme-border);
   border-radius: 0.9rem;
+  background: var(--theme-surface-sunken);
+  object-fit: contain;
 }
 
 .detail__section {
