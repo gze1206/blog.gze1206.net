@@ -3187,3 +3187,6 @@ pre.astro-code:hover > .code-copy-btn {
 .portfolio-hero:not([data-ready]) .portfolio-hero__progress {
   display: none;
 }
+.portfolio-hero:focus {
+  outline: none;
+}

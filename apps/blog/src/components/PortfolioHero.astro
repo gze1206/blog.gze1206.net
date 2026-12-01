@@ -21,6 +21,7 @@ const en = lang === 'en';
 <section
   class:list={['portfolio-hero', { 'portfolio-hero--compact': compact }]}
   data-portfolio-hero
+  tabindex={entries.length > 1 ? -1 : undefined}
   aria-label={en ? 'Featured projects' : '주요 프로젝트'}
   aria-roledescription={entries.length > 1 ? (en ? 'carousel' : '캐러셀') : undefined}
 >
@@ -147,8 +148,15 @@ const en = lang === 'en';
       let progress: Animation | undefined;
       let animations: Animation[] = [];
       let epoch = 0;
+      let disposed = false;
 
       const render = () => {
+        // 포커스가 있던 슬라이드가 inert 가 되면 포커스가 사라져 키보드 조작이 끊기므로 캐러셀로 옮긴다.
+        const active = document.activeElement;
+        const shown = slides[index];
+        if (active instanceof HTMLElement && shown && !shown.contains(active)) {
+          if (slides.some((slide) => slide.contains(active))) hero.focus({ preventScroll: true });
+        }
         slides.forEach((slide, i) => {
           slide.inert = i !== index;
           slide.setAttribute('aria-hidden', String(i !== index));
@@ -222,12 +230,16 @@ const en = lang === 'en';
       const go = (delta: 1 | -1, offset = 0) => {
         const from = slides[index];
         if (!from) return;
+        // 끌던 도중 버튼·키보드가 끼어들면 끌기 상태는 버리고 새 전환을 따른다.
+        drag = undefined;
+        dragging = false;
+        neighbor = undefined;
         // 전환 도중이면 지금 위치를 읽어 두고 정리한 뒤, 그 자리에서 다시 출발한다.
         const live = animations.length > 0 ? offsetOf(from) : offset;
         const result = stepIndex(index, delta, slides.length);
         const target = slides[result.index];
         if (!target) return;
-        const entryOffset = animations.length > 0 ? offsetOf(target) : undefined;
+        const entryOffset = target.getAnimations().length > 0 ? offsetOf(target) : undefined;
         settle();
         index = result.index;
         render();
@@ -247,6 +259,7 @@ const en = lang === 'en';
       };
       const schedule = () => {
         clearTimeout(timer);
+        if (disposed) return;
         const active = running();
         showProgress(active);
         if (active) {
@@ -263,11 +276,13 @@ const en = lang === 'en';
         schedule();
       };
 
-      const onEnter = () => {
+      const onEnter = (event: PointerEvent) => {
+        if (event.pointerType !== 'mouse') return;
         hovered = true;
         schedule();
       };
-      const onLeave = () => {
+      const onLeave = (event: PointerEvent) => {
+        if (event.pointerType !== 'mouse') return;
         hovered = false;
         schedule();
       };
@@ -280,6 +295,7 @@ const en = lang === 'en';
         schedule();
       };
       const onKeydown = (event: KeyboardEvent) => {
+        if (event.repeat || event.isComposing) return;
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault();
@@ -298,7 +314,7 @@ const en = lang === 'en';
       let drag:
         { id: number; x: number; y: number; at: number; width: number; dx: number } | undefined;
       let neighbor: HTMLElement | undefined;
-      let swallowClick = false;
+      let swallowUntil = 0;
       const neighborFor = (dx: number) =>
         slides[stepIndex(index, dx < 0 ? 1 : -1, slides.length).index];
       const onPointerDown = (event: PointerEvent) => {
@@ -324,7 +340,11 @@ const en = lang === 'en';
           if (Math.abs(dx) <= DRAG_SLOP) return;
           settle();
           dragging = true;
-          viewport.setPointerCapture(event.pointerId);
+          try {
+            viewport.setPointerCapture(event.pointerId);
+          } catch {
+            // 이미 끝난 포인터면 캡처 없이 이어 간다. 놓음·취소 이벤트가 끌기를 정리한다.
+          }
           schedule();
         }
         drag.dx = dx;
@@ -343,18 +363,18 @@ const en = lang === 'en';
       };
       const endDrag = (event: PointerEvent) => {
         if (!drag || event.pointerId !== drag.id) return;
-        const { dx, width, at } = drag;
+        const { width, at } = drag;
+        const dx = event.type === 'pointerup' ? event.clientX - drag.x : drag.dx;
         const wasDragging = dragging;
         drag = undefined;
         dragging = false;
         if (!wasDragging) return;
-        swallowClick = true;
-        setTimeout(() => (swallowClick = false), 0);
+        swallowUntil = event.timeStamp + 400;
         const current = slides[index];
         const side = neighbor;
         neighbor = undefined;
         const intent =
-          event.type === 'pointercancel'
+          event.type !== 'pointerup'
             ? 'stay'
             : swipeIntent({ dx, dy: 0, width, elapsedMs: event.timeStamp - at });
         if (intent === 'stay') {
@@ -392,13 +412,13 @@ const en = lang === 'en';
         move(intent === 'next' ? 1 : -1, motion.matches ? 0 : dx);
       };
       const onClickCapture = (event: MouseEvent) => {
-        if (!swallowClick) return;
+        if (event.timeStamp > swallowUntil) return;
         event.preventDefault();
         event.stopPropagation();
       };
 
-      hero.addEventListener('mouseenter', onEnter);
-      hero.addEventListener('mouseleave', onLeave);
+      hero.addEventListener('pointerenter', onEnter);
+      hero.addEventListener('pointerleave', onLeave);
       hero.addEventListener('focusin', onFocusIn);
       hero.addEventListener('focusout', onFocusOut);
       hero.addEventListener('keydown', onKeydown);
@@ -406,6 +426,10 @@ const en = lang === 'en';
       viewport.addEventListener('pointermove', onPointerMove);
       viewport.addEventListener('pointerup', endDrag);
       viewport.addEventListener('pointercancel', endDrag);
+      viewport.addEventListener('lostpointercapture', (event) => {
+        // 터치의 암묵적 캡처가 viewport 로 옮겨질 때 자식에서 올라오는 이벤트는 끌기의 끝이 아니다.
+        if (event.target === viewport) endDrag(event);
+      });
       viewport.addEventListener('click', onClickCapture, true);
       previous.addEventListener('click', onPrevious);
       next.addEventListener('click', onNext);
@@ -423,6 +447,7 @@ const en = lang === 'en';
       document.addEventListener(
         'astro:before-swap',
         () => {
+          disposed = true;
           clearTimeout(timer);
           settle();
           progress?.cancel();

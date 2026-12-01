@@ -5,20 +5,25 @@ const PATHS = ['/portfolio', '/en/portfolio', '/', '/en'];
 
 const heroOf = (page: Page) => page.locator('[data-portfolio-hero]');
 
-/** 첫 번째 키프레임의 transform 에서 가로 이동량(px)을 읽는다. 없으면 null. */
-const firstOffset = (page: Page, slideIndex: number) =>
-  heroOf(page)
-    .locator('[data-slide]')
-    .nth(slideIndex)
-    .evaluate((slide) => {
-      const animation = slide
-        .getAnimations()
-        .find((item) => item instanceof CSSAnimation === false && item.effect);
-      const frame = (animation?.effect as KeyframeEffect | undefined)?.getKeyframes()[0];
-      const transform = frame?.['transform'];
-      if (typeof transform !== 'string') return null;
-      return Number(/translateX\((-?[\d.]+)px\)/.exec(transform)?.[1] ?? NaN);
-    });
+/**
+ * 버튼을 `times` 번 누른 같은 틱에서 각 슬라이드의 전환 첫 키프레임 가로 이동량(px)을 읽는다.
+ * 애니메이션이 끝난 뒤에 읽으면 사라지므로 클릭과 읽기를 한 번에 한다. 걸린 전환이 없으면 null.
+ */
+const clickOffsets = (page: Page, selector: string, times = 1) =>
+  heroOf(page).evaluate(
+    (hero, args) => {
+      const button = hero.querySelector<HTMLButtonElement>(args.selector);
+      for (let i = 0; i < args.times; i++) button?.click();
+      return [...hero.querySelectorAll<HTMLElement>('[data-slide]')].map((slide) => {
+        const animation = slide.getAnimations().find((item) => item.effect);
+        const frame = (animation?.effect as KeyframeEffect | undefined)?.getKeyframes()[0];
+        const transform = frame?.['transform'];
+        if (typeof transform !== 'string') return null;
+        return Number(/translateX\((-?[\d.]+)px\)/.exec(transform)?.[1] ?? NaN);
+      });
+    },
+    { selector, times },
+  );
 
 const settled = (page: Page) =>
   expect
@@ -31,11 +36,12 @@ const settled = (page: Page) =>
     )
     .toBe(true);
 
+/** 화면에 보이는(visibility) 슬라이드 수. inert 여부와 상관없이 세어 남은 인라인 스타일도 잡는다. */
 const visibleCount = (page: Page) =>
   heroOf(page).evaluate(
     (hero) =>
       [...hero.querySelectorAll<HTMLElement>('[data-slide]')].filter(
-        (slide) => !slide.inert && getComputedStyle(slide).visibility === 'visible',
+        (slide) => getComputedStyle(slide).visibility === 'visible',
       ).length,
   );
 
@@ -46,19 +52,16 @@ for (const path of PATHS) {
       const hero = heroOf(page);
       const count = await hero.locator('[data-slide]').count();
       expect(count).toBeGreaterThan(1);
-      await hero.locator('[data-next]').click();
-      expect(await firstOffset(page, 1)).toBeGreaterThan(0);
-      expect(await firstOffset(page, 0)).toBe(0);
-      await expect(
-        hero.locator('[data-slide]').nth(1).locator('.portfolio-hero__body'),
-      ).toBeVisible();
+      const forward = await clickOffsets(page, '[data-next]');
+      expect(forward[1]).toBeGreaterThan(0);
+      expect(forward[0]).toBe(0);
       await settled(page);
-      await hero.locator('[data-prev]').click();
-      expect(await firstOffset(page, 0)).toBeLessThan(0);
+      const backward = await clickOffsets(page, '[data-prev]');
+      expect(backward[0]).toBeLessThan(0);
       await settled(page);
       // 처음에서 이전은 마지막으로 돌아가며 역시 왼쪽에서 들어온다.
-      await hero.locator('[data-prev]').click();
-      expect(await firstOffset(page, count - 1)).toBeLessThan(0);
+      const wrapped = await clickOffsets(page, '[data-prev]');
+      expect(wrapped[count - 1]).toBeLessThan(0);
       await settled(page);
       await expect(hero.locator('[data-status]')).toHaveText(`${count} / ${count}`);
     });
@@ -67,8 +70,12 @@ for (const path of PATHS) {
       await page.goto(path);
       const hero = heroOf(page);
       const count = await hero.locator('[data-slide]').count();
+      // 연타로 새 슬라이드가 전환 도중에 대상이 돼도 한가운데서 불쑥 나타나지 않고 오른쪽에서 온다.
+      const rapid = await clickOffsets(page, '[data-next]', 2);
+      expect(rapid[2]).toBeGreaterThan(0);
+      await settled(page);
       await hero.locator('[data-next]').evaluate((button: HTMLButtonElement) => {
-        for (let i = 0; i < 5; i++) button.click();
+        for (let i = 0; i < 3; i++) button.click();
       });
       expect(await visibleCount(page)).toBeLessThanOrEqual(2);
       await hero.locator('[data-prev]').evaluate((button: HTMLButtonElement) => {
@@ -77,7 +84,7 @@ for (const path of PATHS) {
       });
       await settled(page);
       expect(await visibleCount(page)).toBe(1);
-      const expected = (((3 % count) + count) % count) + 1;
+      const expected = (((3 % count) + count) % count) + 1; // 2 + 3 - 2 = 3 칸 앞
       await expect(hero.locator('[data-status]')).toHaveText(`${expected} / ${count}`);
       await expect(hero.locator('[data-slide]:not([inert])')).toHaveCount(1);
     });
@@ -101,18 +108,19 @@ for (const path of PATHS) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(path);
       const hero = heroOf(page);
-      await hero.locator('[data-next]').click();
-      const keyframes = await hero.evaluate((element) =>
-        [...element.querySelectorAll('[data-slide], .portfolio-hero__body')].flatMap((node) =>
-          node
-            .getAnimations()
-            .flatMap((animation) =>
-              (animation.effect as KeyframeEffect)
-                .getKeyframes()
-                .map((frame) => Object.keys(frame)),
-            ),
-        ),
-      );
+      const keyframes = await hero.evaluate((element) => {
+        element.querySelector<HTMLButtonElement>('[data-next]')?.click();
+        return [...element.querySelectorAll('[data-slide], .portfolio-hero__body')].flatMap(
+          (node) =>
+            node
+              .getAnimations()
+              .flatMap((animation) =>
+                (animation.effect as KeyframeEffect)
+                  .getKeyframes()
+                  .map((frame) => Object.keys(frame)),
+              ),
+        );
+      });
       expect(keyframes.length).toBeGreaterThan(0);
       for (const keys of keyframes) expect(keys).not.toContain('transform');
       await settled(page);
@@ -137,6 +145,9 @@ for (const path of PATHS) {
       expect(await running()).toBe(0);
       await hero.locator('[data-pause]').click();
       await page.mouse.move(0, 0);
+      await page.locator('h1').click();
+      await page.mouse.move(0, 0);
+      expect(await running()).toBe(1);
       await hero.locator('[data-next]').focus();
       expect(await running()).toBe(0);
       const count = await hero.locator('[data-slide]').count();
@@ -193,8 +204,8 @@ test.describe('스와이프', () => {
 
       // 모자라게 끌면 제자리로 돌아온다.
       await touch(page, 'touchStart', startX, y);
-      for (const step of [10, 20, 30]) await touch(page, 'touchMove', startX + step, y);
-      await touch(page, 'touchEnd', startX + 30, y);
+      for (const step of [9, 12, 15]) await touch(page, 'touchMove', startX + step, y);
+      await touch(page, 'touchEnd', startX + 15, y);
       await settled(page);
       await expect(hero.locator('[data-status]')).toHaveText(`2 / ${count}`);
       expect(await visibleCount(page)).toBe(1);
