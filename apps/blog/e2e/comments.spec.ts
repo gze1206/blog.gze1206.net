@@ -168,6 +168,13 @@ test.describe('NOR-276 댓글 깜빡임', () => {
     }) => {
       await recordFrames(page, { scheme });
       await page.goto('/blog/c-9-0-record-type');
+      // 글꼴이 바뀌며 생기는 첫 로드의 이동은 이 검사의 대상이 아니다. 안정된 뒤부터 기록한다.
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await page.evaluate(() => {
+        const w = window as unknown as { __frames: unknown[]; __cls: number };
+        w.__frames.length = 0;
+        w.__cls = 0;
+      });
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await expect(page.locator('section#comments .comments-slot')).toHaveAttribute(
         'data-state',
