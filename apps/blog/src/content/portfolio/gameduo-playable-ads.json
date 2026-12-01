@@ -1,0 +1,67 @@
+{
+  "title": "게임듀오 플레이어블 광고",
+  "summary": "게임듀오 GL팀에서 Phaser.js로 플레이어블 광고를 5~6편 정도 만든 작업입니다. 편을 거듭하며 JavaScript를 TypeScript로 바꾸고 빌드 파이프라인을 타입 기반으로 정비했으며, ECS 방식으로 시작해 Pure ECS 프레임워크까지 도입했습니다.",
+  "role": "플레이어블 광고 개발 — GL팀",
+  "period": "2025.05 – 2025.09",
+  "tagline": "플레이어블 광고를 만들며 TypeScript와 ECS로 개발 방식을 단계적으로 개선했습니다.",
+  "team": "GL팀",
+  "achievement": "서너 번째 광고부터 작업 속도가 눈에 띄게 빨라졌고, 스킬과 적 등을 데이터로 기술할 수 있어 변경 요청에 빠르게 대응할 수 있었습니다.",
+  "priority": 4,
+  "cases": [
+    {
+      "title": "JavaScript를 TypeScript로 점진적으로 교체하고 빌드 파이프라인까지 타입 기반으로",
+      "situation": "플레이어블 광고를 여러 편 이어서 만들었고, 기존 코드는 JavaScript였습니다.",
+      "task": "광고를 계속 만들어 가는 중에, 기존 JavaScript 코드와 빌드 관련 도구를 안정적으로 유지할 방법이 필요했습니다.",
+      "action": "두 번째 광고부터 JavaScript 코드를 TypeScript로 점진적으로 교체했습니다. 세 번째 광고부터는 빌드 관련 파이프라인도 TypeScript의 타입을 기반으로 바꿨습니다.",
+      "result": "그 결과 빌드 파이프라인을 포함한 도구들이 안정적으로 동작했습니다."
+    },
+    {
+      "title": "ECS 레이어에서 계층을 관리하고 Phaser.js에 반영하기",
+      "situation": "만들어야 하는 콘텐츠는 ECS로 풀면 중복 코드를 줄이고 컴포넌트의 조합으로 풀어낼 수 있는 것이 많았습니다. 반면 Phaser.js는 Container가 아니면 계층 구조를 가질 수 없습니다. 여러 파츠로 된 캐릭터를 표현하려면 컨테이너 객체 안에 이미지를 넣고, 컨테이너 객체끼리 계층 구조를 갖게 해야 했습니다.",
+      "task": "더 유연한 개발과 성능 향상을 목표로, 중복 코드를 줄이고 컴포넌트 조합으로 콘텐츠를 풀어내는 ECS를 쓰되 Phaser.js의 계층 구조 제약도 함께 다룰 방법이 필요했습니다.",
+      "action": "서너 번째 광고부터 ECS 방식을 쓰기 시작했고, 마지막 프로젝트 전후로 Pure ECS 프레임워크를 도입했습니다. 컴포넌트 스토어를 두고, 세대와 식별 정보를 정수 하나에 함께 담는 EntityId를 사용했습니다. 계층 구조는 별도의 ECS 레이어에서 관리하고 그 결과를 Phaser.js에 반영했습니다. 스킬과 적 등은 데이터 드리븐으로 기술했습니다.",
+      "result": "서너 번째 광고부터 작업 속도가 눈에 띄게 빨라졌습니다. 스킬과 적 등을 데이터로 기술해 두어, 관련 변경 요청이 오면 빠르게 대응할 수 있었습니다."
+    }
+  ],
+  "stack": ["TypeScript", "Phaser.js", "ECS"],
+  "links": [],
+  "media": [],
+  "highlights": [
+    "Phaser.js 플레이어블 광고 5~6편 정도 개발",
+    "JavaScript를 TypeScript로 점진 교체하고 빌드 파이프라인을 타입 기반으로 정비",
+    "ECS 방식에서 Pure ECS 프레임워크로 전환",
+    "스킬과 적 등을 데이터 드리븐으로 기술해 변경 요청에 빠르게 대응"
+  ],
+  "en": {
+    "title": "GameDuo playable ads",
+    "summary": "Around five or six playable ads built with Phaser.js on the GameDuo GL team. Over the series I replaced JavaScript with TypeScript, moved the build pipeline onto TypeScript types, and progressed from an ECS approach to a Pure ECS framework.",
+    "role": "Playable ad development — GL Team",
+    "tagline": "Built playable ads and improved the workflow step by step with TypeScript and ECS.",
+    "team": "GL Team",
+    "achievement": "Work became noticeably faster from around the third or fourth ad, and describing skills, enemies and more in a data-driven way meant change requests could be handled quickly.",
+    "cases": [
+      {
+        "title": "Gradually replacing JavaScript with TypeScript, down to the build pipeline",
+        "situation": "I made several playable ads in a row, and the existing code was JavaScript.",
+        "task": "While continuing to build new ads, I needed a stable way to keep the existing JavaScript code and the build-related tooling reliable.",
+        "action": "From the second ad, I gradually replaced JavaScript code with TypeScript. From the third ad, I also rebuilt the build pipeline on TypeScript types.",
+        "result": "As a result, the tools, including the build pipeline, ran stably."
+      },
+      {
+        "title": "Managing hierarchy in an ECS layer and applying it to Phaser.js",
+        "situation": "Much of the content I had to build could be solved with ECS in ways that cut duplicate code and let me build from combinations of components. Phaser.js, however, cannot hold a hierarchy unless it is a Container. To represent a character made of several parts, I had to put the images inside container objects and arrange the containers in a hierarchy.",
+        "task": "I needed to cut duplicate code and build content from combinations of components, with the goal of more flexible development and better performance, while also working around Phaser.js's hierarchy constraint.",
+        "action": "From around the third or fourth ad I began using an ECS approach, and, around the final project, I introduced a Pure ECS framework. It had component stores and an EntityId that held generation and identity in a single integer. Hierarchies were managed in a separate ECS layer and the results applied to Phaser.js. Skills, enemies and so on were described in a data-driven way.",
+        "result": "Work became noticeably faster from around the third or fourth ad. Because skills, enemies and more could be described in a data-driven way, I could respond quickly to related change requests."
+      }
+    ],
+    "stack": ["TypeScript", "Phaser.js", "ECS"],
+    "highlights": [
+      "Built around five or six playable ads with Phaser.js",
+      "Gradually replaced JavaScript with TypeScript and moved the build pipeline onto TypeScript types",
+      "Moved from an ECS approach to a Pure ECS framework",
+      "Described skills, enemies and more in a data-driven way to respond quickly to change requests"
+    ],
+    "media": []
+  }
+}
