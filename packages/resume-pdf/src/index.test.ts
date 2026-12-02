@@ -531,9 +531,56 @@ it('NOR-279 AC-4: 링크가 있는 프로젝트에 링크 행과 링크 주석�
     expect(row).toBeDefined();
     expect(row?.indexOf('플레이하기')).toBeLessThan(row?.indexOf('영상') ?? -1);
     const body = bytes.toString('latin1');
-    expect(body).toContain('/URI (https://noru0806.itch.io/glitch-trick)');
+    expect(body).toContain(
+      '/URI (https://noru0806.itch.io/glitch-trick?utm_source=gze1206.net&utm_medium=resume_pdf&utm_campaign=glitch)',
+    );
     expect(body).toContain('/URI (https://youtu.be/abc)');
   } finally {
     text.mockRestore();
   }
+});
+
+it('GH-218 AC-6: 게임 링크 주석에만 resume_pdf UTM 을 붙인다', async () => {
+  const pdf = (
+    await renderResumePdf(
+      makeResume({
+        profile: { name: '이름', headline: '직함', introduction: '소개', skills: ['C#'] },
+        experiences: [],
+        projects: [
+          {
+            id: 'glitch-trick',
+            data: {
+              title: 'Glitch Trick',
+              summary: '[Bezi jam](https://itch.io/jam/bezi-jam-15?x=1#top) 출품작입니다',
+              stack: ['C#'],
+              links: [
+                { play: 'https://noru0806.itch.io/glitch-trick' },
+                { repo: 'https://github.com/gze1206/glitch' },
+              ],
+            },
+          },
+          {
+            id: 'boss-toss',
+            data: {
+              title: 'Boss Toss',
+              summary: '소개',
+              stack: ['C#'],
+              links: [{ store: 'https://store.steampowered.com/app/5151850/Boss_Toss/' }],
+            },
+          },
+        ],
+      }),
+    )
+  ).toString('latin1');
+  const source = 'utm_source=gze1206.net&utm_medium=resume_pdf';
+  expect(pdf).toContain(
+    `/URI (https://noru0806.itch.io/glitch-trick?${source}&utm_campaign=glitch-trick)`,
+  );
+  expect(pdf).toContain(
+    `/URI (https://itch.io/jam/bezi-jam-15?x=1&${source}&utm_campaign=glitch-trick#top)`,
+  );
+  expect(pdf).toContain(
+    `/URI (https://store.steampowered.com/app/5151850/Boss_Toss/?${source}&utm_campaign=boss-toss)`,
+  );
+  expect(pdf).toContain('/URI (https://github.com/gze1206/glitch)');
 });

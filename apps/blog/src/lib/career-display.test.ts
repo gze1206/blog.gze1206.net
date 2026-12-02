@@ -92,30 +92,41 @@ describe('NOR-277 팀 라벨과 링크 표시명', () => {
       { video: 'https://youtu.be/x' },
       { repo: 'https://github.com/x' },
     ];
-    expect(portfolioLinks(links, 'ko').map((link) => link.label)).toEqual([
+    expect(portfolioLinks(links, 'ko', 'p').map((link) => link.label)).toEqual([
       '스팀 상점 페이지',
       '저장소',
       '영상',
     ]);
-    expect(portfolioLinks(links, 'en').map((link) => link.label)).toEqual([
+    expect(portfolioLinks(links, 'en', 'p').map((link) => link.label)).toEqual([
       'Steam store page',
       'Repository',
       'Video',
     ]);
-    expect(portfolioLinks(links, 'ko')[0]).toMatchObject({
+    expect(portfolioLinks(links, 'ko', 'p')[0]).toMatchObject({
       kind: 'demo',
-      url: 'https://store.steampowered.com/app/1/',
+      url: 'https://store.steampowered.com/app/1/?utm_source=gze1206.net&utm_medium=portfolio&utm_campaign=p',
     });
+  });
+
+  it('GH-218 AC-2: 영문 화면의 게임 링크에는 utm_content=en 이 붙고 다른 링크는 그대로다', () => {
+    const links = [
+      { play: 'https://noru0806.itch.io/glitch-trick' },
+      { repo: 'https://github.com/a/b' },
+    ];
+    expect(portfolioLinks(links, 'en', 'glitch-trick').map((link) => link.url)).toEqual([
+      'https://noru0806.itch.io/glitch-trick?utm_source=gze1206.net&utm_medium=portfolio&utm_campaign=glitch-trick&utm_content=en',
+      'https://github.com/a/b',
+    ]);
   });
 
   it('NOR-277 AC-5: 영어 화면은 labelEn 이 없으면 한국어 label 이 아니라 영어 기본으로 돌아간다', () => {
     const links = [{ demo: 'https://example.test/', label: '체험판' }];
-    expect(portfolioLinks(links, 'en')[0]?.label).toBe('Demo');
-    expect(portfolioLinks(links, 'ko')[0]?.label).toBe('체험판');
+    expect(portfolioLinks(links, 'en', 'p')[0]?.label).toBe('Demo');
+    expect(portfolioLinks(links, 'ko', 'p')[0]?.label).toBe('체험판');
   });
 
   it('NOR-277 AC-5: 한 항목에 여러 URL 이 있으면 모두 종류별 기본 표시명으로 낸다', () => {
     const links = [{ repo: 'https://github.com/x', demo: 'https://example.test/' }];
-    expect(portfolioLinks(links, 'ko').map((link) => link.label)).toEqual(['데모', '저장소']);
+    expect(portfolioLinks(links, 'ko', 'p').map((link) => link.label)).toEqual(['데모', '저장소']);
   });
 });

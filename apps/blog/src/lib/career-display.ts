@@ -2,6 +2,7 @@ import {
   portfolioLinkItems,
   type PortfolioLinkItem,
 } from '@gze1206/content-contract/portfolio-links';
+import { withGameLinkUtm } from '@gze1206/content-contract/utm';
 import type { Lang } from './i18n';
 
 /**
@@ -78,6 +79,11 @@ export function teamLabel(lang: Lang): string {
 export function portfolioLinks(
   links: Parameters<typeof portfolioLinkItems>[0],
   lang: Lang,
+  projectId: string,
 ): PortfolioLinkItem[] {
-  return portfolioLinkItems(links, lang);
+  // 게임 링크(itch.io·Steam)에만 UTM 을 붙인다(GH-218). 원고의 주소는 그대로다.
+  return portfolioLinkItems(links, lang).map((item) => ({
+    ...item,
+    url: withGameLinkUtm(item.url, { medium: 'portfolio', campaign: projectId, lang }),
+  }));
 }

@@ -39,7 +39,10 @@ test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 �
   ]) {
     await page.goto(path);
     const link = page.getByRole('link', { name: 'Bezi jam #15', exact: true }).first();
-    await expect(link).toHaveAttribute('href', 'https://itch.io/jam/bezi-jam-15');
+    await expect(link).toHaveAttribute(
+      'href',
+      /^https:\/\/itch\.io\/jam\/bezi-jam-15\?utm_source=gze1206\.net&utm_medium=portfolio&utm_campaign=glitch-trick/u,
+    );
     if (path.endsWith('/glitch-trick')) {
       const description = page.locator('meta[name=description]');
       const og = page.locator('meta[property="og:description"]');
@@ -50,7 +53,10 @@ test('포트폴리오 목록과 상세에서 한국어와 영어 소개 링크 �
     if (path.endsWith('/portfolio')) {
       await expect(
         page.getByRole('link', { name: /Glitch Trick (데모|Demo|플레이하기|Play)/u }),
-      ).toHaveAttribute('href', 'https://noru0806.itch.io/glitch-trick');
+      ).toHaveAttribute(
+        'href',
+        /^https:\/\/noru0806\.itch\.io\/glitch-trick\?utm_source=gze1206\.net&utm_medium=portfolio&utm_campaign=glitch-trick/u,
+      );
     }
   }
 });
@@ -64,7 +70,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto(path);
       const overview = page.locator('#overview-heading + .detail__prose');
       const link = overview.getByRole('link', { name: 'Bezi jam #15', exact: true });
-      await expect(link).toHaveAttribute('href', 'https://itch.io/jam/bezi-jam-15');
+      await expect(link).toHaveAttribute(
+        'href',
+        /^https:\/\/itch\.io\/jam\/bezi-jam-15\?utm_source=gze1206\.net&utm_medium=portfolio&utm_campaign=glitch-trick/u,
+      );
       const style = async (selector: ReturnType<typeof page.locator>) =>
         selector.evaluate((element) => {
           const computed = getComputedStyle(element);

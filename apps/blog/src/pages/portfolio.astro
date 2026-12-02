@@ -91,7 +91,12 @@ const pair = localizePath(en ? 'ko' : 'en', '/portfolio');
                     </a>
                   </h2>
                   <p class="portfolio-card__tagline">
-                    <PortfolioSummary text={cardTagline(entry.data)} {publicProjectIds} />
+                    <PortfolioSummary
+                      text={cardTagline(entry.data)}
+                      {publicProjectIds}
+                      projectId={entry.id}
+                      {lang}
+                    />
                   </p>
                   {(entry.data.period || entry.data.team || entry.data.role) && (
                     <p class="portfolio-card__meta">
@@ -132,18 +137,20 @@ const pair = localizePath(en ? 'ko' : 'en', '/portfolio');
                     </p>
                     {entry.data.links.length > 0 && (
                       <div class="portfolio-card__links">
-                        {portfolioLinks(entry.data.links, lang).map(({ kind, url, label }) => (
-                          <a
-                            href={url}
-                            data-kind={kind}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="home-text-link"
-                            aria-label={`${entry.data.title} ${label}`}
-                          >
-                            {label}
-                          </a>
-                        ))}
+                        {portfolioLinks(entry.data.links, lang, entry.id).map(
+                          ({ kind, url, label }) => (
+                            <a
+                              href={url}
+                              data-kind={kind}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="home-text-link"
+                              aria-label={`${entry.data.title} ${label}`}
+                            >
+                              {label}
+                            </a>
+                          ),
+                        )}
                       </div>
                     )}
                   </div>

@@ -35,7 +35,7 @@ const media = data.media.filter((image) => image.src !== cover?.src);
 const videos = data.links.flatMap((link) =>
   link.video ? [{ url: link.video, id: youtubeId(link.video) }] : [],
 );
-const links = portfolioLinks(data.links, lang).filter(({ kind }) => kind !== 'video');
+const links = portfolioLinks(data.links, lang, project.id).filter(({ kind }) => kind !== 'video');
 const pair = localizePath(en ? 'ko' : 'en', `/portfolio/${project.id}`);
 const tagline = cardTagline(data);
 const period = data.period ? formatPeriod(data.period, lang) : undefined;
@@ -78,7 +78,9 @@ const metaRows = [
   image={en ? '/og/en/portfolio.png' : '/og/portfolio.png'}
 >
   <article class="detail project-detail">
-    <p class="detail__tagline"><PortfolioSummary text={tagline} {publicProjectIds} /></p>
+    <p class="detail__tagline">
+      <PortfolioSummary text={tagline} {publicProjectIds} projectId={project.id} {lang} />
+    </p>
 
     {
       cover ? (
@@ -172,7 +174,9 @@ const metaRows = [
 
     <section class="detail__section" aria-labelledby="overview-heading">
       <h2 id="overview-heading" class="detail__title">{en ? 'Overview' : '개요'}</h2>
-      <p class="detail__prose"><PortfolioSummary text={data.summary} {publicProjectIds} /></p>
+      <p class="detail__prose">
+        <PortfolioSummary text={data.summary} {publicProjectIds} projectId={project.id} {lang} />
+      </p>
     </section>
 
     {
