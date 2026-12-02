@@ -94,7 +94,7 @@
     "redCommit": true
   },
   "independentReview": {
-    "lenses": ["code", "security", "koDocs"],
+    "lenses": ["code", "security", "koDocs", "design"],
     "maxRounds": 2,
     "koDocsPaths": [
       "docs/**",
