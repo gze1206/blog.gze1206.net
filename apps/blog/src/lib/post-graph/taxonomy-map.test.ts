@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { GRAPH_COPY } from './graph-copy';
+import { labelState } from './graph-view';
 import { GRAPH_HEIGHT, GRAPH_WIDTH, labelBoxes, labelText } from './labels';
 import type { GraphPostInput } from './relations';
 import { buildSyntheticCorpus } from './synthetic-corpus';
@@ -151,5 +153,86 @@ describe('NOR-274 분류 지도 모델', () => {
     const long = '나'.repeat(23);
     expect(labelText(long).endsWith('…')).toBe(true);
     expect([...labelText(long)].length).toBe(22);
+  });
+});
+
+describe('GH-213 작은 분류 지도 배치', () => {
+  // 운영 /topics 와 같은 모양: 분류 하나, 태그 다섯.
+  const prod: GraphPostInput[] = [
+    post('a', 'Programming', ['Ruby', '백준', 'Algorithm'], 1),
+    post('b', 'Programming', ['Ruby', '백준'], 2),
+    post('c', 'Programming', ['C#'], 3),
+    post('d', 'Programming', ['C#', '블로그 제작'], 4),
+  ];
+  const model = buildTaxonomyMap(prod, 'ko');
+  const box = (n: { x: number; y: number; r: number }) => n;
+
+  it('GH-213 AC-1: 노드 24개 이하면 두 프로필 모두 모든 노드가 첫 단계부터 라벨을 가진다', () => {
+    for (const node of model.nodes) {
+      expect(node.labelWide.zoom, node.id).toBe(1);
+      expect(node.labelNarrow.zoom, node.id).toBe(1);
+    }
+  });
+
+  it('GH-213 AC-2: 노드가 뷰박스 가로 60%·세로 55% 이상에 퍼진다', () => {
+    const left = Math.min(...model.nodes.map((n) => box(n).x - n.r));
+    const right = Math.max(...model.nodes.map((n) => n.x + n.r));
+    const top = Math.min(...model.nodes.map((n) => n.y - n.r));
+    const bottom = Math.max(...model.nodes.map((n) => n.y + n.r));
+    expect((right - left) / GRAPH_WIDTH).toBeGreaterThanOrEqual(0.6);
+    expect((bottom - top) / GRAPH_HEIGHT).toBeGreaterThanOrEqual(0.55);
+  });
+
+  it('GH-213 AC-3: 첫 단계 라벨 상자는 서로 노드 원과 겹치지 않는다', () => {
+    for (const profile of ['wide', 'narrow'] as const) {
+      const boxes = labelBoxes(model, profile, 1);
+      expect(boxes).toHaveLength(model.nodes.length);
+      const hit = (
+        a: { left: number; right: number; top: number; bottom: number },
+        b: typeof a,
+      ) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      boxes.forEach((a, i) => {
+        boxes.slice(i + 1).forEach((b) => expect(hit(a, b), `${a.id}/${b.id}`).toBe(false));
+        for (const node of model.nodes) {
+          const circle = {
+            left: node.x - node.r,
+            right: node.x + node.r,
+            top: node.y - node.r,
+            bottom: node.y + node.r,
+          };
+          expect(hit(a, circle), `${a.id} on ${node.id}`).toBe(false);
+        }
+      });
+    }
+  });
+
+  it('GH-213 AC-4: 라벨은 모두 노드 바로 아래에 안내선 없이 놓인다', () => {
+    for (const node of model.nodes) {
+      for (const placement of [node.labelWide, node.labelNarrow]) {
+        expect(placement.side, node.id).toBe('b');
+        expect(placement.lift, node.id).toBe(0);
+      }
+    }
+  });
+});
+
+describe('GH-213 라벨 표시 규칙과 선 범례', () => {
+  const base = { placementZoom: 1, tier: 1, forced: false, filteredOut: false, dim: false };
+
+  it('GH-213 AC-5: 두 언어 지도 문구에 선 종류 범례가 있다', () => {
+    for (const lang of ['ko', 'en'] as const) {
+      expect(GRAPH_COPY[lang].map.edgeAxis.length).toBeGreaterThan(0);
+      expect(GRAPH_COPY[lang].map.edgeTogether.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('GH-213 AC-6: 이웃이 아니라 흐려진 노드도 라벨은 남고 흐리게만 한다', () => {
+    expect(labelState(base)).toBe('show');
+    expect(labelState({ ...base, dim: true })).toBe('dim');
+    expect(labelState({ ...base, dim: true, forced: true })).toBe('show');
+    expect(labelState({ ...base, filteredOut: true })).toBe('hide');
+    expect(labelState({ ...base, placementZoom: 0 })).toBe('hide');
+    expect(labelState({ ...base, placementZoom: 2.5 })).toBe('hide');
+    expect(labelState({ ...base, placementZoom: 0, forced: true })).toBe('show');
   });
 });
