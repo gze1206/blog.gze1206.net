@@ -418,6 +418,18 @@ test.describe('NOR-274 분류 지도 기본 보기', () => {
     expect(await page.locator('.post-graph__node.is-filtered').count()).toBeGreaterThan(0);
   });
 
+  test('GH-213 AC-6: 노드에 호버해 이웃이 아닌 노드가 흐려져도 라벨은 줄지 않는다', async ({
+    page,
+  }) => {
+    await openMap(page);
+    const labels = page.locator('.post-graph__labels text');
+    const idle = await labels.count();
+    expect(idle).toBeGreaterThan(0);
+    await page.locator('.taxonomy-map__node.is-tag').first().hover();
+    await expect(page.locator('.post-graph__labels .is-dim').first()).toBeAttached();
+    expect(await labels.count()).toBeGreaterThanOrEqual(idle);
+  });
+
   test('NOR-274 AC-13: 분류 지도의 대체 목록이 모든 카테고리를 담는다', async ({ page }) => {
     await openMap(page);
     const categories = await page.locator('.taxonomy-map__node.is-category').count();
