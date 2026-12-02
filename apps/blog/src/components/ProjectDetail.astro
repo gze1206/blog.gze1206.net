@@ -9,6 +9,7 @@ import { portfolioCover } from '../lib/portfolio-cover';
 import { youtubeId } from '../lib/youtube-url';
 import PortfolioSummary from './PortfolioSummary.astro';
 import DetailNav from './DetailNav.astro';
+import { keepParenthetical } from '../lib/keep-parenthetical';
 import { portfolioSummary } from '../lib/portfolio-summary';
 import { getPortfolio } from '../lib/portfolio';
 import { getVisibleExperiences } from '../lib/experience';
@@ -119,7 +120,7 @@ const metaRows = [
         metaRows.map((row) => (
           <div class="meta-panel__row">
             <dt>{row.label}</dt>
-            <dd>{row.value}</dd>
+            <dd>{keepParenthetical(row.value)}</dd>
           </div>
         ))
       }

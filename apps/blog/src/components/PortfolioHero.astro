@@ -5,6 +5,7 @@ import { localizePath } from '../lib/i18n';
 import type { localizePortfolio } from '../lib/site-i18n';
 import type { portfolioCover } from '../lib/portfolio-cover';
 import { cardTagline, formatPeriod } from '../lib/career-display';
+import { keepParenthetical } from '../lib/keep-parenthetical';
 import { portfolioSummary } from '../lib/portfolio-summary';
 import ImagePlaceholder from './ImagePlaceholder.astro';
 
@@ -76,6 +77,7 @@ const en = lang === 'en';
                     entry.data.period && formatPeriod(entry.data.period, lang),
                   ]
                     .filter(Boolean)
+                    .map((part) => keepParenthetical(part ?? ''))
                     .join(' · ')}
                 </p>
               )}

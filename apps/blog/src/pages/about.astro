@@ -25,6 +25,7 @@ import { booksPath, portfolioPath } from '../lib/routes';
 import { langFromPath, localizePath } from '../lib/i18n';
 import { localizeExperience, localizeProfile } from '../lib/site-i18n';
 import { formatPeriod } from '../lib/career-display';
+import { keepParenthetical } from '../lib/keep-parenthetical';
 
 // `/en/about` 도 이 페이지를 그린다. 언어는 경로에서 읽는다(NOR-251).
 const lang = langFromPath(Astro.url.pathname);
@@ -122,7 +123,7 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
                       </span>
                       <div class="career-entry__main">
                         <h3 class="career-entry__organization">{experience.data.organization}</h3>
-                        <p class="career-entry__role">{experience.data.role}</p>
+                        <p class="career-entry__role">{keepParenthetical(experience.data.role)}</p>
                         {experience.data.summary && (
                           <p class="career-entry__summary-text">{experience.data.summary}</p>
                         )}
@@ -236,7 +237,7 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
                         <h3 class="career-entry__organization" data-morph-title>
                           {experience.data.organization}
                         </h3>
-                        <p class="career-entry__role">{experience.data.role}</p>
+                        <p class="career-entry__role">{keepParenthetical(experience.data.role)}</p>
                         {experience.data.summary && (
                           <p class="career-entry__summary-text">{experience.data.summary}</p>
                         )}

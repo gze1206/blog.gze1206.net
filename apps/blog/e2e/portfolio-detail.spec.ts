@@ -77,3 +77,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+for (const width of [360, 390]) {
+  test(`NOR-282 AC-4: ${width}px 상세 메타 패널에서 괄호 덧말은 줄 하나에 온전히 있다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/portfolio/glitch-trick');
+    const team = page.locator('.meta-panel__row', { hasText: '1인 기획·개발' }).locator('dd');
+    const result = await team.evaluate((element) => {
+      const node = element.firstChild;
+      const text = node?.textContent ?? '';
+      const start = text.indexOf('(');
+      const range = document.createRange();
+      range.setStart(node as Node, start);
+      range.setEnd(node as Node, text.length);
+      const rows = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+      const page = document.scrollingElement as Element;
+      return { rows: rows.size, overflow: page.scrollWidth - page.clientWidth };
+    });
+    expect(result.rows).toBe(1);
+    expect(result.overflow).toBeLessThanOrEqual(0);
+  });
+}

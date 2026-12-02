@@ -16,6 +16,7 @@ import EmptyState from '../components/EmptyState.astro';
 import { langFromPath, localizePath } from '../lib/i18n';
 import PortfolioSummary from '../components/PortfolioSummary.astro';
 import PortfolioHero from '../components/PortfolioHero.astro';
+import { keepParenthetical } from '../lib/keep-parenthetical';
 import {
   cardStack,
   cardTagline,
@@ -95,7 +96,7 @@ const pair = localizePath(en ? 'ko' : 'en', '/portfolio');
                   {(entry.data.period || entry.data.team || entry.data.role) && (
                     <p class="portfolio-card__meta">
                       {(entry.data.team ?? entry.data.role) && (
-                        <span>{entry.data.team ?? entry.data.role}</span>
+                        <span>{keepParenthetical(entry.data.team ?? entry.data.role ?? '')}</span>
                       )}
                       {entry.data.period && <span>{formatPeriod(entry.data.period, lang)}</span>}
                     </p>

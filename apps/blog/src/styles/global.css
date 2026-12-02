@@ -940,6 +940,7 @@ summary:focus-visible {
   word-break: keep-all;
 }
 .portfolio-hero__body .portfolio-hero__meta {
+  overflow-wrap: anywhere;
   margin: 0 0 1rem;
   font-size: 0.8125rem;
 }
@@ -1003,6 +1004,7 @@ summary:focus-visible {
 }
 
 .portfolio-card__meta {
+  overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem 0.5rem;
@@ -3187,6 +3189,8 @@ a.block-github:hover {
   min-width: 0;
   line-height: 1.7;
   word-break: keep-all;
+  /* 줄바꿈 없는 괄호 덧말이 칸보다 길면 넘치지 않고 끊어진다(NOR-282). */
+  overflow-wrap: anywhere;
 }
 
 .meta-panel__row .detail__stack {

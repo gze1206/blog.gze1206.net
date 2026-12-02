@@ -6,9 +6,38 @@
 
 /** 통째로 넘기는 단어의 최대 길이. 이보다 길면 글자 단위로 끊는다. */
 const MAX_WORD = 24;
-const WORD_TAIL = /\S+$/u;
+/** 괄호로 묶은 덧말이 이 길이 이하이면 괄호 안에서 줄을 바꾸지 않는다(NOR-282). */
+const MAX_PAREN = 20;
 /** 줄 머리에 오면 안 되는 문장부호(금칙). 넘치면 앞 글자와 함께 다음 줄로 간다. */
 const NO_LINE_START = /^[,.;:!?)\]}”’、。]$/u;
+
+/** 20자 이하 괄호 덧말 안의 공백 위치(글자 단위). 이 공백에서는 줄을 바꾸지 않는다. */
+function keptSpaces(chars: string[]): boolean[] {
+  const kept = chars.map(() => false);
+  const open: number[] = [];
+  for (const [index, character] of chars.entries()) {
+    if (character === '(') open.push(index);
+    else if (character === ')') {
+      const start = open.pop();
+      if (start === undefined || index - start - 1 > MAX_PAREN) continue;
+      for (let at = start + 1; at < index; at++) if (/\s/u.test(chars[at] ?? '')) kept[at] = true;
+    }
+  }
+  return kept;
+}
+
+/** 줄 끝에서 통째로 넘길 덧붙은 단어. 짧은 괄호 덧말은 괄호부터 한 단어로 본다. */
+function tailOf(line: string, kept: boolean[]): string {
+  const chars = Array.from(line);
+  let start = chars.length;
+  while (start > 0 && (!/\s/u.test(chars[start - 1] ?? '') || kept[start - 1])) start--;
+  const space = chars.findIndex((character, at) => at >= start && kept[at]);
+  if (space >= 0) {
+    const open = chars.lastIndexOf('(', space);
+    if (open >= start) start = open;
+  }
+  return chars.slice(start).join('');
+}
 
 export function wrapText(
   value: string,
@@ -17,13 +46,22 @@ export function wrapText(
 ): string[] {
   const result: string[] = [];
   for (const paragraph of value.split('\n')) {
+    const kept = keptSpaces(Array.from(paragraph));
     let line = '';
-    for (const character of paragraph) {
+    let lineKept: boolean[] = [];
+    for (const [at, character] of Array.from(paragraph).entries()) {
+      const flag = kept[at] ?? false;
       if (line && measure(line + character) > width) {
-        const word = WORD_TAIL.exec(line)?.[0] ?? '';
-        if (word && word.length < line.length && word.length <= MAX_WORD && /\S/u.test(character)) {
+        const word = tailOf(line, lineKept);
+        if (
+          word &&
+          word.length < line.length &&
+          word.length <= MAX_WORD &&
+          (/\S/u.test(character) || flag)
+        ) {
           result.push(line.slice(0, line.length - word.length).trimEnd());
           line = word + character;
+          lineKept = [...lineKept.slice(lineKept.length - Array.from(word).length), flag];
         } else if (
           NO_LINE_START.test(character) &&
           Array.from(line).length > 1 &&
@@ -38,11 +76,16 @@ export function wrapText(
           tail = (body.pop() ?? '') + tail;
           result.push(body.join('').trimEnd());
           line = tail;
+          lineKept = [...lineKept.slice(body.length), flag];
         } else {
           result.push(line.trimEnd());
           line = character.trimStart();
+          lineKept = line ? [flag] : [];
         }
-      } else line += character;
+      } else {
+        line += character;
+        lineKept.push(flag);
+      }
     }
     result.push(line);
   }
