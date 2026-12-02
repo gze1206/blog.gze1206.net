@@ -143,6 +143,10 @@ pre code {
 }
 
 .site-nav__link {
+  /* 눌리는 영역만 키운다(GH-228). 세로 패딩만큼 음수 마진을 줘서 줄 간격과 헤더 높이는 그대로다. */
+  display: inline-block;
+  margin-block: -0.35rem;
+  padding-block: 0.35rem;
   border-radius: 0.25rem;
   color: var(--theme-muted);
 }
@@ -220,7 +224,7 @@ pre code {
 
 /* 언어 전환(NOR-253). 테마 버튼과 같은 둥근 버튼이고, 둘이 묶여 오른쪽 끝에 선다. */
 .lang-toggle {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-decoration: none;
@@ -2651,7 +2655,7 @@ a.block-github:hover {
 .tag-chip__count {
   margin-left: 0.4rem;
   color: var(--theme-muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 /* --- Custom blocks: 콜아웃 (NOR-15) ---
