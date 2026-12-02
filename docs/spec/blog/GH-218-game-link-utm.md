@@ -52,7 +52,7 @@ status: in-progress
 
 - 포트폴리오 상세·카드, 글 본문 카드, 영상 링크는 모두 `target="_blank" rel="noopener noreferrer"` 다. `noreferrer` 때문에 브라우저가 `Referer` 헤더를 보내지 않는다.
 - `Referrer-Policy` 응답 헤더와 `<meta name="referrer">` 는 지정하지 않는다(`dist/_headers` 는 CSP 한 줄뿐). 브라우저 기본값은 `strict-origin-when-cross-origin` 이다.
-- 그래서 itch.io 쪽 GA4 는 `Referer` 로는 `gze1206.net` 을 알 수 없고, UTM 이 유입 출처를 알리는 유일한 신호다. `noreferrer` 를 `noopener` 로 낮추면 UTM 이 없는 경로(주소창 복사 등)에서도 리퍼러가 `https://gze1206.net/`(origin 만)로 잡힌다. 바꿀지는 주인장이 정한다.
+- 그래서 itch.io 쪽 GA4 는 `Referer` 로는 `gze1206.net` 을 알 수 없고, UTM 이 유입 출처를 알리는 유일한 신호다. `noreferrer` 를 `noopener` 로 낮추면 UTM 이 없는 경로(주소창 복사 등)에서도 리퍼러가 `https://gze1206.net/`(origin 만)로 잡힌다. 바꿀지는 운영자가 정한다.
 
 ## GA4 외부 링크 클릭 기록 구조 (보고용)
 
