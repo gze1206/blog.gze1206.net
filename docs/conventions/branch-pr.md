@@ -39,6 +39,7 @@ main ──●──●──●──────────────   (�
   - **완료 조건 체크**: 해당 일감의 완료 조건을 체크리스트로.
   - **검증**: `pnpm verify`(필요 시 `pnpm e2e`, `pnpm tdd:evidence --base origin/main`) 통과 여부, 확인한 화면·경로.
   - **의존/후속**: 선행 일감, 남긴 TODO.
+- **PR 을 열면 `review N -Pr M`**(gh-issue-flow)을 실행해 이슈와 PR 을 In Review 로 옮긴다. 스킬이 없으면 생략하고 PR 본문에 적는다.
 - PR 에이전트 본문 하단:
 
   ```
@@ -53,7 +54,7 @@ main ──●──●──●──────────────   (�
 
 ## GitHub 이슈 연동
 
-- PR 본문의 `Closes #n` 이 이슈와 PR 을 잇는다. 상태 이동은 Project 보드의 기본 워크플로가 맡는다. 자세한 흐름은 [workflow.md](./workflow.md#github-이슈-연동) 참고.
+- PR 본문의 `Closes #n` 이 이슈와 PR 을 잇는다. Done 은 Project 보드의 기본 워크플로가, In Progress·In Review 는 gh-issue-flow 가 맡는다. 자세한 흐름은 [workflow.md](./workflow.md#github-이슈-연동) 참고.
 
 ## 관련 문서
 
