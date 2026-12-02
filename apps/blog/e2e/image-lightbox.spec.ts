@@ -156,6 +156,7 @@ test('NOR-281 AC-7: Esc 를 연달아 눌러도 스크롤 잠금과 숨긴 썸�
   await expect(trigger).toBeFocused();
 });
 
+// GH-212 AC-3 (닫은 뒤 흔적 없음)은 expectNoResidue 가 검사한다.
 // GH-212: 닫기 모핑의 fill 이 남아 두 번째 열기부터 배경·닫기 버튼이 투명하고 이미지가 어긋나던 문제.
 async function openState(page: Page) {
   const dialog = page.getByRole('dialog', { name: '이미지 보기' });
@@ -165,9 +166,14 @@ async function openState(page: Page) {
     .poll(() => dialog.evaluate((el) => el.getAnimations({ subtree: true }).length))
     .toBe(0);
   return dialog.evaluate((el) => {
-    const opacity = (selector: string) => getComputedStyle(el.querySelector(selector)!).opacity;
-    const image = el.querySelector('.lightbox__img')!.getBoundingClientRect();
-    const close = el.querySelector('.lightbox__close')!.getBoundingClientRect();
+    const part = (selector: string): Element => {
+      const found = el.querySelector(selector);
+      if (!found) throw new Error(`missing ${selector}`);
+      return found;
+    };
+    const opacity = (selector: string) => getComputedStyle(part(selector)).opacity;
+    const image = part('.lightbox__img').getBoundingClientRect();
+    const close = part('.lightbox__close').getBoundingClientRect();
     return {
       modal: el.matches(':modal'),
       scrim: opacity('.lightbox__scrim'),
@@ -194,13 +200,14 @@ async function expectNoResidue(page: Page, trigger: Locator): Promise<void> {
   await expect(page.getByRole('dialog', { name: '이미지 보기' })).toBeHidden();
   expect(
     await page.evaluate(
-      () => document.querySelector('dialog.lightbox')!.getAnimations({ subtree: true }).length,
+      () =>
+        (document.querySelector('dialog.lightbox')?.getAnimations({ subtree: true }) ?? []).length,
     ),
   ).toBe(0);
   await expect(trigger).toHaveCSS('visibility', 'visible');
 }
 
-test('GH-212 AC-1·AC-3: 닫았다 다시 열어도 배경·닫기 버튼이 보이고 흔적이 남지 않는다', async ({
+test('GH-212 AC-1: 닫았다 다시 열어도 배경·닫기 버튼이 보이고 흔적이 남지 않는다', async ({
   page,
 }) => {
   await page.goto(PROJECT);
