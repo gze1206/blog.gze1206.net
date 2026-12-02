@@ -49,4 +49,10 @@ describe('wrapText', () => {
     for (const line of lines) expect(line).not.toMatch(/^[.)]/u);
     expect(lines.join('')).toBe('가나다라마바사아자차.)');
   });
+  it('NOR-282 AC-2: 짧은 괄호 덧말은 괄호 앞에서 통째로 넘기고 긴 덧말은 넘치지 않게 끊는다', () => {
+    const lines = wrapText('1인 기획·개발(AI 코딩 에이전트 활용)', 190, measure);
+    expect(lines).toEqual(['1인 기획·개발', '(AI 코딩 에이전트 활용)']);
+    const long = wrapText('가(' + '나다라 '.repeat(8) + ')', 100, measure);
+    for (const line of long) expect(measure(line)).toBeLessThanOrEqual(100);
+  });
 });
