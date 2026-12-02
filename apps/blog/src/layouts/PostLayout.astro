@@ -32,6 +32,7 @@ import { getSeriesLabels, getTranslation, type Post } from '../lib/content';
 import type { PostDetail } from '../lib/post-detail';
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from '../lib/json-ld';
 import { resolveTocPlacement } from '../lib/toc';
+import { decorateGameLinks } from '../lib/game-link-html';
 
 interface Props {
   post: Post;
@@ -52,6 +53,12 @@ const translationPath =
   translation === undefined ? undefined : postPath(translation.data.slug, translation.data.lang);
 // Markdown 의 rehype-katex 결과는 Markdoc 컴포넌트를 거치지 않는다.
 const renderedContent = await Astro.slots.render('default');
+// 글 본문의 게임 링크(itch.io·Steam)에 UTM 을 붙인다(GH-218). 캠페인은 글 slug 다.
+const decoratedContent = decorateGameLinks(renderedContent, {
+  medium: 'post',
+  campaign: post.data.slug,
+  lang: post.data.lang,
+});
 const hasMath = /class=["'][^"']*\bkatex\b[^"']*["']/.test(renderedContent);
 const { title, description, category, tags, publishedAt, updatedAt, draft } = post.data;
 const { toc, readingTime, publishedISO, updatedISO, isUpdated } = detail;
@@ -173,7 +180,7 @@ const jsonLd = [
       {tocPlacement.inline && <TableOfContents entries={toc} />}
 
       <div class="post-body article__body">
-        <slot />
+        {decoratedContent === renderedContent ? <slot /> : <Fragment set:html={decoratedContent} />}
       </div>
       {/* 끝까지 읽음의 기준점(NOR-234). 스크립트는 본문 밖의 ReadTracker 에 있다. */}
       <div aria-hidden="true" data-read-sentinel data-reading-minutes={readingTime.minutes}></div>

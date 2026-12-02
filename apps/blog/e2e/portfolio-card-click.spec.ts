@@ -14,7 +14,10 @@ test('NOR-281 AC-5: 목록 카드의 빈 곳을 누르면 상세로 이동하고
 
   // 본문 안의 링크도 카드 덮개 위에서 따로 동작한다.
   const inline = card.locator('.portfolio-card__tagline a.inline-link');
-  await expect(inline).toHaveAttribute('href', 'https://itch.io/jam/bezi-jam-15');
+  await expect(inline).toHaveAttribute(
+    'href',
+    /^https:\/\/itch\.io\/jam\/bezi-jam-15\?utm_source=gze1206\.net&utm_medium=portfolio&utm_campaign=glitch-trick/u,
+  );
   expect(
     await inline.evaluate((element) => {
       const rect = element.getBoundingClientRect();

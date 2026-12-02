@@ -1,11 +1,17 @@
 ---
 import { publicPortfolioSummary } from '@gze1206/content-contract/portfolio-summary';
+import { withGameLinkUtm } from '@gze1206/content-contract/utm';
+import type { Lang } from '../lib/i18n';
 
 interface Props {
   text: string;
   publicProjectIds: readonly string[];
+  /** 이 글이 속한 프로젝트 id. 게임 링크의 `utm_campaign` 이 된다(GH-218). */
+  projectId: string;
+  lang: Lang;
 }
-const { text, publicProjectIds } = Astro.props;
+const { text, publicProjectIds, projectId, lang } = Astro.props;
+const utm = { medium: 'portfolio', campaign: projectId, lang } as const;
 const siteHosts = new Set(['gze1206.net', 'www.gze1206.net', 'blog.gze1206.net']);
 const isExternal = (href: string): boolean => !siteHosts.has(new URL(href).hostname);
 ---
@@ -13,7 +19,11 @@ const isExternal = (href: string): boolean => !siteHosts.has(new URL(href).hostn
 {
   publicPortfolioSummary(text, publicProjectIds).map((part) =>
     part.href ? (
-      <a class="inline-link" href={part.href} data-external={isExternal(part.href) || undefined}>
+      <a
+        class="inline-link"
+        href={withGameLinkUtm(part.href, utm)}
+        data-external={isExternal(part.href) || undefined}
+      >
         {part.text}
       </a>
     ) : (
