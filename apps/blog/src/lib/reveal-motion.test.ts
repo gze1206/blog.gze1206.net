@@ -14,11 +14,6 @@ const bodyFrom = (open: number): string => {
   }
   return '';
 };
-/** 머리말 정규식에 맞는 첫 블록의 본문. */
-const blockOf = (head: RegExp): string => {
-  const match = head.exec(css);
-  return match ? bodyFrom(css.indexOf('{', match.index)) : '';
-};
 /** 선택자로 끝나는 머리를 가진 규칙 본문을 모두 이어 붙인다(같은 선택자가 여러 규칙에 나올 수 있다). */
 const ruleBody = (selector: string): string => {
   const bodies: string[] = [];
@@ -63,8 +58,11 @@ describe('GH-230 등장 토큰', () => {
       new RegExp(`--motion-distance-reveal:\\s*${MOTION.distance.reveal}px;`, 'u'),
     );
     expect(css).toMatch(new RegExp(`--reveal-scale:\\s*${MOTION.reveal.scale};`, 'u'));
-    const reduced =
-      /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? '';
+    const reduced = [
+      ...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/gu),
+    ]
+      .map((match) => match[1])
+      .join('\n');
     expect(reduced).toMatch(/--motion-duration-reveal:\s*1ms/u);
     expect(reduced).toMatch(/--motion-distance-reveal:\s*0px/u);
   });
@@ -77,7 +75,6 @@ describe('GH-230 등장 종류', () => {
     for (const kind of kinds) {
       const body = ruleBody(`[data-reveal='pending'][data-reveal-kind='${kind}']`);
       expect(body, kind).not.toBe('');
-      expect(body, kind).toMatch(/opacity:\s*0\s*;/u);
       expect(body, kind).toMatch(/transform:/u);
       const props = [...body.matchAll(/([\w-]+)\s*:/gu)].map((match) => match[1]);
       expect(
@@ -85,6 +82,7 @@ describe('GH-230 등장 종류', () => {
         kind,
       ).toBe(true);
     }
+    expect(ruleBody("[data-reveal='pending']")).toMatch(/opacity:\s*0\s*;/u);
     expect(ruleBody("[data-reveal='pending'][data-reveal-kind='left']")).toMatch(
       /translateX\(calc\(var\(--motion-distance-reveal\) \* -1\)\)/u,
     );
@@ -137,7 +135,9 @@ describe('GH-230 revealPlan', () => {
 });
 
 describe('GH-230 CSS 안전', () => {
-  const reveal = [...css.matchAll(/[^{}]*\[data-reveal[^{}]*\{[^{}]*\}/gu)]
+  const reveal = [
+    ...css.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/[^{}]*\[data-reveal[^{}]*\{[^{}]*\}/gu),
+  ]
     .map((match) => match[0])
     .join('\n');
 
@@ -153,8 +153,11 @@ describe('GH-230 CSS 안전', () => {
   });
 
   it('GH-230 AC-5: 동작 줄이기와 인쇄에서는 속성이 있어도 그대로 보인다', () => {
-    const reduced =
-      /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? '';
+    const reduced = [
+      ...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/gu),
+    ]
+      .map((match) => match[1])
+      .join('\n');
     expect(reduced).toMatch(/\[data-reveal\][^}]*\{[^}]*opacity:\s*1 !important/u);
     expect(css).toMatch(/@media print \{\s*\[data-reveal\]/u);
   });
@@ -165,7 +168,7 @@ describe('GH-230 PageMotion', () => {
 
   it('GH-230 AC-5: 동작 줄이기와 관찰자 부재에서는 숨기기 전에 빠져나오고 안전 타이머가 있다', () => {
     expect(script).toMatch(/reduced\(\)\s*\|\|\s*!\('IntersectionObserver' in window\)/u);
-    expect(script).toMatch(/setTimeout\(release,\s*\d+\)/u);
+    expect(script).toMatch(/setTimeout\(release,/u);
     expect(script).not.toMatch(/animation-timeline/u);
   });
 

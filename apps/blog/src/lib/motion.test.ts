@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { slideFrames } from './carousel-motion';
-import { MOTION, matchMorphItem, pathKey, revealDelay } from './motion';
+import { MOTION, matchMorphItem, pathKey } from './motion';
 
 const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
 
@@ -70,18 +70,6 @@ describe('matchMorphItem', () => {
   it('NOR-267 AC-3: 없으면 null 이다', () => {
     expect(matchMorphItem(items, '/portfolio/zzz', pathKey)).toBeNull();
     expect(matchMorphItem([], '/portfolio/a', pathKey)).toBeNull();
-  });
-});
-
-describe('revealDelay', () => {
-  it('NOR-267 AC-4: 순서가 늦을수록 지연이 늘고 어느 지점에서 멈춘다', () => {
-    const delays = [0, 1, 2, 3, 4, 5, 6, 20].map(revealDelay);
-    expect(delays[0]).toBe(0);
-    for (let i = 1; i < delays.length; i += 1) {
-      expect(delays[i]).toBeGreaterThanOrEqual(delays[i - 1] ?? 0);
-    }
-    expect(revealDelay(20)).toBe(revealDelay(6));
-    expect(revealDelay(-3)).toBe(0);
   });
 });
 
@@ -162,21 +150,12 @@ describe('NOR-275 스프링 폴백', () => {
 });
 
 describe('NOR-275 등장', () => {
-  it('NOR-275 AC-3: 지연은 0 에서 시작해 줄지 않고 간격이 일정하지 않으며 상한이 있다', () => {
-    const delays = [0, 1, 2, 3, 4, 5, 9].map(revealDelay);
-    expect(delays[0]).toBe(0);
-    const steps = delays.slice(1).map((delay, i) => delay - (delays[i] ?? 0));
-    expect(steps.every((step) => step >= 0)).toBe(true);
-    expect(new Set(steps.filter((step) => step > 0)).size).toBeGreaterThan(1);
-    expect(Math.max(...delays)).toBeLessThanOrEqual(220);
-  });
-
   it('NOR-275 AC-3: 등장 이동 거리는 12px 이하다', () => {
     expect(MOTION.distance.sm).toBeLessThanOrEqual(12);
   });
 
   it('NOR-275 AC-8: 등장 전환은 불투명도와 이동의 길이가 다르다', () => {
-    // NOR-278: 관찰자 방식(대체)은 불투명도·이동 모두 reveal 길이로 늘렸다.
+    // GH-230: 관찰자 방식은 불투명도·이동 모두 reveal 길이다.
     const body = ruleBodyOf("[data-reveal='in']");
     expect(body).toMatch(/opacity\s+var\(--motion-duration-reveal\)/u);
     expect(body).toMatch(

@@ -5,7 +5,7 @@
  * 만든다. 값은 NOR-275 에서 부드럽게 다시 맞췄다(들어올 때 길게 감속하고 나갈 때는 짧게).
  */
 export const MOTION = {
-  duration: { fast: 180, base: 320, slow: 480, exit: 200, reveal: 600 },
+  duration: { fast: 180, base: 320, slow: 480, exit: 200, reveal: 800 },
   ease: {
     standard: 'cubic-bezier(0.33, 1, 0.68, 1)',
     emphasized: 'cubic-bezier(0.16, 1, 0.3, 1)',
@@ -14,26 +14,68 @@ export const MOTION = {
     spring:
       'linear(0, 0.091, 0.282, 0.492, 0.676, 0.818, 0.916, 0.977, 1.011, 1.025, 1.028, 1.025, 1.02, 1.014, 1.009, 1.005, 1.002, 1, 1, 0.999, 0.999, 0.999, 1)',
   },
-  distance: { sm: 8, md: 16 },
-  /** 관찰자 방식 등장(스크롤 연동을 모르는 브라우저). 시작 불투명도는 0 이 아니라 빈 자리가 덜 보이게 한다. */
-  reveal: { fromOpacity: 0.15, rootMarginBottomPercent: 15, settleAbovePercent: 85 },
+  distance: { sm: 8, md: 16, reveal: 32 },
+  /**
+   * 관찰자 방식 등장(GH-230). 요소가 화면 아래쪽에 닿으면 시간으로 도는 전환을 건다.
+   * 스크립트가 없거나 관찰이 실패하면 속성이 붙지 않으므로 처음부터 보인다.
+   */
+  reveal: {
+    scale: 0.96,
+    /** 화면 아래 가장자리에서 이만큼 들어와야 연출을 시작한다(%). */
+    triggerInsetPercent: 15,
+    settleAbovePercent: 50,
+    staggerStep: 90,
+    staggerMax: 5,
+    /** 이 시간이 지나면 대기 중인 요소를 모두 푼다(관찰이 끝내 오지 않는 경우의 안전망). */
+    failsafeMs: 6000,
+  },
 } as const;
 
-/**
- * 스크롤 등장 대상. `global.css` 의 연동 방식 선택자 목록과 같아야 하며 테스트가 맞춘다.
- * 본문(`.prose`)과 캐러셀 안은 넣지 않는다.
- */
-export const REVEAL_SELECTORS = [
-  '.home-section',
-  '.portfolio-list > li',
-  '.related-list > li',
-  '.career-timeline > li',
-  '.detail__section',
-  'article.border-b',
-] as const;
+type RevealKind = 'up' | 'left' | 'right' | 'scale';
 
-/** 같은 목록 안에서 등장이 어긋나는 지연(ms). 간격이 일정하지 않아야 줄 서 있는 느낌이 나지 않는다. */
-const REVEAL_DELAYS = [0, 45, 105, 150, 210] as const;
+/** 등장 대상 한 묶음. `stagger` 이면 같은 부모 안의 순서대로 지연을 더한다. */
+export interface RevealGroup {
+  readonly selector: string;
+  readonly kind: RevealKind;
+  readonly stagger?: boolean;
+}
+
+/**
+ * 스크롤 등장 대상과 연출 종류(GH-230). 먼저 나온 묶음이 우선한다. 캐러셀 안은 스크립트가 걸러 낸다.
+ * `up` 은 제목·소개·본문, `scale` 은 이미지·표·코드 같은 덩어리, `left`·`right` 는 좌우로 놓인 요소다.
+ */
+export const REVEAL_GROUPS: readonly RevealGroup[] = [
+  { selector: '.detail-nav__card--next', kind: 'right' },
+  { selector: '.detail-nav__card', kind: 'left' },
+  { selector: '.career-entry__period', kind: 'left' },
+  { selector: '.portfolio-list > li', kind: 'up', stagger: true },
+  { selector: '.related-list > li', kind: 'up', stagger: true },
+  { selector: '.career-timeline > li', kind: 'up', stagger: true },
+  { selector: 'article.border-b', kind: 'up', stagger: true },
+  { selector: '.media-grid__item', kind: 'scale', stagger: true },
+  { selector: '.detail__cover', kind: 'scale' },
+  {
+    selector:
+      ':is(.post-body, .post-body > article) > :is(figure, img, pre, table, .block-callout, .mermaid-container, .block-bookmark, .block-github-card)',
+    kind: 'scale',
+  },
+  { selector: '.home-section__heading', kind: 'up' },
+  { selector: '.home-section__action', kind: 'up' },
+  { selector: '.detail__title', kind: 'up' },
+  { selector: '.detail__prose', kind: 'up' },
+  { selector: '.task-list', kind: 'up' },
+  { selector: '.meta-panel', kind: 'up' },
+  {
+    selector: ':is(.post-body, .post-body > article) > :is(h2, h3, h4, p, ul, ol, blockquote, hr)',
+    kind: 'up',
+  },
+];
+
+/** 같은 묶음 안에서 `index` 번째 항목의 등장 지연(ms). 간격은 일정하고 5번째에서 멈춘다. */
+export function revealStagger(index: number): number {
+  const { staggerStep, staggerMax } = MOTION.reveal;
+  return Math.min(Math.max(Math.trunc(index), 0), staggerMax) * staggerStep;
+}
 
 /** 경로나 URL 에서 쿼리·해시와 끝 슬래시를 뗀 비교용 키. */
 export function pathKey(input: string): string {
@@ -58,11 +100,6 @@ export function matchMorphItem<T extends { href: string }>(
 ): T | null {
   const key = keyOf(target);
   return items.find((item) => keyOf(item.href) === key) ?? null;
-}
-
-/** 목록에서 `index` 번째 항목의 등장 지연(ms). */
-export function revealDelay(index: number): number {
-  return REVEAL_DELAYS[Math.min(Math.max(Math.trunc(index), 0), REVEAL_DELAYS.length - 1)] ?? 0;
 }
 
 /**

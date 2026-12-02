@@ -141,7 +141,10 @@ test.describe('스크롤 등장', () => {
 
   test('GH-230 AC-7 글 본문 블록과 상세 화면 요소가 종류별로 대기한다', async ({ page }) => {
     await page.goto('/blog');
-    const href = await page.locator('article[data-morph-href] a').first().getAttribute('href');
+    const href = await page
+      .locator('article[data-morph-href]')
+      .first()
+      .getAttribute('data-morph-href');
     await page.goto(href ?? '/blog');
     const kinds = await page
       .locator('[data-reveal-kind]')
@@ -169,10 +172,15 @@ test.describe('스크롤 등장', () => {
   test('GH-230 AC-8 한 번에 닿은 카드는 순서대로 어긋나게 등장하고 점프로 지나친 요소는 기다리지 않는다', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1366, height: 1400 });
+    await page.setViewportSize({ width: 1366, height: 600 });
     await page.goto('/blog');
     await expect(page.locator('[data-reveal="pending"]').first()).toBeAttached();
-    await scrollTo(page, 700);
+    // 첫 대기 카드가 화면 아래쪽 띠 안(위에서 310px)에 오도록 한 번에 점프한다. 띠 안의 카드들이 같은 묶음으로 닿는다.
+    const firstTop = await page
+      .locator('article[data-morph-href][data-reveal="pending"]')
+      .first()
+      .evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    await scrollTo(page, firstTop - 310);
     const delays = await page.evaluate(() =>
       [
         ...document.querySelectorAll<HTMLElement>('[data-reveal="in"][style*="--reveal-delay"]'),
@@ -188,11 +196,11 @@ test.describe('스크롤 등장', () => {
     await expect
       .poll(
         () =>
-          page.locator('[data-reveal]').evaluateAll(
+          page.locator('[data-reveal="pending"]').evaluateAll(
             (nodes) =>
               nodes.filter((node) => {
                 const rect = node.getBoundingClientRect();
-                return rect.top < innerHeight * 0.85 && rect.bottom > 0;
+                return rect.top < innerHeight * 0.5 && rect.bottom > 0;
               }).length,
           ),
         { timeout: 500 },

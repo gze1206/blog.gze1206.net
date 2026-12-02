@@ -3827,7 +3827,7 @@ img.related-card__thumb {
   --motion-duration-base: 320ms;
   --motion-duration-slow: 480ms;
   --motion-duration-exit: 200ms;
-  --motion-duration-reveal: 600ms;
+  --motion-duration-reveal: 800ms;
   --motion-ease-standard: cubic-bezier(0.33, 1, 0.68, 1);
   --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-ease-glide: cubic-bezier(0.3, 0, 0, 1);
@@ -3859,7 +3859,8 @@ img.related-card__thumb {
   );
   --motion-distance-sm: 8px;
   --motion-distance-md: 16px;
-  --reveal-from-opacity: 0.15;
+  --motion-distance-reveal: 32px;
+  --reveal-scale: 0.96;
 }
 /* `linear()` 이징을 모르는 브라우저(Safari 17.2 미만 등)는 var() 가 계산 시점에 무효가 되어 전환·애니메이션 선언
    전체가 사라진다. 그런 브라우저에서는 같은 쓰임에 감속 곡선을 대신 쓴다. */
@@ -4008,43 +4009,25 @@ html[data-vt='theme']::view-transition-new(root) {
   }
 }
 
-/* 스크롤 등장 — 연동 방식(NOR-278). 시간으로 트는 애니메이션이 아니라 요소의 진입 구간(entry)을 스크롤 위치에
-   비례해 진행한다. 빨리 내리면 빨리, 멈추면 멈추고, 점프해서 도착하면 위치만으로 이미 끝난 상태다.
-   긴 이름(longhand)으로 쓴다: 압축기가 `animation` 약식으로 합치면 view() 를 약식에서 못 읽는 브라우저가 선언 전체를
-   버린다. fill 이 backwards 라 구간이 끝나면 효과가 사라져 호버 같은 다른 전환과 겹치지 않는다. 자리는 그대로라 CLS 가
-   없다. 본문과 캐러셀 안은 대상이 아니다. `data-reveal-mode='observer'` 이면 꺼지고 아래 관찰자 방식이 쓰인다. */
-@supports (animation-timeline: view()) {
-  @media screen and (prefers-reduced-motion: no-preference) {
-    html:not([data-reveal-mode='observer'])
-      :is(
-        .home-section,
-        .portfolio-list > li,
-        .related-list > li,
-        .career-timeline > li,
-        .detail__section,
-        article.border-b
-      ):not([data-portfolio-hero] *) {
-      animation-name: reveal-scroll;
-      animation-timing-function: linear;
-      animation-fill-mode: backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry min(100%, 220px);
-    }
-  }
-}
-@keyframes reveal-scroll {
-  from {
-    opacity: var(--reveal-from-opacity);
-    transform: translateY(var(--motion-distance-sm));
-  }
-}
-
-/* 스크롤 등장 — 관찰자 방식(연동을 모르는 브라우저). 스크립트가 첫 화면 아래 요소만 대기시켰다가 화면에 닿기 전
-   (아래쪽 여유)에 올린다. 시작 불투명도가 0 이 아니고 시간이 길어 빈 자리가 덜 보인다. 스크립트가 없으면 이
-   속성이 붙지 않으므로 처음부터 보인다. */
+/* 스크롤 등장(GH-230). 스크립트가 첫 화면 아래 요소만 `data-reveal='pending'` 으로 대기시키고 종류(`data-reveal-kind`)를
+   붙인다. 화면에 닿으면 `in` 으로 바꿔 시간으로 도는 전환을 건다. 스크립트가 없거나 관찰이 실패하면 속성이 붙지 않으므로
+   처음부터 보인다. 바꾸는 속성은 opacity 와 transform 뿐이고 자리는 그대로라 CLS 가 없다. visibility·pointer-events·
+   animation 은 쓰지 않는다(상속 속성을 건드리면 Chromium 이 본문 상태를 갱신하지 못한 적이 있다). 전환이 끝나면
+   스크립트가 속성을 걷어 호버 같은 다른 전환과 겹치지 않는다. */
 [data-reveal='pending'] {
-  opacity: var(--reveal-from-opacity);
-  transform: translateY(var(--motion-distance-sm));
+  opacity: 0;
+}
+[data-reveal='pending'][data-reveal-kind='up'] {
+  transform: translateY(var(--motion-distance-reveal));
+}
+[data-reveal='pending'][data-reveal-kind='left'] {
+  transform: translateX(calc(var(--motion-distance-reveal) * -1));
+}
+[data-reveal='pending'][data-reveal-kind='right'] {
+  transform: translateX(var(--motion-distance-reveal));
+}
+[data-reveal='pending'][data-reveal-kind='scale'] {
+  transform: translateY(var(--motion-distance-sm)) scale(var(--reveal-scale));
 }
 [data-reveal='in'] {
   transition:
@@ -4066,6 +4049,7 @@ html[data-vt='theme']::view-transition-new(root) {
     --motion-duration-reveal: 1ms;
     --motion-distance-sm: 0px;
     --motion-distance-md: 0px;
+    --motion-distance-reveal: 0px;
   }
   :where(button, [role='button']):active:not(:disabled),
   .portfolio-card:hover,

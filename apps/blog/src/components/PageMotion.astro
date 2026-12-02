@@ -1,60 +1,85 @@
 ---
 /**
- * 스크롤 등장 연출(NOR-267, 방식 변경 NOR-278). 모든 문서가 한 번씩 싣는다.
- * 스크롤 연동(`animation-timeline: view()`)을 아는 브라우저는 CSS 만으로 등장하므로 이 스크립트는 아무것도 하지 않는다.
- * 모르는 브라우저(또는 `data-reveal-mode="observer"` 로 강제한 경우)만 관찰자 방식으로 대체한다.
+ * 스크롤 등장 연출(NOR-267, 방식 변경 GH-230). 모든 문서가 한 번씩 싣는다.
+ * 첫 화면 아래 요소만 대기시켰다가 화면에 닿으면 종류별 전환(위로·좌·우·스케일)을 건다. 같은 부모 안에서 한꺼번에
+ * 닿은 카드는 순서대로 지연을 더한다. 이 스크립트가 없거나, 동작 줄이기이거나, 관찰자를 쓸 수 없으면 아무 속성도
+ * 붙이지 않으므로 콘텐츠는 처음부터 보인다.
  * 페이지 전환과 공유 요소 모핑은 `<head>` 의 `MorphRuntime` 이 맡는다(렌더 차단 스크립트여야 한다).
  */
 ---
 
 <script>
-  import { revealDelay, revealPlan, MOTION, REVEAL_SELECTORS } from '../lib/motion';
+  import {
+    revealPlan,
+    revealStagger,
+    MOTION,
+    REVEAL_GROUPS,
+    type RevealGroup,
+  } from '../lib/motion';
 
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const REVEAL = REVEAL_SELECTORS.join(',');
-
   const settleReveal = (element: HTMLElement) => {
     element.removeAttribute('data-reveal');
+    element.removeAttribute('data-reveal-kind');
     element.style.removeProperty('--reveal-delay');
   };
 
   const startReveal = () => {
-    const root = document.documentElement;
-    const linked =
-      root.dataset['revealMode'] !== 'observer' && CSS.supports('animation-timeline', 'view()');
-    if (linked || reduced() || !('IntersectionObserver' in window)) return;
-    root.dataset['revealMode'] = 'observer';
-    const candidates = [...document.querySelectorAll<HTMLElement>(REVEAL)].filter(
-      (element) => element.getBoundingClientRect().top >= window.innerHeight,
-    );
+    if (reduced() || !('IntersectionObserver' in window)) return;
+    const groupOf = new WeakMap<HTMLElement, RevealGroup>();
+    const candidates: HTMLElement[] = [];
+    for (const group of REVEAL_GROUPS) {
+      for (const element of document.querySelectorAll<HTMLElement>(group.selector)) {
+        // 먼저 나온 묶음이 우선하고, 캐러셀 안과 첫 화면 안은 건드리지 않는다.
+        if (groupOf.has(element) || element.closest('[data-portfolio-hero]')) continue;
+        if (element.getBoundingClientRect().top < window.innerHeight) continue;
+        groupOf.set(element, group);
+        candidates.push(element);
+      }
+    }
     if (candidates.length === 0) return;
-    for (const element of candidates) element.dataset['reveal'] = 'pending';
+    for (const element of candidates) {
+      element.dataset['revealKind'] = groupOf.get(element)?.kind ?? 'up';
+      element.dataset['reveal'] = 'pending';
+    }
     const observer = new IntersectionObserver(
       (entries) => {
-        const shown = entries.filter((entry) => entry.isIntersecting);
-        let animated = 0;
-        shown.forEach((entry) => {
+        const shown = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort(
+            (a, b) =>
+              a.boundingClientRect.top - b.boundingClientRect.top ||
+              a.boundingClientRect.left - b.boundingClientRect.left,
+          );
+        // 같은 부모 안에서 한꺼번에 닿은 카드끼리만 순서대로 어긋나게 한다.
+        const order = new Map<Element | null, number>();
+        for (const entry of shown) {
           const element = entry.target as HTMLElement;
           observer.unobserve(element);
           // 스크롤 복원·해시 이동·빠른 점프로 이미 지나쳤거나 화면 안쪽에 자리 잡은 요소는 기다리지 않는다.
           const rect = entry.boundingClientRect;
           if (revealPlan(rect.top, rect.bottom, window.innerHeight) === 'settle') {
             settleReveal(element);
-            return;
+            continue;
           }
-          const delay = revealDelay(animated++);
+          let delay = 0;
+          if (groupOf.get(element)?.stagger) {
+            const index = order.get(element.parentElement) ?? 0;
+            order.set(element.parentElement, index + 1);
+            delay = revealStagger(index);
+          }
           element.style.setProperty('--reveal-delay', `${delay}ms`);
           element.dataset['reveal'] = 'in';
-          // 끝나면 속성을 걷어 내야 호버 같은 다른 전환이 이 전환에 가려지지 않는다.
+          // 끝나면 속성을 걷어 내야 호버 같은 다른 전환이 이 전환에 가려지지 않고 효과가 남지 않는다.
           setTimeout(() => settleReveal(element), MOTION.duration.reveal + delay + 120);
-        });
+        }
       },
-      // 화면 아래쪽 여유만큼 앞당겨 요소가 닿기 전에 올리기 시작한다.
-      { rootMargin: `0px 0px ${MOTION.reveal.rootMarginBottomPercent}% 0px`, threshold: 0 },
+      // 화면 아래 가장자리에서 조금 들어온 뒤에 올리기 시작해 닿기 전에 끝나 버리지 않게 한다.
+      { rootMargin: `0px 0px -${MOTION.reveal.triggerInsetPercent}% 0px`, threshold: 0 },
     );
     candidates.forEach((element) => observer.observe(element));
-    // 안전망: 스크롤이 복원된 뒤에도 화면 안이거나 위쪽에 남은 대기 요소는 바로 보이게 한다.
+    // 안전망: 화면 안에 있는데 아직 대기 중인 요소는 바로 보이게 한다. 관찰 결과가 오지 않아도 숨은 채 남지 않는다.
     const release = () => {
       for (const element of document.querySelectorAll<HTMLElement>('[data-reveal="pending"]')) {
         if (element.getBoundingClientRect().top < window.innerHeight) {
@@ -63,10 +88,27 @@
         }
       }
     };
+    let idle = 0;
+    window.addEventListener(
+      'scroll',
+      () => {
+        window.clearTimeout(idle);
+        idle = window.setTimeout(release, MOTION.reveal.failsafeMs / 4);
+      },
+      { passive: true },
+    );
     window.addEventListener('load', () => requestAnimationFrame(release), { once: true });
     window.addEventListener('pageshow', release);
     window.addEventListener('hashchange', release);
-    setTimeout(release, 4000);
+    setTimeout(release, MOTION.reveal.failsafeMs);
   };
-  startReveal();
+  try {
+    startReveal();
+  } catch {
+    // 어떤 이유로든 준비가 실패하면 대기 중인 속성을 모두 걷어 콘텐츠가 숨은 채 남지 않게 한다.
+    for (const element of document.querySelectorAll<HTMLElement>('[data-reveal]')) {
+      element.removeAttribute('data-reveal');
+      element.removeAttribute('data-reveal-kind');
+    }
+  }
 </script>
