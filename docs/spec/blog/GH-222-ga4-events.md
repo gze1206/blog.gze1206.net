@@ -1,7 +1,7 @@
 ---
 issue: GH-222
 title: 블로그 GA4 이벤트를 보강한다
-status: in-progress
+status: done
 ---
 
 # GH-222 — 블로그 GA4 이벤트를 보강한다
@@ -22,8 +22,8 @@ status: in-progress
 | `search`          | Ctrl K 검색 결과가 정해졌을 때(GA4 권장 이벤트) | `search_term`(100자), `search_results`                        |
 | `read_complete`   | (기존) 글을 끝까지 읽음                         | `reading_minutes`, `engaged_seconds`                          |
 
-- `link_location`: `about`, `header`, `footer`, `portfolio_detail`, `portfolio_card`, `post`, `other`. 링크가 속한 영역의 `data-ga-location` 을 우선하고, 없으면 `<header>`·`<footer>` 조상, 그다음 `other` 다.
-- `link_kind`: 포트폴리오 링크는 링크 종류(`play`·`store`·`demo`·`video`·…, `data-kind`), 글 본문 링크는 호스트로 정한다(Steam 은 `store`, itch.io 는 `play`).
+- `link_location`: `about`, `header`, `footer`, `portfolio_detail`, `portfolio_card`, `post`, `other`. 링크에서 가장 가까운 `data-ga-location` 조상의 값이고(헤더·푸터·각 영역이 단다), 없으면 `other` 다. 댓글처럼 표지 밖의 링크가 여기에 해당한다.
+- `link_kind`: 포트폴리오 링크는 링크 종류(`play`·`store`·`demo`·`video`·…, `data-kind`. 카드와 개요 속 링크처럼 표지가 없는 링크는 호스트로 정한다), 글 본문 링크는 호스트로 정한다(Steam 은 `store`, itch.io 는 `play`).
 - `contact_type`: `email`, `github`, `solved_ac`, `steam`, `linkedin`, `other`. 주소나 아이디는 보내지 않는다.
 - `resume_download` 는 향상된 측정의 `file_download` 와 같은 클릭에서 중복으로 집계된다. 의도한 중복이다. `file_download` 는 파일 확장자 단위라 분석에서 쓰기 거칠어서, 의미가 분명한 이벤트를 따로 둔다. 주요 이벤트는 `resume_download` 만 지정하고 `file_download` 는 지정하지 않는다.
 - 게임 링크와 외부 연락처 링크는 향상된 측정의 이탈 `click`(`outbound=true`) 과도 중복된다.
@@ -49,9 +49,9 @@ status: in-progress
 
 ## 동작
 
-- 전송 함수는 `sendEvent(name, params)` 하나다. `undefined` 값은 빼고, `window`·`dataLayer` 가 없거나(차단기가 지웠거나 배열이 아님) `push` 가 던지면 조용히 무시한다. 기존 `read_complete` 도 이 함수로 보낸다.
+- 전송 함수는 `sendEvent(name, params)` 하나다. `undefined` 값은 빼고, `window` 가 없거나 `dataLayer` 가 배열이 아니거나(차단기가 바꿈) `push` 가 던지면 조용히 무시한다. `dataLayer` 가 아예 없으면 gtag 처럼 만들어 쌓는다. 기존 `read_complete` 도 이 함수로 보낸다.
 - 클릭 이벤트는 문서 수준 `click`(와 가운데 버튼 `auxclick`) 위임 핸들러 하나가 보낸다. 링크 판별은 순수 함수 `classifyLinkClick` 이 맡는다. 게임 링크 호스트는 `@gze1206/content-contract/utm` 의 `isGameLinkHost` 를 재사용한다.
-- `project_id` 는 포트폴리오 링크의 `utm_campaign` 에서 읽는다. 글 본문 링크는 `utm_campaign` 이 글 slug 라서 `project_id` 로 보내지 않는다.
+- `project_id` 는 포트폴리오 링크의 `utm_campaign` 에서 읽고, 프로젝트 id 모양(소문자·숫자·`-`, 64자 이하)일 때만 싣는다. 댓글 등 외부 입력의 링크가 임의 문자열을 보내지 못하게 하기 위해서다. 글 본문 링크는 `utm_campaign` 이 글 slug 라서 `project_id` 로 보내지 않는다.
 - 검색은 입력할 때마다 보내지 않는다. 결과가 정해진 뒤 입력이 1.5초 멈추면 한 번 보내고, 그 전에 결과를 열거나 팔레트를 닫으면 대기 중인 것을 곧바로 보낸다. 같은 검색어를 연달아 두 번 보내지 않는다.
 - 개인 정보: 이메일 주소(`@` 가 든 검색어 조각 포함)와 링크 주소는 파라미터에 넣지 않는다. 검색어에 `@` 가 든 단어가 있으면 그 단어를 `[redacted]` 로 바꾼다.
 - 로컬·미리보기에서는 GA 스크립트를 싣지 않지만(NOR-234 AC-2), 명령은 `dataLayer` 에 쌓는다. 그래서 e2e 가 쌓인 명령으로 이벤트를 검증할 수 있고, 외부로는 아무것도 나가지 않는다.
@@ -75,7 +75,9 @@ status: in-progress
 
 ## 주인장이 GA4 에서 할 일
 
-- 맞춤 측정기준(이벤트 범위) 등록: `content_group`(콘텐츠 그룹이 아니라 이벤트 범위 맞춤 측정기준으로도 쓴다), `site_language`, `link_location`, `link_kind`, `project_id`, `contact_type`. `search_term`·`search_results` 는 권장 이벤트 파라미터라 기본 보고서에 나온다.
+- 맞춤 측정기준(이벤트 범위) 등록: `site_language`, `link_location`, `link_kind`, `project_id`, `contact_type`. `search_term`·`search_results` 는 권장 이벤트 파라미터라 기본 보고서에 나온다.
+- `content_group` 은 GA4 가 아는 매개변수라 기본 '콘텐츠 그룹' 차원으로 나온다. 맞춤 측정기준으로 등록하지 않는다.
+- 개인정보 처리방침에 검색어와 링크 클릭 수집을 적었다.
 - 주요 이벤트 지정: `resume_download`, `game_link_click`, `contact_click`.
 - 탐색 보고서: 포트폴리오 목록 → 상세 → `game_link_click` 퍼널.
 

@@ -69,6 +69,9 @@ interface LinkClick {
   readonly contact?: boolean | undefined;
 }
 
+/** 프로젝트 id 모양. 댓글 같은 외부 입력의 링크가 임의 문자열을 실어 보내지 못하게 한다. */
+const PROJECT_ID = /^[a-z0-9][a-z0-9-]{0,63}$/u;
+
 const RESUME_PATH = '/resume.pdf';
 
 const CONTACT_HOSTS: ReadonlyArray<readonly [host: string, type: string]> = [
@@ -116,7 +119,7 @@ export function classifyLinkClick({
     return {
       name: 'game_link_click',
       params: {
-        ...(projectId ? { project_id: projectId } : {}),
+        ...(projectId && PROJECT_ID.test(projectId) ? { project_id: projectId } : {}),
         link_kind: kind || defaultKind,
         link_location: location,
       },
