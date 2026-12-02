@@ -4029,6 +4029,11 @@ html[data-vt='theme']::view-transition-new(root) {
 [data-reveal='pending'][data-reveal-kind='scale'] {
   transform: translateY(var(--motion-distance-sm)) scale(var(--reveal-scale));
 }
+/* 오른쪽으로 밀린 요소가 문서의 스크롤 영역을 넓혀 가로로 넘치지 않게, 대기하는 동안만 이전·다음 카드 묶음의 가로를 자른다
+   (clip 은 스크롤 영역을 만들지 않고 세로에는 영향이 없다). */
+.detail-nav:has([data-reveal='pending']) {
+  overflow-x: clip;
+}
 [data-reveal='in'] {
   transition:
     opacity var(--motion-duration-reveal) var(--motion-ease-standard),

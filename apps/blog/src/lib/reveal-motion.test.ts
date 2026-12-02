@@ -164,10 +164,8 @@ describe('GH-230 CSS 안전', () => {
 });
 
 describe('GH-230 가로 넘침', () => {
-  it('GH-230 AC-7: 좌우 슬라이드가 대기하는 동안 문서가 가로로 넘치지 않게 가로만 자른다', () => {
-    const rule = ruleBody(
-      "html:has([data-reveal='pending'][data-reveal-kind='left'], [data-reveal='pending'][data-reveal-kind='right'])",
-    );
+  it('GH-230 AC-7: 좌우 슬라이드가 대기하는 동안 이전·다음 카드 묶음의 가로만 잘라 문서가 넘치지 않게 한다', () => {
+    const rule = ruleBody(".detail-nav:has([data-reveal='pending'])");
     expect(rule).toMatch(/overflow-x:\s*clip/u);
   });
 });
