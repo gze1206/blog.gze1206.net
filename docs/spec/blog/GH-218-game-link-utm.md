@@ -74,7 +74,7 @@ status: in-progress
 
 ## 검증 방법
 
-- 단위: `packages/content-contract/src/utm.test.ts`(AC-1~5), `packages/resume-pdf/src/index.test.ts`(AC-6), `apps/blog/src/lib/game-link-html.test.ts`·`apps/blog/src/content/contract-wiring.test.ts`(AC-5·9, 배선).
+- 단위: `packages/content-contract/src/utm.test.ts`(AC-1~5), `packages/resume-pdf/src/index.test.ts`(AC-6), `apps/blog/src/lib/game-link-html.test.ts`(AC-5), `apps/blog/src/content/game-link-source.test.ts`(AC-9), `apps/blog/src/lib/career-display.test.ts`(AC-2 배선).
 - e2e: `apps/blog/e2e/game-link-utm.spec.ts`(AC-7·8).
 - 수동: 병합·배포 뒤 운영 `/portfolio/glitch-trick`, `/portfolio/boss-toss`, `/resume.pdf`.
 

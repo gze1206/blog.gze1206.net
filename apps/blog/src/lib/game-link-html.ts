@@ -1,11 +1,31 @@
 import { withGameLinkUtm, type GameLinkUtm } from '@gze1206/content-contract/utm';
 
-const ANCHOR = /<a\b[^>]*>/giu;
+const ANCHOR = /<a\b(?:"[^"]*"|'[^']*'|[^>"'])*>/giu;
 const HREF = /(\shref\s*=\s*)(?:"([^"]*)"|'([^']*)')/iu;
 
+const ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&#38;': '&',
+  '&#x26;': '&',
+  '&#39;': "'",
+  '&#x27;': "'",
+  '&quot;': '"',
+  '&#34;': '"',
+  '&lt;': '<',
+  '&gt;': '>',
+};
 const unescapeAttr = (value: string): string =>
-  value.replace(/&amp;/gu, '&').replace(/&#38;|&#x26;/giu, '&');
-const escapeAttr = (value: string): string => value.replace(/&/gu, '&amp;');
+  value.replace(
+    /&(?:amp|quot|lt|gt|#3[489]|#x2[67]);/giu,
+    (entity) => ENTITIES[entity.toLowerCase()] ?? entity,
+  );
+const escapeAttr = (value: string): string =>
+  value
+    .replace(/&/gu, '&amp;')
+    .replace(/"/gu, '&quot;')
+    .replace(/'/gu, '&#39;')
+    .replace(/</gu, '&lt;')
+    .replace(/>/gu, '&gt;');
 
 /**
  * 렌더된 글 본문 HTML 의 `<a href>` 중 게임 링크에만 UTM 을 붙인다(GH-218). 마크다운과 Markdoc,

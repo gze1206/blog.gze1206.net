@@ -33,4 +33,13 @@ describe('GH-218 글 본문 게임 링크', () => {
       decorateGameLinks('<a href="https://itch.io/x">j</a>', { ...ctx, lang: 'en' }),
     ).toContain('&amp;utm_content=en"');
   });
+
+  it('GH-218 AC-5: 따옴표 엔티티가 든 주소와 속성값 안의 > 가 있어도 UTM 을 붙인다', () => {
+    expect(decorateGameLinks('<a href="https://x.itch.io/g?q=it&#39;s">j</a>', ctx)).toBe(
+      `<a href="https://x.itch.io/g?q=it&#39;s&amp;${utm}">j</a>`,
+    );
+    expect(decorateGameLinks('<a title="a>b" href="https://itch.io/x">j</a>', ctx)).toBe(
+      `<a title="a>b" href="https://itch.io/x?${utm}">j</a>`,
+    );
+  });
 });
