@@ -10,6 +10,9 @@ describe('NOR-282 괄호 덧말', () => {
     expect(keepParenthetical('1인 기획·개발(AI 코딩 에이전트 활용)')).toBe(
       `1인 기획·개발(AI${NBSP}코딩${NBSP}에이전트${NBSP}활용)`,
     );
+    expect(keepParenthetical('Solo design and development (with AI coding agents)')).toBe(
+      `Solo design and development (with${NBSP}AI${NBSP}coding${NBSP}agents)`,
+    );
     expect(keepParenthetical('Solo (AI coding agents)')).toBe(
       `Solo (AI${NBSP}coding${NBSP}agents)`,
     );
