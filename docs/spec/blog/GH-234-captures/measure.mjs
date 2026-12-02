@@ -1,4 +1,4 @@
-// 사용: node measure.mjs <base> > out.json  — 페이지 종류별 등장 대상 수와 한 화면 동시 최대 수
+// 사용: node measure.mjs <base URL> <페이지 이름→경로 JSON> > out.json  예: node measure.mjs http://127.0.0.1:4321 '{"home":"/"}'. 페이지 종류별 등장 대상 수와 한 화면 동시 최대 수
 import { chromium } from '@playwright/test';
 const base = process.argv[2];
 const pages = JSON.parse(process.argv[3]);
