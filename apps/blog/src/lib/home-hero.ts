@@ -25,7 +25,7 @@ function mentions(skill: string, text: string): boolean {
  * 홈 "주로 쓰는 것" 칸에 올릴 주력 기술을 공개 데이터에서 고른다(NOR-260 AC-1·AC-2).
  *
  * 점수는 공개된 기술 그룹(제목·항목), 공개 경력과 포트폴리오의 `stack` 에서 그 기술이 언급된
- * 횟수의 합이다. 점수가 높은 순으로 `limit` 개를 고르고, 동점은 `skills` 의 앞쪽(주인장이 정한
+ * 횟수의 합이다. 점수가 높은 순으로 `limit` 개를 고르고, 동점은 `skills` 의 앞쪽(운영자가 정한
  * 순서)이 먼저다. 화면에는 고른 기술을 `skills` 순서로 낸다.
  */
 export function selectCoreSkills(input: {
