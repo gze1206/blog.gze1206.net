@@ -3,7 +3,11 @@
   "version": 1,
   "repo": "gze1206/blog.gze1206.net",
   "issueFlow": {
-    "project": { "owner": "gze1206", "title": "gze1206 개발", "statusField": "Status" },
+    "project": {
+      "owner": "gze1206",
+      "title": "gze1206 개발",
+      "statusField": "Status"
+    },
     "statuses": {
       "backlog": "Backlog",
       "todo": "Todo",
@@ -15,8 +19,16 @@
     "branch": "{type}/gh-{n}-{slug}",
     "requiredLabelGroups": ["area", "type"],
     "labels": [
-      { "name": "area/blog", "color": "1d76db", "description": "apps/blog 블로그" },
-      { "name": "area/workbench", "color": "5319e7", "description": "apps/workbench 워크벤치" },
+      {
+        "name": "area/blog",
+        "color": "1d76db",
+        "description": "apps/blog 블로그"
+      },
+      {
+        "name": "area/workbench",
+        "color": "5319e7",
+        "description": "apps/workbench 워크벤치"
+      },
       {
         "name": "area/contract",
         "color": "0e8a16",
@@ -27,11 +39,70 @@
         "color": "c5def5",
         "description": "저장소 공통(툴체인·CI·repo-tools)"
       },
-      { "name": "type/feature", "color": "a2eeef", "description": "새 기능" },
-      { "name": "type/bug", "color": "d73a4a", "description": "버그 수정" },
-      { "name": "type/content", "color": "fbca04", "description": "글·콘텐츠" },
-      { "name": "type/chore", "color": "bfd4f2", "description": "설정·문서·잡무" },
-      { "name": "type/migration", "color": "d4c5f9", "description": "Linear 에서 이전한 일감" }
+      {
+        "name": "type/feature",
+        "color": "a2eeef",
+        "description": "새 기능"
+      },
+      {
+        "name": "type/bug",
+        "color": "d73a4a",
+        "description": "버그 수정"
+      },
+      {
+        "name": "type/content",
+        "color": "fbca04",
+        "description": "글·콘텐츠"
+      },
+      {
+        "name": "type/chore",
+        "color": "bfd4f2",
+        "description": "설정·문서·잡무"
+      },
+      {
+        "name": "type/migration",
+        "color": "d4c5f9",
+        "description": "Linear 에서 이전한 일감"
+      }
+    ]
+  },
+  "verify": {
+    "command": "pnpm verify"
+  },
+  "protectedPaths": [
+    "packages/content-contract/**",
+    "packages/repo-tools/**",
+    "apps/blog/wrangler.jsonc",
+    ".github/workflows/**"
+  ],
+  "devFlow": {
+    "approval": {
+      "spec": "large",
+      "adr": "user",
+      "merge": "coordinator"
+    },
+    "size": {
+      "smallMaxFiles": 3
+    }
+  },
+  "specAdr": {
+    "path": "docs/spec/{area}/GH-{n}-{slug}.md",
+    "decisionsDir": "docs/decisions"
+  },
+  "tddCycle": {
+    "acPattern": "GH-{n} AC-{ac}",
+    "redCommit": true
+  },
+  "independentReview": {
+    "lenses": ["code", "security", "koDocs"],
+    "maxRounds": 2,
+    "koDocsPaths": [
+      "docs/**",
+      "README.md",
+      "AGENTS.md",
+      "apps/blog/src/content/**/*.md",
+      "apps/blog/src/content/**/*.mdoc",
+      "apps/blog/src/content/profile.json"
     ]
   }
 }

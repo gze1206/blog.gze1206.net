@@ -69,6 +69,14 @@
 
 각 단계(`typecheck`·`lint`·`test`·`build`·`e2e`)는 `pnpm -r --if-present <단계>` 로 패키지마다 자기 디렉터리에서 돈다. CI 는 같은 단계를 GitHub Actions 에서 돌린다([conventions/coding.md](./docs/conventions/coding.md#ci)).
 
+## 개발 하네스
+
+- 이 저장소는 noru-skills 개발 하네스를 따른다. 작업은 `dev-flow` 스킬로 시작한다(대상 판별 → 규모 → 단계). 설정 `.github/noru-harness.json`.
+- 하네스 단계와 이 저장소 규약이 겹치면 다음처럼 읽는다([conventions/workflow.md](./docs/conventions/workflow.md#dev-flow-하네스와의-대응)).
+  - 명세·TDD 증거·검증 명령(`pnpm verify`, `spec:check`, `tdd:evidence`)은 이 저장소의 기존 규약을 그대로 쓴다.
+  - 하네스의 독립 검수(8단계)는 이 저장소의 셀프 리뷰 루프를 대신한다. 마무리 보안 검수는 그대로 한다.
+  - 머지는 상시 허락에 따라 CI 가 모두 통과하면 에이전트가 직접 한다(`devFlow.approval.merge: coordinator`).
+
 ## GitHub 이슈 연동
 
 - 일감은 GitHub 이슈 워크플로를 따른다: `gh-issue-flow` 스킬(noru-skills), 설정 `.github/noru-harness.json`.
