@@ -74,6 +74,13 @@ describe('GH-222 이벤트 판별', () => {
     });
   });
 
+  it('GH-222 AC-4: project_id 는 프로젝트 id 모양일 때만 싣는다', () => {
+    const base = 'https://itch.io/x?utm_source=gze1206.net&utm_medium=portfolio&utm_campaign=';
+    for (const bad of ['Has%20Space', 'a'.repeat(65), 'x%40example.com', '']) {
+      expect(click(base + bad, { location: 'other' })?.params, bad).not.toHaveProperty('project_id');
+    }
+  });
+
   it('GH-222 AC-4: 접미사만 닮은 호스트와 다른 외부 링크는 게임 링크가 아니다', () => {
     expect(click('https://evil-itch.io/x')).toBeNull();
     expect(click('https://itch.io.evil.test/x')).toBeNull();
