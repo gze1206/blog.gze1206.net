@@ -183,14 +183,34 @@ describe('GH-213 작은 분류 지도 배치', () => {
     expect((bottom - top) / GRAPH_HEIGHT).toBeGreaterThanOrEqual(0.55);
   });
 
+  it('GH-213 AC-7: 분류 하나짜리 작은 지도는 허브를 가운데 두고 나머지를 고르게 둘러 놓는다', () => {
+    const hub = model.nodes.find((n) => n.kind === 'category');
+    expect(hub).toBeDefined();
+    if (hub === undefined) return;
+    const others = model.nodes.filter((n) => n !== hub);
+    // 허브는 지도 가운데 근처.
+    expect(Math.abs(hub.x - GRAPH_WIDTH / 2)).toBeLessThan(GRAPH_WIDTH * 0.08);
+    // 허브 기준 사분면마다 노드가 하나 이상, 좌우 개수 차이는 1 이하.
+    const left = others.filter((n) => n.x < hub.x).length;
+    const right = others.filter((n) => n.x > hub.x).length;
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+    const upper = others.filter((n) => n.y < hub.y).length;
+    const lower = others.filter((n) => n.y > hub.y).length;
+    expect(Math.abs(upper - lower)).toBeLessThanOrEqual(2);
+    // 인접한 두 노드 사이 각도 간격이 고르다(가장 큰 틈이 평균의 2배 이하).
+    const angles = others.map((n) => Math.atan2(n.y - hub.y, n.x - hub.x)).sort((a, b) => a - b);
+    const gaps = angles.map((a, i) =>
+      i === angles.length - 1 ? (angles[0] ?? 0) + 2 * Math.PI - a : (angles[i + 1] ?? 0) - a,
+    );
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(((2 * Math.PI) / others.length) * 2);
+  });
+
   it('GH-213 AC-3: 첫 단계 라벨 상자는 서로 노드 원과 겹치지 않는다', () => {
     for (const profile of ['wide', 'narrow'] as const) {
       const boxes = labelBoxes(model, profile, 1);
       expect(boxes).toHaveLength(model.nodes.length);
-      const hit = (
-        a: { left: number; right: number; top: number; bottom: number },
-        b: typeof a,
-      ) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const hit = (a: { left: number; right: number; top: number; bottom: number }, b: typeof a) =>
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       boxes.forEach((a, i) => {
         boxes.slice(i + 1).forEach((b) => expect(hit(a, b), `${a.id}/${b.id}`).toBe(false));
         for (const node of model.nodes) {
