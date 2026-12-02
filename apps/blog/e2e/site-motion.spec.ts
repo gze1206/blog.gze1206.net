@@ -105,7 +105,7 @@ test.describe('스크롤 등장', () => {
     await expect(card).toBeAttached();
     expect(
       await card.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).f),
-    ).toBe(32);
+    ).toBe(22);
     // 천천히 끝까지 내리면 모두 풀린다. 끝난 요소에는 속성·지연·진행 중 애니메이션이 남지 않는다.
     await page.evaluate(async () => {
       for (let y = 0; y <= document.documentElement.scrollHeight; y += 200) {
@@ -140,12 +140,8 @@ test.describe('스크롤 등장', () => {
   });
 
   test('GH-230 AC-7 글 본문 블록과 상세 화면 요소가 종류별로 대기한다', async ({ page }) => {
-    await page.goto('/blog');
-    const href = await page
-      .locator('article[data-morph-href]')
-      .first()
-      .getAttribute('data-morph-href');
-    await page.goto(href ?? '/blog');
+    // 소제목이 여럿 있는 긴 글로 간다(첫 글은 본문이 짧아 첫 화면 아래 대상이 없을 수 있다).
+    await page.goto('/blog/c-9-0-record-type');
     const kinds = await page
       .locator('[data-reveal-kind]')
       .evaluateAll((nodes) => [

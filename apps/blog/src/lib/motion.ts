@@ -5,7 +5,7 @@
  * 만든다. 값은 NOR-275 에서 부드럽게 다시 맞췄다(들어올 때 길게 감속하고 나갈 때는 짧게).
  */
 export const MOTION = {
-  duration: { fast: 180, base: 320, slow: 480, exit: 200, reveal: 800 },
+  duration: { fast: 180, base: 320, slow: 480, exit: 200, reveal: 650 },
   ease: {
     standard: 'cubic-bezier(0.33, 1, 0.68, 1)',
     emphasized: 'cubic-bezier(0.16, 1, 0.3, 1)',
@@ -14,17 +14,17 @@ export const MOTION = {
     spring:
       'linear(0, 0.091, 0.282, 0.492, 0.676, 0.818, 0.916, 0.977, 1.011, 1.025, 1.028, 1.025, 1.02, 1.014, 1.009, 1.005, 1.002, 1, 1, 0.999, 0.999, 0.999, 1)',
   },
-  distance: { sm: 8, md: 16, reveal: 32 },
+  distance: { sm: 8, md: 16, reveal: 22 },
   /**
    * 관찰자 방식 등장(GH-230). 요소가 화면 아래쪽에 닿으면 시간으로 도는 전환을 건다.
    * 스크립트가 없거나 관찰이 실패하면 속성이 붙지 않으므로 처음부터 보인다.
    */
   reveal: {
-    scale: 0.96,
+    scale: 0.97,
     /** 화면 아래 가장자리에서 이만큼 들어와야 연출을 시작한다(%). */
     triggerInsetPercent: 15,
     settleAbovePercent: 50,
-    staggerStep: 90,
+    staggerStep: 70,
     staggerMax: 5,
     /** 이 시간이 지나면 대기 중인 요소를 모두 푼다(관찰이 끝내 오지 않는 경우의 안전망). */
     failsafeMs: 6000,
@@ -41,37 +41,27 @@ export interface RevealGroup {
 }
 
 /**
- * 스크롤 등장 대상과 연출 종류(GH-230). 먼저 나온 묶음이 우선한다. 캐러셀 안은 스크립트가 걸러 낸다.
- * `up` 은 제목·소개·본문, `scale` 은 이미지·표·코드 같은 덩어리, `left`·`right` 는 좌우로 놓인 요소다.
+ * 스크롤 등장 대상과 연출 종류(GH-230, 절제 GH-234). 먼저 나온 묶음이 우선한다. 캐러셀 안은 스크립트가 걸러 낸다.
+ * 한 화면에서 개별로 움직이는 단위를 줄이려고 문단·목록 항목·코드·표 같은 작은 요소는 넣지 않는다.
+ * 섹션 제목(`up`), 카드 묶음(`up`·`scale` 순차), 대표 미디어(`scale`), 좌우 배치 블록(`left`·`right`)만 남긴다.
  */
 export const REVEAL_GROUPS: readonly RevealGroup[] = [
   { selector: '.detail-nav__card--next', kind: 'right' },
   { selector: '.detail-nav__card', kind: 'left' },
-  { selector: '.career-entry__period', kind: 'left' },
   { selector: '.portfolio-list > li', kind: 'up', stagger: true },
   { selector: '.related-list > li', kind: 'up', stagger: true },
   { selector: '.career-timeline > li', kind: 'up', stagger: true },
   { selector: 'article.border-b', kind: 'up', stagger: true },
   { selector: '.media-grid__item', kind: 'scale', stagger: true },
   { selector: '.detail__cover', kind: 'scale' },
-  {
-    selector:
-      ':is(.post-body, .post-body > article) > :is(figure, img, pre, table, .block-callout, .mermaid-container, .block-bookmark, .block-github-card)',
-    kind: 'scale',
-  },
+  { selector: ':is(.post-body, .post-body > article) > :is(figure, img)', kind: 'scale' },
   { selector: '.home-section__heading', kind: 'up' },
-  { selector: '.home-section__action', kind: 'up' },
   { selector: '.detail__title', kind: 'up' },
-  { selector: '.detail__prose', kind: 'up' },
-  { selector: '.task-list', kind: 'up' },
   { selector: '.meta-panel', kind: 'up' },
-  {
-    selector: ':is(.post-body, .post-body > article) > :is(h2, h3, h4, p, ul, ol, blockquote, hr)',
-    kind: 'up',
-  },
+  { selector: ':is(.post-body, .post-body > article) > h2', kind: 'up' },
 ];
 
-/** 같은 묶음 안에서 `index` 번째 항목의 등장 지연(ms). 간격은 일정하고 5번째에서 멈춘다. */
+/** 같은 묶음 안에서 `index` 번째 항목의 등장 지연(ms). 간격은 일정하고 6번째(인덱스 5)에서 멈춰 그 뒤는 같은 시점에 낸다. */
 export function revealStagger(index: number): number {
   const { staggerStep, staggerMax } = MOTION.reveal;
   return Math.min(Math.max(Math.trunc(index), 0), staggerMax) * staggerStep;

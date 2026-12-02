@@ -1,0 +1,110 @@
+{
+  "d1366 home": {
+    "total": 4,
+    "perScreen": 4,
+    "kinds": {
+      "up": 4
+    }
+  },
+  "d1366 blog-list": {
+    "total": 1,
+    "perScreen": 1,
+    "kinds": {
+      "up": 1
+    }
+  },
+  "d1366 post": {
+    "total": 27,
+    "perScreen": 8,
+    "kinds": {
+      "up": 21,
+      "scale": 6
+    }
+  },
+  "d1366 portfolio-list": {
+    "total": 3,
+    "perScreen": 3,
+    "kinds": {
+      "up": 3
+    }
+  },
+  "d1366 portfolio-detail": {
+    "total": 7,
+    "perScreen": 5,
+    "kinds": {
+      "up": 5,
+      "left": 1,
+      "right": 1
+    }
+  },
+  "d1366 about": {
+    "total": 8,
+    "perScreen": 6,
+    "kinds": {
+      "up": 4,
+      "left": 4
+    }
+  },
+  "d1366 career": {
+    "total": 2,
+    "perScreen": 2,
+    "kinds": {
+      "left": 1,
+      "right": 1
+    }
+  },
+  "m390 home": {
+    "total": 4,
+    "perScreen": 4,
+    "kinds": {
+      "up": 4
+    }
+  },
+  "m390 blog-list": {
+    "total": 1,
+    "perScreen": 1,
+    "kinds": {
+      "up": 1
+    }
+  },
+  "m390 post": {
+    "total": 27,
+    "perScreen": 6,
+    "kinds": {
+      "up": 21,
+      "scale": 6
+    }
+  },
+  "m390 portfolio-list": {
+    "total": 5,
+    "perScreen": 2,
+    "kinds": {
+      "up": 5
+    }
+  },
+  "m390 portfolio-detail": {
+    "total": 7,
+    "perScreen": 5,
+    "kinds": {
+      "up": 5,
+      "left": 1,
+      "right": 1
+    }
+  },
+  "m390 about": {
+    "total": 10,
+    "perScreen": 6,
+    "kinds": {
+      "up": 5,
+      "left": 5
+    }
+  },
+  "m390 career": {
+    "total": 2,
+    "perScreen": 2,
+    "kinds": {
+      "left": 1,
+      "right": 1
+    }
+  }
+}

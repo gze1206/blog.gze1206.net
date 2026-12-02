@@ -3827,7 +3827,7 @@ img.related-card__thumb {
   --motion-duration-base: 320ms;
   --motion-duration-slow: 480ms;
   --motion-duration-exit: 200ms;
-  --motion-duration-reveal: 800ms;
+  --motion-duration-reveal: 650ms;
   --motion-ease-standard: cubic-bezier(0.33, 1, 0.68, 1);
   --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-ease-glide: cubic-bezier(0.3, 0, 0, 1);
@@ -3859,8 +3859,8 @@ img.related-card__thumb {
   );
   --motion-distance-sm: 8px;
   --motion-distance-md: 16px;
-  --motion-distance-reveal: 32px;
-  --reveal-scale: 0.96;
+  --motion-distance-reveal: 22px;
+  --reveal-scale: 0.97;
 }
 /* `linear()` 이징을 모르는 브라우저(Safari 17.2 미만 등)는 var() 가 계산 시점에 무효가 되어 전환·애니메이션 선언
    전체가 사라진다. 그런 브라우저에서는 같은 쓰임에 감속 곡선을 대신 쓴다. */
