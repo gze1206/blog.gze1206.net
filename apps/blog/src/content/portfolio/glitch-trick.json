@@ -1,10 +1,10 @@
 {
   "title": "Glitch Trick",
   "summary": "[Bezi jam #15](https://itch.io/jam/bezi-jam-15)에 출품하려고 만든 웹 게임입니다. 테마인 UNREAL과 BLUEPRINT에 맞춰, 모든 플레이어가 같은 노드를 받아 매 라운드 연결하며 자신의 손패를 변조합니다. 일반적인 트릭테이킹에 블러핑과 심리전, 추리 요소를 더했습니다.",
-  "role": "기획·개발·플레이테스트",
+  "role": "기획·구현 지시·플레이테스트",
   "period": "2026.11 – 2026.11",
-  "tagline": "[Bezi jam #15](https://itch.io/jam/bezi-jam-15) 출품작으로, 노드로 손패를 변조하는 트릭테이킹 웹 게임을 기획·개발했습니다.",
-  "team": "1인 개발",
+  "tagline": "[Bezi jam #15](https://itch.io/jam/bezi-jam-15) 출품작으로, 노드로 손패를 변조하는 트릭테이킹 웹 게임을 기획하고, 구현은 AI 코딩 에이전트에 지시해 만들었습니다.",
+  "team": "1인 기획·개발(AI 코딩 에이전트 활용)",
   "achievement": "혼자 봇 3명과 연습하거나 친구와 최대 4인이 온라인으로 플레이할 수 있는 공개판을 itch.io에 게시했습니다.",
   "priority": 4,
   "cases": [
@@ -16,11 +16,11 @@
       "result": "자신의 손패를 어떻게 변조할지와 상대의 변조를 의심할지를 함께 판단하는 트릭테이킹 게임으로 완성해 itch.io에 공개했습니다."
     },
     {
-      "title": "혼자서도 플레이테스트를 반복할 수 있는 웹 게임 제작",
-      "situation": "잼 기간에 1인으로 기획과 개발을 진행했습니다. 변조와 검사가 점수에 미치는 영향을 확인하려면 같은 조건에서 여러 판을 반복할 수 있어야 했고, 공개판에서는 인원을 다 채우기 어려운 상황에도 게임을 시작할 수 있어야 했습니다.",
-      "task": "반복 가능한 규칙 검증 방법을 마련하고, 혼자 또는 친구와 브라우저에서 바로 플레이하는 흐름을 구현해야 했습니다.",
-      "action": "규칙 엔진을 시드 기반의 순수 모듈로 만들고 수천 판의 봇 시뮬레이션을 돌려 규칙을 조정했습니다. Claude와 Codex를 활용해 구현을 진행하면서 기획과 플레이테스트를 직접 맡았습니다. 온라인 방은 빈자리를 봇으로 채우고, 종료 후 리캡에서 각 라운드의 변조와 검사 결과를 확인할 수 있게 했습니다.",
-      "result": "공개판에서는 혼자서도 친구와도 온라인으로 바로 게임을 시작할 수 있습니다. 종료 후 리캡에서는 플레이 중에 숨겨졌던 카드 변조와 검사 결과를 되짚을 수 있습니다."
+      "title": "봇 시뮬레이션으로 규칙을 조정하고 혼자서도 바로 시작할 수 있는 웹 게임",
+      "situation": "잼 기간에 혼자 기획하고, 구현은 AI 코딩 에이전트에 지시해 진행했습니다. 변조와 검사가 승패에 미치는 영향을 같은 조건에서 되풀이해 확인해야 했고, 공개판은 인원이 모자라도 시작할 수 있어야 했습니다.",
+      "task": "규칙을 같은 조건에서 반복 검증할 방법과 혼자 또는 친구와 브라우저에서 바로 플레이하는 흐름이 필요했습니다.",
+      "action": "규칙 엔진은 시드 기반 순수 모듈입니다. 조건당 1,500판, 고정 시드의 봇 시뮬레이션으로 변조를 쓴 좌석과 쓰지 않은 좌석의 승률 차와 스캔 적중률(목표 35~65%)을 기준 삼아 규칙을 조정했습니다. 그 결과 쓸모없던 SIPHON 페이로드를 MEDIAN으로 바꿨고, 최대 12까지 오르던 BOOST 증폭에 상한 9를 뒀습니다. 또 값 기반 트리거와 승패를 바꾸는 페이로드가 각각 최소 하나씩 배분되도록 보장했습니다. 온라인 방의 빈자리는 봇이 채우고, 종료 후 리캡에서 각 라운드의 변조와 검사 결과를 확인할 수 있습니다.",
+      "result": "측정한 지표를 근거로 규칙을 고쳐 가며 잼 기간 안에 공개판을 냈고, 인원이 모자라도 봇과 함께 바로 시작할 수 있게 했습니다. 다만 제출한 최종 빌드를 10조건 × 1,500판으로 재측정하니 변조를 쓰는 쪽의 우위가 다시 커져 있었습니다. 한 좌석만 변조를 허용하면 그 좌석의 승률이 59.4%였고, 나머지는 허용하고 그 좌석만 금지하면 6.4%였습니다. 변조 여부가 승률을 크게 갈랐으나, 제출 후 수정을 금지하는 잼 규칙 때문에 고치지 못하고 그대로 제출했습니다."
     }
   ],
   "stack": ["TypeScript", "Three.js", "Peer.js"],
@@ -47,21 +47,23 @@
   ],
   "highlights": [
     "트릭테이킹 규칙과 노드로 카드를 변조·검사하는 시스템 기획",
-    "시드 기반 규칙 엔진과 봇 시뮬레이션으로 규칙 조정",
+    "시드 기반 규칙 엔진과 고정 시드 봇 시뮬레이션으로 규칙 조정",
     "빈자리를 봇이 채우는 온라인 방과 종료 후 리캡 제작",
-    "Claude·Codex를 활용한 구현",
+    "기획·규칙 결정·플레이테스트를 맡고, 구현은 AI 코딩 에이전트(Claude Code, Codex)에 지시",
+    "itch 페이지에 AI 사용 공개",
     "플레이테스트로 검수"
   ],
   "thumbnail": "/img/portfolio/desktop-en-compiler-26541cc2b2ea3e0a.webp",
   "en": {
     "title": "Glitch Trick",
     "summary": "A web game made for [Bezi jam #15](https://itch.io/jam/bezi-jam-15). Themed around UNREAL and BLUEPRINT, every player receives the same nodes and connects them each round to alter their own hand. It adds bluffing, psychology and deduction to classic trick-taking.",
-    "role": "Design, development and playtesting",
+    "role": "Design, implementation direction and playtesting",
     "highlights": [
       "Designed the trick-taking rules and the node alteration and scan system",
-      "Tuned the rules with a seeded rules engine and bot simulations",
+      "Tuned the rules with a seeded rules engine and fixed-seed bot simulations",
       "Built online rooms where bots fill empty seats, and the end-of-match recap",
-      "Implemented the game with Claude and Codex",
+      "Led design, rule decisions and playtesting; directed AI coding agents (Claude Code, Codex) to write the code",
+      "Disclosed the AI use on the itch page",
       "Reviewed the result through playtesting"
     ],
     "cases": [
@@ -73,15 +75,15 @@
         "result": "The entry shipped on itch.io as a trick-taking game about deciding how to alter your own hand and when to suspect an opponent."
       },
       {
-        "title": "Building a browser game that a solo developer could playtest repeatedly",
-        "situation": "I was the sole developer during the jam. Tuning how alterations and scans affect scoring required repeatable games under the same conditions, and the public build needed to start even when fewer than four people joined.",
-        "task": "I needed a repeatable way to validate the rules and a browser flow for playing solo or with friends right away.",
-        "action": "I made the rules engine a seeded, pure module and tuned the rules with thousands of simulated bot games. I used Claude and Codex during implementation while handling design and playtesting myself. In online rooms, bots fill empty seats, and the recap after a match shows the alterations and scan results from the match.",
-        "result": "Empty seats are filled by bots, so the released build can start online games solo or with friends. The recap lets players look back at the alterations and scans that were hidden during play."
+        "title": "A web game whose rules were tuned with bot simulations and that you can start solo right away",
+        "situation": "During the jam I designed the game alone and had AI coding agents write the code on my instructions. I had to repeatedly check, under identical conditions, how alterations and scans affect who wins, and the public build needed to start even when fewer than four people joined.",
+        "task": "I needed a way to re-verify the rules under the same conditions, and a flow for playing solo or with friends in the browser right away.",
+        "action": "The rules engine is a seeded, pure module. I tuned the rules with fixed-seed bot simulations of 1,500 games per condition, measuring the win-rate gap between seats that altered cards and seats that did not, along with the scan hit rate (target: 35 to 65%) as tuning benchmarks. As a result, I replaced the useless SIPHON payload with MEDIAN and capped BOOST amplification at 9 (it had climbed as high as 12). I also guaranteed the allocation of at least one value-based trigger and at least one outcome-changing payload. In online rooms, bots fill empty seats, and the recap after a match shows the alterations and scan results from each round.",
+        "result": "Guided by the measured metrics, I adjusted the rules and shipped the public build within the jam, and it can start right away with bots when players are missing. However, when I re-measured the submitted final build (10 conditions of 1,500 games each), the advantage of altering cards had grown again. When only one seat was allowed to alter cards, that seat won 59.4% of games. When only that seat was barred from altering while the others could, it won 6.4%. Whether a seat altered cards largely decided its win rate, but the jam rules forbid changes after submission, so I submitted it unchanged."
       }
     ],
-    "tagline": "An entry for [Bezi jam #15](https://itch.io/jam/bezi-jam-15), a browser trick-taking game where you alter your hand with nodes. I designed and built it.",
-    "team": "Solo",
+    "tagline": "An entry for [Bezi jam #15](https://itch.io/jam/bezi-jam-15), a browser trick-taking game where you alter your hand with nodes. I designed it and had AI coding agents write the code on my instructions.",
+    "team": "Solo design and development (with AI coding agents)",
     "achievement": "Published a build on itch.io that supports solo practice against three bots or online play for up to four players."
   }
 }
