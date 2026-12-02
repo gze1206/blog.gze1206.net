@@ -977,6 +977,7 @@ summary:focus-visible {
 }
 
 .portfolio-card {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--theme-border);
   border-radius: 0.9rem;
@@ -1837,7 +1838,7 @@ pre.astro-code:hover > .code-copy-btn {
     box-shadow var(--motion-duration-base) var(--motion-ease-standard);
 }
 
-.block-bookmark:hover {
+a.block-bookmark:hover {
   border-color: var(--theme-muted);
   box-shadow: 0 1px 3px rgb(var(--theme-shadow) / 0.09);
 }
@@ -1934,7 +1935,7 @@ pre.astro-code:hover > .code-copy-btn {
     box-shadow var(--motion-duration-base) var(--motion-ease-standard);
 }
 
-.block-github:hover {
+a.block-github:hover {
   border-color: var(--theme-muted);
   box-shadow: 0 1px 3px rgb(var(--theme-shadow) / 0.09);
 }
@@ -3097,6 +3098,43 @@ pre.astro-code:hover > .code-copy-btn {
   color: var(--theme-body);
   line-height: 1.85;
   word-break: keep-all;
+}
+
+/* 카드 전체 클릭(NOR-281): 제목·'자세히 보기' 링크를 가장 가까운 position: relative 조상(카드·슬라이드)
+   전체로 늘린다. 링크 안에 링크를 두지 않고도 카드 어디를 눌러도 이동한다. */
+.stretched-link::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: '';
+}
+
+/* 포커스 표시는 늘어난 링크 자신이 아니라 카드·슬라이드 전체에 그린다. */
+.stretched-link:focus-visible {
+  outline: none;
+}
+
+.portfolio-card:has(.stretched-link:focus-visible) {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+}
+
+.portfolio-hero__slide:has(.stretched-link:focus-visible) {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: -3px;
+}
+
+/* 카드 안의 다른 상호작용(본문·외부 링크, 캐러셀 버튼)은 덮개 위에서 따로 동작한다. */
+.portfolio-card :is(a, button):not(.stretched-link),
+.portfolio-hero__slide :is(a, button):not(.stretched-link) {
+  position: relative;
+  z-index: 2;
+}
+
+.portfolio-hero__slide:hover .stretched-link {
+  color: var(--theme-accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
 /* 포트폴리오 본문에서 마크다운 링크가 만든 <a>. 카드 전체가 링크인 곳에는 쓰지 않는다. */

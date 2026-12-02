@@ -79,7 +79,10 @@ const en = lang === 'en';
                     .join(' · ')}
                 </p>
               )}
-              <a class="home-text-link" href={localizePath(lang, `/portfolio/${entry.id}`)}>
+              <a
+                class="home-text-link stretched-link"
+                href={localizePath(lang, `/portfolio/${entry.id}`)}
+              >
                 {en ? 'Project details →' : '프로젝트 자세히 보기 →'}
               </a>
             </div>
