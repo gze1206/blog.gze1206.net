@@ -26,7 +26,9 @@ const run = async (base, combo) => {
   await page.waitForTimeout(800);
   const target = await page.evaluateHandle(
     ([selectors, height]) =>
-      [...document.querySelectorAll(selectors)].find((el) => el.getBoundingClientRect().top > height + 40),
+      [...document.querySelectorAll(selectors)].find(
+        (el) => el.getBoundingClientRect().top > height + 40,
+      ),
     [`[data-reveal="pending"], ${SELECTORS}`, combo.height],
   );
   const top = await target.evaluate((el) => el.getBoundingClientRect().top + scrollY);
@@ -38,7 +40,9 @@ const run = async (base, combo) => {
       const style = getComputedStyle(el);
       return {
         opacity: Number(Number(style.opacity).toFixed(2)),
-        offset: Math.round(new DOMMatrixReadOnly(style.transform).f + new DOMMatrixReadOnly(style.transform).e),
+        offset: Math.round(
+          new DOMMatrixReadOnly(style.transform).f + new DOMMatrixReadOnly(style.transform).e,
+        ),
       };
     });
     series.push({ t, ...state });
@@ -54,7 +58,10 @@ const run = async (base, combo) => {
     const t = Date.now() - started;
     if (scrolled < lead) {
       scrolled = Math.min(lead, (t / 1000) * 700);
-      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), goal - lead + scrolled);
+      await page.evaluate(
+        (y) => window.scrollTo({ top: y, behavior: 'instant' }),
+        goal - lead + scrolled,
+      );
     }
     if (Math.round(t / 100) * 100 === t || t % 100 < 25) await sample(Math.round(t / 100) * 100);
     for (const mark of [...frameAt]) {
