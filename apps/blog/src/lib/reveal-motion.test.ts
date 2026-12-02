@@ -163,6 +163,15 @@ describe('GH-230 CSS 안전', () => {
   });
 });
 
+describe('GH-230 가로 넘침', () => {
+  it('GH-230 AC-7: 좌우 슬라이드가 대기하는 동안 문서가 가로로 넘치지 않게 가로만 자른다', () => {
+    const rule = ruleBody(
+      "html:has([data-reveal='pending'][data-reveal-kind='left'], [data-reveal='pending'][data-reveal-kind='right'])",
+    );
+    expect(rule).toMatch(/overflow-x:\s*clip/u);
+  });
+});
+
 describe('GH-230 PageMotion', () => {
   const script = source('../components/PageMotion.astro');
 
