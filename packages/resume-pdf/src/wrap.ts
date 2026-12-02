@@ -7,11 +7,11 @@
 /** 통째로 넘기는 단어의 최대 길이. 이보다 길면 글자 단위로 끊는다. */
 const MAX_WORD = 24;
 /** 괄호로 묶은 덧말이 이 길이 이하이면 괄호 안에서 줄을 바꾸지 않는다(NOR-282). */
-const MAX_PAREN = 20;
+const MAX_PAREN = 24;
 /** 줄 머리에 오면 안 되는 문장부호(금칙). 넘치면 앞 글자와 함께 다음 줄로 간다. */
 const NO_LINE_START = /^[,.;:!?)\]}”’、。]$/u;
 
-/** 20자 이하 괄호 덧말 안의 공백 위치(글자 단위). 이 공백에서는 줄을 바꾸지 않는다. */
+/** 24자 이하 괄호 덧말 안의 공백 위치(글자 단위). 이 공백에서는 줄을 바꾸지 않는다. */
 function keptSpaces(chars: string[]): boolean[] {
   const kept = chars.map(() => false);
   const open: number[] = [];
