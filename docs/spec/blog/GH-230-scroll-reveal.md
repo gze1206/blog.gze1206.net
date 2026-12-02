@@ -1,7 +1,7 @@
 ---
 issue: GH-230
 title: 스크롤 등장 연출을 요소 성격별로 분명하게 강화한다
-status: in-progress
+status: done
 ---
 
 # GH-230 — 스크롤 등장 연출 강화
