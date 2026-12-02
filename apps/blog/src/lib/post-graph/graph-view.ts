@@ -256,3 +256,24 @@ export function toScreenAnchor(
     r: node.r * t.k * scale,
   };
 }
+
+/**
+ * 지도 노드 라벨을 지금 어떻게 그릴지 정한다 (GH-213).
+ * 호버·선택으로 이웃이 아니라 흐려진 노드도 이름은 읽혀야 하므로 `dim` 은 지우지 않고 흐리게만 한다.
+ * 필터에서 빠진 노드와 아직 자리가 나지 않은 라벨만 숨긴다.
+ */
+export function labelState(input: {
+  /** 라벨이 처음 보이는 확대 배율(0 이면 호버·포커스 때만). */
+  readonly placementZoom: number;
+  /** 지금 확대 단계. */
+  readonly tier: number;
+  /** 호버·포커스·선택 중인 노드. */
+  readonly forced: boolean;
+  readonly filteredOut: boolean;
+  readonly dim: boolean;
+}): 'show' | 'dim' | 'hide' {
+  if (input.forced) return 'show';
+  if (input.filteredOut) return 'hide';
+  if (input.placementZoom === 0 || input.placementZoom > input.tier) return 'hide';
+  return input.dim ? 'dim' : 'show';
+}

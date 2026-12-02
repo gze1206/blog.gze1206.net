@@ -33,6 +33,11 @@ const COLLISION_PASSES = 80;
 const MAX_STEP = 14;
 const REPEL_RANGE = 170;
 const ISOLATE_SPACING = 30;
+/** 노드가 적을 때 라벨이 들어갈 여백: 좌우 글자 폭 절반, 아래 한 줄. */
+const SMALL_INSET_X = 64;
+/** 노드가 적을 때 영역에 맞춰 키우는 상한. 힘 배치는 작은 군집을 아주 촘촘하게 모은다. */
+const SMALL_MAX_GROW = 6;
+const SMALL_INSET_BOTTOM = 34;
 
 function hash(text: string): number {
   let value = 2166136261;
@@ -178,24 +183,30 @@ export function layoutNodes(input: LayoutInput): LayoutResult {
     }
   }
 
-  // 글이 적으면 배치가 가운데 한 점에 모여 캔버스 대부분이 빈다. 모양은 그대로 두고 균일하게
-  // 키워 영역을 채운다(상한을 둔다. 많은 글은 이미 영역을 채우므로 키우지 않는다).
+  // 글이 적으면 배치가 가운데 한 점에 모여 캔버스 대부분이 빈다. 노드가 적을 때는 가로·세로를 따로
+  // 영역에 맞춰 키워 한쪽에 빈 공간이 몰리지 않게 한다. 라벨이 노드 아래에 붙으므로 아래쪽과 좌우에
+  // 라벨 몫의 여백을 남긴다. 많은 글은 이미 영역을 채우므로 균일하게 조금만 키운다.
   if (connected.length > 1) {
     const left = Math.min(...connected.map((n) => (x[n] ?? 0) - (radius[n] ?? 0)));
     const right = Math.max(...connected.map((n) => (x[n] ?? 0) + (radius[n] ?? 0)));
     const top = Math.min(...connected.map((n) => (y[n] ?? 0) - (radius[n] ?? 0)));
     const bottom = Math.max(...connected.map((n) => (y[n] ?? 0) + (radius[n] ?? 0)));
-    const grow = Math.min(
-      connected.length <= 12 ? 3 : 1.6,
-      regionW / Math.max(right - left, 1),
-      regionH / Math.max(bottom - top, 1),
-    );
-    if (grow > 1) {
+    const small = connected.length <= 12;
+    const inset = small ? { x: SMALL_INSET_X, top: 0, bottom: SMALL_INSET_BOTTOM } : null;
+    const fitW = regionW - (inset === null ? 0 : inset.x * 2);
+    const fitH = regionH - (inset === null ? 0 : inset.bottom);
+    const growX = Math.min(small ? SMALL_MAX_GROW : 1.6, fitW / Math.max(right - left, 1));
+    const growY = Math.min(small ? SMALL_MAX_GROW : 1.6, fitH / Math.max(bottom - top, 1));
+    const gx = small ? Math.max(growX, 1) : Math.max(Math.min(growX, growY), 1);
+    const gy = small ? Math.max(growY, 1) : gx;
+    if (gx > 1 || gy > 1) {
       const midX = (left + right) / 2;
       const midY = (top + bottom) / 2;
+      const centreX = region.left + regionW / 2;
+      const centreY = region.top + (inset === null ? regionH / 2 : fitH / 2);
       for (const node of connected) {
-        x[node] = region.left + regionW / 2 + ((x[node] ?? 0) - midX) * grow;
-        y[node] = region.top + regionH / 2 + ((y[node] ?? 0) - midY) * grow;
+        x[node] = centreX + ((x[node] ?? 0) - midX) * gx;
+        y[node] = centreY + ((y[node] ?? 0) - midY) * gy;
         clamp(node);
       }
     }
