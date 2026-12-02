@@ -7,7 +7,8 @@ const NBSP = ' ';
  * 20자를 넘는 덧말과 짝이 맞지 않는 괄호는 건드리지 않는다.
  */
 export function keepParenthetical(text: string): string {
-  return text.replaceAll(/\(([^()]{0,20})\)/gu, (group, inner: string) =>
-    inner.length <= MAX_PAREN ? `(${inner.replaceAll(/\s+/gu, NBSP)})` : group,
+  return text.replaceAll(
+    new RegExp(`\\(([^()]{0,${MAX_PAREN}})\\)`, 'gu'),
+    (_group, inner: string) => `(${inner.replaceAll(/\s+/gu, NBSP)})`,
   );
 }
