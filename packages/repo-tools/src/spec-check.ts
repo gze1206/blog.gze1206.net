@@ -5,9 +5,9 @@ export interface AcceptanceCriterion {
   readonly specPath: string;
 }
 
-const TICKET_IN_FILENAME = /(?:^|\/)(NOR-\d+)-[^/]*\.md$/u;
+const TICKET_IN_FILENAME = /(?:^|\/)((?:NOR|GH)-\d+)-[^/]*\.md$/u;
 const CRITERION_LINE = /^\s*-\s+\*\*(AC-\d+)\*\*(\s*\(manual\))?/gmu;
-const REFERENCE = /\b(NOR-\d+) (AC-\d+)\b/gu;
+const REFERENCE = /\b((?:NOR|GH)-\d+) (AC-\d+)\b/gu;
 
 export function parseSpecCriteria(specPath: string, markdown: string): AcceptanceCriterion[] {
   const ticket = TICKET_IN_FILENAME.exec(specPath)?.[1];
