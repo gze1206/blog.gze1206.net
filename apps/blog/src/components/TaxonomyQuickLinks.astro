@@ -32,10 +32,12 @@ const rows = [
 
 {
   rows.length > 0 && (
-    <section class="taxonomy-quick" aria-label="카테고리와 시리즈로 바로 가기">
+    <div class="taxonomy-quick">
       {rows.map((row) => (
-        <div class="taxonomy-quick__row">
-          <h2 class="taxonomy-quick__title">{row.title}</h2>
+        <section class="taxonomy-quick__row" aria-labelledby={`topics-quick-${row.id}`}>
+          <h2 id={`topics-quick-${row.id}`} class="taxonomy-quick__title">
+            {row.title}
+          </h2>
           <ul class="taxonomy-quick__list">
             {row.items.map((item) => (
               <li>
@@ -49,8 +51,8 @@ const rows = [
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       ))}
-    </section>
+    </div>
   )
 }
