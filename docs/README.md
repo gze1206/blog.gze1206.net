@@ -8,7 +8,7 @@
 
 ## 작업 규약 (conventions/)
 
-- **[conventions/commits.md](./conventions/commits.md)** — 커밋 메시지 규약 (gitmoji + Conventional Commits + Linear ID).
+- **[conventions/commits.md](./conventions/commits.md)** — 커밋 메시지 규약 (gitmoji + Conventional Commits + 이슈 번호).
 - **[conventions/branch-pr.md](./conventions/branch-pr.md)** — 브랜치·PR 전략 (일감 단위 브랜치 + PR).
 - **[conventions/coding.md](./conventions/coding.md)** — 코딩 컨벤션 (TS strict, 모노레포 구조·의존 방향, 린트·포맷, 테스트, CI).
 - **[conventions/content-a11y-seo.md](./conventions/content-a11y-seo.md)** — 콘텐츠 계약·접근성(WCAG AA)·SEO 기본기.
@@ -24,9 +24,10 @@
 
 ## 원본 일감 (Source of Truth)
 
-일감의 최신 상태·상세는 Linear를 따릅니다. 이 문서들은 순서·맥락을 사람이 읽기 쉽게 정리한 사본입니다.
+일감의 최신 상태·상세는 GitHub Issues 를 따릅니다(2026-12-02 이전 일감은 Linear 기록). 이 문서들은 순서·맥락을 사람이 읽기 쉽게 정리한 사본입니다.
 
-- Linear 프로젝트: **[Blog v4 — gze1206.net](https://linear.app/noru-kim/project/6b1bec66-83eb-42f2-b910-ef84ca522d3d)** (팀 `NOR`)
+- GitHub 이슈: **[gze1206/blog.gze1206.net](https://github.com/gze1206/blog.gze1206.net/issues)**
+- 옛 Linear 프로젝트(기록): [Blog v4 — gze1206.net](https://linear.app/noru-kim/project/6b1bec66-83eb-42f2-b910-ef84ca522d3d) (팀 `NOR`)
 
 ## 에이전트 가이드
 

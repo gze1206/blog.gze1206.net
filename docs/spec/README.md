@@ -9,8 +9,8 @@
   - [`workbench/`](./workbench/): 워크벤치(`apps/workbench`)
   - [`contract/`](./contract/): 공유 계약(`packages/content-contract`)과 두 앱에 걸친 기능
   - [`repo/`](./repo/): 저장소 공통(툴체인·CI·`packages/repo-tools`)
-- 파일명: `NOR-N-제목-slug.md` (예: `blog/NOR-9-content-schema.md`). `pnpm spec:check` 는 이 파일명에서 일감 번호를 읽는다.
-- 수용 기준은 `- **AC-n**` 목록 항목으로 쓰고, 자동화할 수 없으면 `(manual)` 을 붙인다. 테스트 이름에 `NOR-N AC-n:` 을 넣어 잇는다([workflow.md](../conventions/workflow.md#tdd)).
+- 파일명: `GH-N-제목-slug.md` (`N` 은 GitHub 이슈 번호, 예: `blog/GH-123-image-zoom.md`). 2026-12-02 이전의 `NOR-N-제목-slug.md`(예: `blog/NOR-9-content-schema.md`)는 이름을 바꾸지 않는다. `pnpm spec:check` 는 두 형식의 파일명에서 일감 번호를 읽는다.
+- 수용 기준은 `- **AC-n**` 목록 항목으로 쓰고, 자동화할 수 없으면 `(manual)` 을 붙인다. 테스트 이름에 `GH-N AC-n:`(옛 명세는 `NOR-N AC-n:`)을 넣어 잇는다([workflow.md](../conventions/workflow.md#tdd)).
 - 단순 일감은 spec 없이 로드맵 완료 조건으로 갈음.
 - 템플릿: [`_template.md`](./_template.md)
 
@@ -60,9 +60,10 @@
 
 ### 저장소 공통 (`repo/`)
 
-| 일감    | 제목                                                                      | 상태 |
-| ------- | ------------------------------------------------------------------------- | ---- |
-| NOR-195 | [모노레포 기반 (하위 프로젝트 1a)](./repo/NOR-195-monorepo-foundation.md) | done |
+| 일감    | 제목                                                                                  | 상태        |
+| ------- | ------------------------------------------------------------------------------------- | ----------- |
+| NOR-195 | [모노레포 기반 (하위 프로젝트 1a)](./repo/NOR-195-monorepo-foundation.md)             | done        |
+| GH-203  | [이슈 관리를 GitHub Issues·Projects 로 이전](./repo/GH-203-github-issues-workflow.md) | in-progress |
 
 ### 공유 계약 (`contract/`)
 
