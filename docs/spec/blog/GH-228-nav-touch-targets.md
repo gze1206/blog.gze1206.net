@@ -1,7 +1,7 @@
 ---
 issue: GH-228
 title: 헤더·푸터 링크의 눌리는 영역을 키우고 11px 글자를 12px 로 올린다
-status: in-progress
+status: done
 ---
 
 # GH-228 — 헤더·푸터 링크의 눌리는 영역과 작은 글자
