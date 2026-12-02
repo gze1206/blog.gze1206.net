@@ -69,7 +69,7 @@ test.describe('스크롤 등장', () => {
   // 목록이 한 화면에 다 들어가지 않도록 낮은 화면으로 둔다(카드 수와 글꼴에 기대지 않는다).
   test.use({ viewport: { width: 1366, height: 480 } });
 
-  /** 스크롤 위치를 즉시 옮기고 두 프레임 기다려 스크롤 연동 애니메이션이 반영되게 한다. */
+  /** 스크롤 위치를 즉시 옮기고 두 프레임 기다려 관찰자 처리가 반영되게 한다. */
   const scrollTo = (page: Page, top: number) =>
     page.evaluate(async (y) => {
       window.scrollTo({ top: y, behavior: 'instant' });
@@ -78,137 +78,162 @@ test.describe('스크롤 등장', () => {
       );
     }, top);
 
-  /** `<html data-reveal-mode="observer">` 를 문서가 만들어지자마자 붙여 대체 방식을 강제한다. */
-  const forceObserver = (page: Page) =>
-    page.addInitScript(() => {
-      new MutationObserver((_records, observer) => {
-        if (!document.documentElement) return;
-        document.documentElement.dataset['revealMode'] = 'observer';
-        observer.disconnect();
-      }).observe(document, { childList: true });
-    });
-
-  test('NOR-278 AC-9 스크롤 연동 방식은 스크롤 위치에 따라 서서히 드러나고 속성을 붙이지 않는다', async ({
+  test('GH-230 AC-7 첫 화면 아래 요소는 숨은 채 대기하다가 닿으면 나타나고 흔적이 남지 않는다', async ({
     page,
   }) => {
-    await page.goto('/portfolio');
-    const item = page.locator('.portfolio-list > li').nth(2);
-    test.skip(
-      (await item.evaluate((node) => getComputedStyle(node).animationTimeline)) === 'auto',
-      '이 브라우저는 animation-timeline: view() 를 지원하지 않는다',
-    );
-    await expect(page.locator('[data-reveal]')).toHaveCount(0);
-    const heightBefore = await page.evaluate(() => document.documentElement.scrollHeight);
-    const top = await item.evaluate((node) => node.getBoundingClientRect().top + scrollY);
-    const opacityAt = async (visiblePx: number) => {
-      await scrollTo(page, top - (480 - visiblePx));
-      return Number(await item.evaluate((node) => getComputedStyle(node).opacity));
-    };
-    const started = await opacityAt(4);
-    const middle = await opacityAt(110);
-    const later = await opacityAt(200);
-    const done = await opacityAt(300);
-    expect(started).toBeGreaterThan(0.1);
-    expect(started).toBeLessThan(0.3);
-    expect(middle).toBeGreaterThan(started);
-    expect(middle).toBeLessThan(1);
-    expect(later).toBeGreaterThan(middle);
-    expect(done).toBe(1);
-    // 끝난 뒤에는 효과가 남지 않아 변환이 없다.
-    expect(await item.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
-    // 위로 되감으면 같은 위치에서 같은 값이다(시간이 아니라 위치로 정해진다).
-    expect(Math.abs((await opacityAt(110)) - middle)).toBeLessThan(0.01);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(heightBefore);
-  });
-
-  test('NOR-278 AC-9 점프한 화면은 기다리지 않고 바로 보이며 캐러셀 슬라이드는 대상이 아니다', async ({
-    page,
-  }) => {
-    await page.goto('/portfolio');
-    const first = page.locator('.portfolio-list > li').first();
-    test.skip(
-      (await first.evaluate((node) => getComputedStyle(node).animationTimeline)) === 'auto',
-      '이 브라우저는 animation-timeline: view() 를 지원하지 않는다',
-    );
-    await scrollTo(page, await page.evaluate(() => document.documentElement.scrollHeight));
-    const opacities = await page.locator('.portfolio-list > li').evaluateAll((nodes) =>
-      nodes
-        .filter((node) => {
-          const rect = node.getBoundingClientRect();
-          return rect.top < innerHeight - 220 && rect.bottom > 0;
-        })
-        .map((node) => getComputedStyle(node).opacity),
-    );
-    for (const opacity of opacities) expect(opacity).toBe('1');
-    const slides = await page
-      .locator('[data-portfolio-hero] [data-slide]')
-      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName));
-    expect(slides.length).toBeGreaterThan(0);
-    for (const name of slides) expect(name).toBe('none');
-  });
-
-  test('NOR-278 AC-10 대체 방식은 첫 화면 아래만 대기시키고 점프한 화면은 바로 보인다', async ({
-    page,
-  }) => {
-    await forceObserver(page);
     await page.goto('/blog');
     const pending = page.locator('[data-reveal="pending"]');
     await expect(pending.first()).toBeAttached();
-    await expect(page.locator('html')).toHaveAttribute('data-reveal-mode', 'observer');
-    // 대기 중인 요소는 모두 첫 화면 아래에 있다. 이미 화면에 있던 요소는 기다리지 않는다.
-    const tops = await pending.evaluateAll((nodes) =>
-      nodes.map((node) => node.getBoundingClientRect().top),
-    );
-    for (const top of tops) expect(top).toBeGreaterThanOrEqual(480 - 1);
-    // 시작 불투명도는 0 이 아니다.
-    const opacity = Number(
-      await pending.first().evaluate((node) => getComputedStyle(node).opacity),
-    );
-    expect(opacity).toBeGreaterThan(0);
     const heightBefore = await page.evaluate(() => document.documentElement.scrollHeight);
-    // 끝까지 점프하면 화면 안에 들어온 요소는 지연·전환 없이 곧 보인다.
-    await scrollTo(page, heightBefore);
+    // 대기 중인 요소는 모두 첫 화면 아래에 있고, 보이지 않으며 밀려나 있다.
+    const states = await pending.evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        top: node.getBoundingClientRect().top,
+        opacity: getComputedStyle(node).opacity,
+        transform: getComputedStyle(node).transform,
+        kind: node.getAttribute('data-reveal-kind'),
+      })),
+    );
+    for (const state of states) {
+      expect(state.top).toBeGreaterThanOrEqual(480 - 1);
+      expect(state.opacity).toBe('0');
+      expect(state.transform).not.toBe('none');
+      expect(state.kind).toMatch(/^(up|left|right|scale)$/u);
+    }
+    // 목록 카드는 아래에서 위로 올라온다(이동량이 토큰과 같다).
+    const card = page.locator('article[data-morph-href][data-reveal="pending"]').first();
+    await expect(card).toBeAttached();
+    expect(
+      await card.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).f),
+    ).toBe(32);
+    // 천천히 끝까지 내리면 모두 풀린다. 끝난 요소에는 속성·지연·진행 중 애니메이션이 남지 않는다.
+    await page.evaluate(async () => {
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += 200) {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        await new Promise((resolve) => setTimeout(resolve, 80));
+      }
+    });
+    await expect(page.locator('[data-reveal]')).toHaveCount(0, { timeout: 5000 });
+    const leftovers = await page.evaluate(() => ({
+      delayed: document.querySelectorAll('[style*="--reveal-delay"]').length,
+      kinds: document.querySelectorAll('[data-reveal-kind]').length,
+      animations: document.getAnimations().filter((animation) => animation.playState !== 'idle')
+        .length,
+    }));
+    expect(leftovers.delayed).toBe(0);
+    expect(leftovers.kinds).toBe(0);
+    expect(
+      await page
+        .locator('article[data-morph-href]')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => [getComputedStyle(node).opacity, getComputedStyle(node).transform]),
+        ),
+    ).toEqual(
+      Array.from({ length: await page.locator('article[data-morph-href]').count() }, () => [
+        '1',
+        'none',
+      ]),
+    );
+    expect(leftovers.animations).toBe(0);
+    // 자리는 그대로라 문서 높이가 변하지 않는다.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(heightBefore);
+  });
+
+  test('GH-230 AC-7 글 본문 블록과 상세 화면 요소가 종류별로 대기한다', async ({ page }) => {
+    await page.goto('/blog');
+    const href = await page
+      .locator('article[data-morph-href]')
+      .first()
+      .getAttribute('data-morph-href');
+    await page.goto(href ?? '/blog');
+    const kinds = await page
+      .locator('[data-reveal-kind]')
+      .evaluateAll((nodes) => [
+        ...new Set(nodes.map((node) => node.getAttribute('data-reveal-kind'))),
+      ]);
+    expect(kinds).toContain('up');
+    // 본문 위쪽(첫 화면 안)은 기다리지 않는다.
+    const head = await page
+      .locator('.post-body')
+      .evaluate((node) => node.querySelector('[data-reveal]') === node.firstElementChild);
+    expect(head).toBe(false);
+    await page.goto('/portfolio');
+    const detail = await page.locator('.portfolio-list a').first().getAttribute('href');
+    await page.goto(detail ?? '/portfolio');
+    await expect(page.locator('[data-reveal]').first()).toBeAttached();
+    const detailKinds = await page
+      .locator('[data-reveal-kind]')
+      .evaluateAll((nodes) => [
+        ...new Set(nodes.map((node) => node.getAttribute('data-reveal-kind'))),
+      ]);
+    expect(detailKinds).toContain('up');
+  });
+
+  test('GH-230 AC-8 한 번에 닿은 카드는 순서대로 어긋나게 등장하고 점프로 지나친 요소는 기다리지 않는다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 600 });
+    await page.goto('/blog');
+    await expect(page.locator('[data-reveal="pending"]').first()).toBeAttached();
+    // 첫 대기 카드가 화면 아래쪽 띠 안(위에서 310px)에 오도록 한 번에 점프한다. 띠 안의 카드들이 같은 묶음으로 닿는다.
+    const firstTop = await page
+      .locator('article[data-morph-href][data-reveal="pending"]')
+      .first()
+      .evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    await scrollTo(page, firstTop - 310);
+    const delays = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>('[data-reveal="in"][style*="--reveal-delay"]'),
+      ].map((node) => parseFloat(node.style.getPropertyValue('--reveal-delay'))),
+    );
+    expect(delays.length).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < delays.length; i++) {
+      expect(delays[i]).toBeGreaterThan(delays[i - 1] ?? 0);
+    }
+    expect(Math.max(...delays)).toBeLessThanOrEqual(500);
+    // 끝까지 점프하면 화면 안에 든 요소는 지연·전환 없이 곧 보인다.
+    await scrollTo(page, await page.evaluate(() => document.documentElement.scrollHeight));
     await expect
       .poll(
         () =>
-          page.locator('[data-reveal]').evaluateAll(
+          page.locator('[data-reveal="pending"]').evaluateAll(
             (nodes) =>
               nodes.filter((node) => {
                 const rect = node.getBoundingClientRect();
-                return rect.top < innerHeight * 0.85 && rect.bottom > 0;
+                return rect.top < innerHeight * 0.5 && rect.bottom > 0;
               }).length,
           ),
         { timeout: 500 },
       )
       .toBe(0);
-    await page.evaluate(async () => {
-      for (let y = 0; y <= document.documentElement.scrollHeight; y += 400) {
-        window.scrollTo({ top: y, behavior: 'instant' });
-        await new Promise((resolve) => setTimeout(resolve, 60));
-      }
-    });
-    await expect(page.locator('[data-reveal]')).toHaveCount(0, { timeout: 5000 });
-    // 자리는 그대로라 문서 높이가 변하지 않는다.
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(heightBefore);
   });
 
-  test('NOR-278 AC-11 동작 줄이기에서는 어느 방식도 켜지지 않는다', async ({ page }) => {
+  test('GH-230 AC-9 동작 줄이기에서는 속성이 붙지 않고 모두 보인다', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/blog');
     await expect(page.locator('[data-reveal]')).toHaveCount(0);
     const states = await page
       .locator('article[data-morph-href]')
       .evaluateAll((nodes) =>
-        nodes.map((node) => [getComputedStyle(node).opacity, getComputedStyle(node).animationName]),
+        nodes.map((node) => [getComputedStyle(node).opacity, getComputedStyle(node).transform]),
       );
     expect(states.length).toBeGreaterThan(0);
-    for (const [opacity, name] of states) {
+    for (const [opacity, transform] of states) {
       expect(opacity).toBe('1');
-      expect(name).toBe('none');
+      expect(transform).toBe('none');
     }
   });
 
-  test('NOR-278 AC-11 스크립트가 없어도 스크롤해서 닿으면 모두 보인다', async ({ browser }) => {
+  test('GH-230 AC-9 관찰자가 없는 브라우저에서도 아무것도 숨기지 않는다', async ({ page }) => {
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, 'IntersectionObserver');
+    });
+    await page.goto('/blog');
+    await expect(page.locator('article[data-morph-href]').first()).toBeVisible();
+    await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  });
+
+  test('GH-230 AC-9 스크립트가 없어도 스크롤해서 닿으면 모두 보인다', async ({ browser }) => {
     const context = await browser.newContext({
       javaScriptEnabled: false,
       viewport: { width: 1366, height: 480 },
@@ -222,10 +247,14 @@ test.describe('스크롤 등장', () => {
       await article.evaluate((node) =>
         node.scrollIntoView({ block: 'center', behavior: 'instant' }),
       );
-      await page.waitForTimeout(50);
       expect(await article.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
     }
     await context.close();
+  });
+
+  test('GH-230 AC-6 캐러셀 안은 대상이 아니다', async ({ page }) => {
+    await page.goto('/portfolio');
+    expect(await page.locator('[data-portfolio-hero] [data-reveal]').count()).toBe(0);
   });
 });
 

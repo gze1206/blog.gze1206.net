@@ -53,12 +53,12 @@ NOR-267·NOR-275 는 시간과 이징 값만 바꿨고, 운영자는 여전히 "
 
 ## 수용 기준
 
-- **AC-1** `MOTION.duration.reveal` 이 500~700ms 이고, `--motion-duration-reveal` 이 같은 값으로 `global.css` 에 있다. 동작 줄이기에서는 1ms 다.
-- **AC-2** 관찰자 방식의 시작 불투명도 `MOTION.reveal.fromOpacity` 는 0 초과 0.3 이하이고 CSS 대기 규칙이 `--reveal-from-opacity` 를 쓰며 `opacity: 0` 리터럴이 없다. 아래쪽 여유(`rootMarginBottomPercent`)는 양수다.
-- **AC-3** `revealPlan(top, bottom, viewportHeight)` 는 이미 지나친 요소(`bottom < 0`)와 화면 안쪽(top < 0.85 × 높이)에 이미 있는 요소는 `settle`, 아직 아래에 있는 요소는 `animate` 를 낸다.
-- **AC-4** `global.css` 에 `@supports (animation-timeline: view())` 블록이 있고 `animation-timeline: view()` 와 `entry` 구간(`animation-range`), `animation-fill-mode: backwards` 를 쓴다. 대상은 `REVEAL_SELECTORS` 전부를 포함하고 캐러셀 안을 제외하며 `prefers-reduced-motion: no-preference` 안에 있다.
-- **AC-5** 연동 등장 키프레임은 `opacity`·`transform` 만 바꾼다(레이아웃 속성 없음). 이동은 `--motion-distance-sm` 토큰을 쓴다.
-- **AC-6** `PageMotion` 은 연동 방식이 지원되면 관찰자를 만들지 않는다. 지원되지 않거나 `<html data-reveal-mode="observer">` 로 강제하면 관찰자 방식을 쓰고 그 속성을 붙인다. 연동 CSS 는 `html:not([data-reveal-mode='observer'])` 일 때만 켜진다.
+- **AC-1** (manual) [GH-230 이 대체함] `MOTION.duration.reveal` 이 500~700ms 이고, `--motion-duration-reveal` 이 같은 값으로 `global.css` 에 있다. 동작 줄이기에서는 1ms 다.
+- **AC-2** (manual) [GH-230 이 대체함] 관찰자 방식의 시작 불투명도 `MOTION.reveal.fromOpacity` 는 0 초과 0.3 이하이고 CSS 대기 규칙이 `--reveal-from-opacity` 를 쓰며 `opacity: 0` 리터럴이 없다. 아래쪽 여유(`rootMarginBottomPercent`)는 양수다.
+- **AC-3** (manual) [GH-230 이 대체함] `revealPlan(top, bottom, viewportHeight)` 는 이미 지나친 요소(`bottom < 0`)와 화면 안쪽(top < 0.85 × 높이)에 이미 있는 요소는 `settle`, 아직 아래에 있는 요소는 `animate` 를 낸다.
+- **AC-4** (manual) [GH-230 이 대체함] `global.css` 에 `@supports (animation-timeline: view())` 블록이 있고 `animation-timeline: view()` 와 `entry` 구간(`animation-range`), `animation-fill-mode: backwards` 를 쓴다. 대상은 `REVEAL_SELECTORS` 전부를 포함하고 캐러셀 안을 제외하며 `prefers-reduced-motion: no-preference` 안에 있다.
+- **AC-5** (manual) [GH-230 이 대체함] 연동 등장 키프레임은 `opacity`·`transform` 만 바꾼다(레이아웃 속성 없음). 이동은 `--motion-distance-sm` 토큰을 쓴다.
+- **AC-6** (manual) [GH-230 이 대체함] `PageMotion` 은 연동 방식이 지원되면 관찰자를 만들지 않는다. 지원되지 않거나 `<html data-reveal-mode="observer">` 로 강제하면 관찰자 방식을 쓰고 그 속성을 붙인다. 연동 CSS 는 `html:not([data-reveal-mode='observer'])` 일 때만 켜진다.
 - **AC-7** 페이지 전환: `old(root)` 는 `fast` 지연 뒤 `exit` 길이로 빠지고 `new(root)` 는 `base` 로 위에 겹친다. 두 곡선으로 계산한 덮임이 전환 전 구간에서 0.98 이상이다.
 - **AC-8** 모핑 이미지 old/new 는 root 와 같은 지연·길이를 쓰고 group 은 `slow`·`glide` 다. 제목은 `mix-blend-mode: plus-lighter` 기본 교차를 유지한다(old 에 지연 없음).
 - **AC-9** e2e(지원): 연동 방식에서 대상 요소는 스크롤 위치에 따라 불투명도가 바뀐다(진입 중 `0.15` 초과 `1` 미만, 충분히 올라오면 `1`). `data-reveal` 속성은 붙지 않고 문서 높이는 변하지 않는다. 캐러셀 슬라이드는 애니메이션이 없다.
