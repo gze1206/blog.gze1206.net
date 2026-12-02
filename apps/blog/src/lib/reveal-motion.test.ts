@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MOTION, REVEAL_SELECTORS, revealPlan } from './motion';
+import { MOTION, REVEAL_GROUPS, revealPlan, revealStagger } from './motion';
 
 const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -48,88 +48,133 @@ const bezierEase = (value: string) => {
   };
 };
 
-describe('NOR-278 등장 토큰', () => {
-  it('NOR-278 AC-1: reveal 지속 시간은 500~700ms 이고 토큰과 같으며 동작 줄이기에서 1ms 다', () => {
-    expect(MOTION.duration.reveal).toBeGreaterThanOrEqual(500);
-    expect(MOTION.duration.reveal).toBeLessThanOrEqual(700);
+describe('GH-230 등장 토큰', () => {
+  it('GH-230 AC-1: 지속 시간 600~900ms, 이동 24~48px, 스케일 0.9~0.99 가 토큰과 CSS 에서 같다', () => {
+    expect(MOTION.duration.reveal).toBeGreaterThanOrEqual(600);
+    expect(MOTION.duration.reveal).toBeLessThanOrEqual(900);
+    expect(MOTION.distance.reveal).toBeGreaterThanOrEqual(24);
+    expect(MOTION.distance.reveal).toBeLessThanOrEqual(48);
+    expect(MOTION.reveal.scale).toBeGreaterThanOrEqual(0.9);
+    expect(MOTION.reveal.scale).toBeLessThanOrEqual(0.99);
     expect(css).toMatch(
       new RegExp(`--motion-duration-reveal:\\s*${MOTION.duration.reveal}ms;`, 'u'),
     );
     expect(css).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?--motion-duration-reveal:\s*1ms/u,
+      new RegExp(`--motion-distance-reveal:\\s*${MOTION.distance.reveal}px;`, 'u'),
     );
-  });
-
-  it('NOR-278 AC-2: 시작 불투명도는 0 이 아닌 낮은 값이고 아래쪽 여유는 양수다', () => {
-    expect(MOTION.reveal.fromOpacity).toBeGreaterThan(0);
-    expect(MOTION.reveal.fromOpacity).toBeLessThanOrEqual(0.3);
-    expect(MOTION.reveal.rootMarginBottomPercent).toBeGreaterThan(0);
-    expect(css).toMatch(new RegExp(`--reveal-from-opacity:\\s*${MOTION.reveal.fromOpacity};`, 'u'));
-    const pending = ruleBody("[data-reveal='pending']");
-    expect(pending).toMatch(/opacity:\s*var\(--reveal-from-opacity\)/u);
-    expect(pending).not.toMatch(/opacity:\s*0\s*;/u);
-  });
-
-  it('NOR-278 AC-2: 관찰자 전환은 불투명도·이동 모두 reveal 길이다', () => {
-    const body = ruleBody("[data-reveal='in']");
-    expect(body).toMatch(/opacity\s+var\(--motion-duration-reveal\)/u);
-    expect(body).toMatch(/transform\s+var\(--motion-duration-reveal\)/u);
+    expect(css).toMatch(new RegExp(`--reveal-scale:\\s*${MOTION.reveal.scale};`, 'u'));
+    const reduced =
+      /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? '';
+    expect(reduced).toMatch(/--motion-duration-reveal:\s*1ms/u);
+    expect(reduced).toMatch(/--motion-distance-reveal:\s*0px/u);
   });
 });
 
-describe('NOR-278 revealPlan', () => {
-  it('NOR-278 AC-3: 지나쳤거나 화면 안쪽에 이미 있는 요소는 바로 보이고 아래에 있는 요소만 움직인다', () => {
+describe('GH-230 등장 종류', () => {
+  const kinds = ['up', 'left', 'right', 'scale'] as const;
+
+  it('GH-230 AC-2: 종류마다 대기 규칙이 있고 opacity 와 transform 만 바꾼다', () => {
+    for (const kind of kinds) {
+      const body = ruleBody(`[data-reveal='pending'][data-reveal-kind='${kind}']`);
+      expect(body, kind).not.toBe('');
+      expect(body, kind).toMatch(/opacity:\s*0\s*;/u);
+      expect(body, kind).toMatch(/transform:/u);
+      const props = [...body.matchAll(/([\w-]+)\s*:/gu)].map((match) => match[1]);
+      expect(
+        props.every((name) => name === 'opacity' || name === 'transform'),
+        kind,
+      ).toBe(true);
+    }
+    expect(ruleBody("[data-reveal='pending'][data-reveal-kind='left']")).toMatch(
+      /translateX\(calc\(var\(--motion-distance-reveal\) \* -1\)\)/u,
+    );
+    expect(ruleBody("[data-reveal='pending'][data-reveal-kind='right']")).toMatch(
+      /translateX\(var\(--motion-distance-reveal\)\)/u,
+    );
+    expect(ruleBody("[data-reveal='pending'][data-reveal-kind='scale']")).toMatch(
+      /scale\(var\(--reveal-scale\)\)/u,
+    );
+  });
+
+  it('GH-230 AC-2: 진행 전환은 불투명도·이동 모두 reveal 길이와 지연 변수를 쓴다', () => {
+    const body = ruleBody("[data-reveal='in']");
+    expect(body).toMatch(/opacity\s+var\(--motion-duration-reveal\)/u);
+    expect(body).toMatch(/transform\s+var\(--motion-duration-reveal\)/u);
+    expect(body).toMatch(/transition-delay:\s*var\(--reveal-delay/u);
+  });
+
+  it('GH-230 AC-2: 대상 목록은 네 종류를 모두 쓰고 글 본문·카드 목록·이미지를 담는다', () => {
+    expect(new Set(REVEAL_GROUPS.map((group) => group.kind))).toEqual(new Set(kinds));
+    const selectors = REVEAL_GROUPS.map((group) => group.selector).join('\n');
+    expect(selectors).toContain('.post-body');
+    expect(selectors).toContain('.portfolio-list > li');
+    expect(selectors).toContain('.media-grid__item');
+    expect(selectors).toContain('article.border-b');
+    expect(selectors).toContain('.detail-nav__card');
+  });
+});
+
+describe('GH-230 순차 지연', () => {
+  it('GH-230 AC-3: 순서가 늘수록 지연이 커지고 간격 60ms 이상이며 500ms 를 넘지 않는다', () => {
+    const delays = [0, 1, 2, 3, 4, 5, 9, 40].map((index) => revealStagger(index));
+    expect(delays[0]).toBe(0);
+    for (let i = 1; i <= 5; i++) {
+      expect((delays[i] ?? 0) - (delays[i - 1] ?? 0)).toBeGreaterThanOrEqual(60);
+    }
+    for (const delay of delays) expect(delay).toBeLessThanOrEqual(500);
+    expect(revealStagger(-3)).toBe(0);
+  });
+});
+
+describe('GH-230 revealPlan', () => {
+  it('GH-230 AC-7: 지나쳤거나 화면 안쪽에 이미 있는 요소는 바로 보이고 아래에 있는 요소만 움직인다', () => {
     expect(revealPlan(-500, -100, 800)).toBe('settle');
     expect(revealPlan(-50, 200, 800)).toBe('settle');
     expect(revealPlan(300, 600, 800)).toBe('settle');
-    expect(revealPlan(0.84 * 800, 1000, 800)).toBe('settle');
     expect(revealPlan(0.9 * 800, 1100, 800)).toBe('animate');
     expect(revealPlan(900, 1200, 800)).toBe('animate');
   });
 });
 
-describe('NOR-278 스크롤 연동 CSS', () => {
-  const supports = blockOf(/@supports \(animation-timeline: view\(\)\)/u);
+describe('GH-230 CSS 안전', () => {
+  const reveal = [...css.matchAll(/[^{}]*\[data-reveal[^{}]*\{[^{}]*\}/gu)]
+    .map((match) => match[0])
+    .join('\n');
 
-  it('NOR-278 AC-4: view() 타임라인과 entry 구간과 backwards 채움을 쓰고 선택자를 모두 담는다', () => {
-    expect(supports).not.toBe('');
-    expect(supports).toMatch(/animation-timeline:\s*view\(\)/u);
-    expect(supports).toMatch(/animation-range:\s*entry 0%\s+entry\s+min\(100%,\s*\d+px\)/u);
-    expect(supports).toMatch(/\bbackwards\b/u);
-    for (const selector of REVEAL_SELECTORS) expect(supports, selector).toContain(selector);
+  it('GH-230 AC-4: 스크롤 연동 방식을 쓰지 않고 시간 전환만 쓴다', () => {
+    expect(css).not.toMatch(/animation-timeline/u);
+    expect(css).not.toMatch(/@keyframes reveal-scroll/u);
+    expect(ruleBody("[data-reveal='in']")).toMatch(/transition:/u);
   });
 
-  it('NOR-278 AC-4: 캐러셀 안은 제외하고 동작 줄이기가 아닐 때만 켜진다', () => {
-    expect(supports).toMatch(/:not\(\[data-portfolio-hero\]\s*\*\)/u);
-    expect(supports).toMatch(/@media screen and \(prefers-reduced-motion: no-preference\)/u);
+  it('GH-230 AC-6: 등장 CSS 는 visibility·pointer-events·animation 을 쓰지 않는다', () => {
+    expect(reveal).not.toBe('');
+    expect(reveal).not.toMatch(/visibility|pointer-events|animation|will-change/u);
   });
 
-  it('NOR-278 AC-5: 키프레임은 opacity 와 transform 만 바꾸고 이동은 토큰을 쓴다', () => {
-    const frames = blockOf(/@keyframes reveal-scroll/u);
-    expect(frames).toMatch(/opacity:\s*var\(--reveal-from-opacity\)/u);
-    expect(frames).toMatch(/translateY\(var\(--motion-distance-sm\)\)/u);
-    const props = [...frames.matchAll(/([\w-]+)\s*:/gu)].map((match) => match[1]);
-    expect(props.every((name) => name === 'opacity' || name === 'transform')).toBe(true);
-  });
-
-  it('NOR-278 AC-6: 관찰자 모드이면 연동 CSS 가 꺼진다', () => {
-    expect(supports).toMatch(/html:not\(\[data-reveal-mode='observer'\]\)/u);
+  it('GH-230 AC-5: 동작 줄이기와 인쇄에서는 속성이 있어도 그대로 보인다', () => {
+    const reduced =
+      /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? '';
+    expect(reduced).toMatch(/\[data-reveal\][^}]*\{[^}]*opacity:\s*1 !important/u);
+    expect(css).toMatch(/@media print \{\s*\[data-reveal\]/u);
   });
 });
 
-describe('NOR-278 PageMotion', () => {
+describe('GH-230 PageMotion', () => {
   const script = source('../components/PageMotion.astro');
 
-  it('NOR-278 AC-6: 지원되면 관찰자를 만들지 않고 미지원·강제이면 모드 속성을 붙인다', () => {
-    expect(script).toMatch(/CSS\.supports\(\s*'animation-timeline'\s*,\s*'view\(\)'\s*\)/u);
-    expect(script).toMatch(/revealMode/u);
-    expect(script).toMatch(/'observer'/u);
+  it('GH-230 AC-5: 동작 줄이기와 관찰자 부재에서는 숨기기 전에 빠져나오고 안전 타이머가 있다', () => {
+    expect(script).toMatch(/reduced\(\)\s*\|\|\s*!\('IntersectionObserver' in window\)/u);
+    expect(script).toMatch(/setTimeout\(release,\s*\d+\)/u);
+    expect(script).not.toMatch(/animation-timeline/u);
   });
 
-  it('NOR-278 AC-2: 트리거 여유와 정리 타이머가 reveal 토큰을 쓴다', () => {
-    expect(script).toMatch(/rootMarginBottomPercent/u);
-    expect(script).toMatch(/MOTION\.duration\.reveal\s*\+\s*delay/u);
-    expect(script).toMatch(/revealPlan\(/u);
+  it('GH-230 AC-6: 끝난 요소는 속성과 지연을 걷고 캐러셀 안은 건너뛴다', () => {
+    expect(script).toMatch(/removeAttribute\('data-reveal'\)/u);
+    expect(script).toMatch(/removeAttribute\('data-reveal-kind'\)/u);
+    expect(script).toMatch(/--reveal-delay/u);
+    expect(script).toMatch(/data-portfolio-hero/u);
+    expect(script).toMatch(/revealStagger\(/u);
   });
 });
 
