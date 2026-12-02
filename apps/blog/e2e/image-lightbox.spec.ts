@@ -172,6 +172,7 @@ async function openState(page: Page) {
       return found;
     };
     const opacity = (selector: string) => getComputedStyle(part(selector)).opacity;
+    const box = el.getBoundingClientRect();
     const image = part('.lightbox__img').getBoundingClientRect();
     const close = part('.lightbox__close').getBoundingClientRect();
     return {
@@ -179,7 +180,12 @@ async function openState(page: Page) {
       scrim: opacity('.lightbox__scrim'),
       closeButton: opacity('.lightbox__close'),
       imageCenter: { x: image.x + image.width / 2, y: image.y + image.height / 2 },
-      view: { width: innerWidth, height: innerHeight },
+      // 스크롤바 자리(scrollbar-gutter)가 있는 환경에서는 다이얼로그가 뷰포트보다 조금 좁다.
+      view: {
+        width: box.width,
+        height: box.height,
+        covers: box.width >= innerWidth - 20 && box.height >= innerHeight - 20,
+      },
       closeInside: close.left >= 0 && close.top >= 0 && close.right <= innerWidth,
     };
   });
@@ -191,6 +197,7 @@ async function expectCenteredAndVisible(page: Page): Promise<void> {
   expect(state.scrim).toBe('1');
   expect(state.closeButton).toBe('1');
   expect(state.closeInside).toBe(true);
+  expect(state.view.covers).toBe(true);
   expect(Math.abs(state.imageCenter.x - state.view.width / 2)).toBeLessThan(2);
   // `.lightbox__stage` 는 inset: 3.5rem 0 5.25rem 이므로 세로 중심은 (5.25-3.5)/2 rem = 14px 위로 치우친다.
   expect(Math.abs(state.imageCenter.y - (state.view.height / 2 - 14))).toBeLessThan(4);
