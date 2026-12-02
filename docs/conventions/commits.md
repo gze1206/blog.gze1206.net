@@ -16,7 +16,7 @@
 - **type**: 변경 종류 (`feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`).
 - **scope**: 영향 범위 (아래 표). 애매하면 생략 가능.
 - **요약**: 명령형·현재형, 마침표 없이, 50자 내외 권장.
-- **(#N)**: 관련 GitHub 이슈 번호. 여러 개면 `(#16, #17)`. 이슈가 없으면 생략. 2026-12-02 이전의 Linear 일감은 `(NOR-N)` 으로 남아 있으며 고치지 않는다.
+- **(#N)**: 관련 GitHub 이슈 번호. 여러 개면 `(#16, #17)`. 원칙은 이슈를 먼저 만드는 것이며, 이슈가 없는 작업(워크벤치 `content/*` 발행 등)만 생략한다. 2026-12-02 이전의 Linear 일감은 `(NOR-N)` 으로 남아 있으며 고치지 않는다.
 - **푸터**: `TDD:`·`Spec:`·`Co-Authored-By:` 같은 trailer. 반드시 마지막 한 단락에 모은다(아래 [푸터 (trailer)](#푸터-trailer)).
 
 ### Breaking change
@@ -91,6 +91,7 @@ git commit -m "…" -m "TDD: red" -m "Spec: NOR-195 AC-4" -m "Co-Authored-By: �
 ## 예시
 
 ```
+✨ feat(blog): 이미지 클릭 확대 보기 추가 (#204)
 ✨ feat(blog): 목록 페이지네이션 + draft 제외 로직 추가 (NOR-16)
 🐛 fix(render): 다크모드에서 CIL 코드블럭 대비 부족 수정 (NOR-11)
 📝 docs: 작업 로드맵 처리 순서 문서화

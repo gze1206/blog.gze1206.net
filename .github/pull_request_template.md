@@ -15,6 +15,7 @@ Closes #
 ## 검증
 
 - [ ] `pnpm verify` 통과
+- [ ] 셀프 리뷰 루프와 마무리 보안 검수를 마쳤다
 - [ ] (필요 시) `pnpm e2e`, `pnpm tdd:evidence --base origin/main`
 - 확인한 화면·경로:
 
