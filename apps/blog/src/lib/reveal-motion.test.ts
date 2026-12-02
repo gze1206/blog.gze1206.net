@@ -43,14 +43,15 @@ const bezierEase = (value: string) => {
   };
 };
 
-describe('GH-230 등장 토큰', () => {
-  it('GH-230 AC-1: 지속 시간 600~900ms, 이동 24~48px, 스케일 0.9~0.99 가 토큰과 CSS 에서 같다', () => {
+describe('GH-234 등장 토큰', () => {
+  it('GH-234 AC-1: 지속 시간 600~700ms, 이동 20~24px, 스케일 0.95~0.98 이 토큰과 CSS 에서 같다', () => {
     expect(MOTION.duration.reveal).toBeGreaterThanOrEqual(600);
-    expect(MOTION.duration.reveal).toBeLessThanOrEqual(900);
-    expect(MOTION.distance.reveal).toBeGreaterThanOrEqual(24);
-    expect(MOTION.distance.reveal).toBeLessThanOrEqual(48);
-    expect(MOTION.reveal.scale).toBeGreaterThanOrEqual(0.9);
-    expect(MOTION.reveal.scale).toBeLessThanOrEqual(0.99);
+    expect(MOTION.duration.reveal).toBeLessThanOrEqual(700);
+    expect(MOTION.distance.reveal).toBeGreaterThanOrEqual(20);
+    expect(MOTION.distance.reveal).toBeLessThanOrEqual(24);
+    expect(MOTION.distance.reveal).toBeGreaterThan(MOTION.distance.sm);
+    expect(MOTION.reveal.scale).toBeGreaterThanOrEqual(0.95);
+    expect(MOTION.reveal.scale).toBeLessThanOrEqual(0.98);
     expect(css).toMatch(
       new RegExp(`--motion-duration-reveal:\\s*${MOTION.duration.reveal}ms;`, 'u'),
     );
@@ -101,25 +102,62 @@ describe('GH-230 등장 종류', () => {
     expect(body).toMatch(/transition-delay:\s*var\(--reveal-delay/u);
   });
 
-  it('GH-230 AC-2: 대상 목록은 네 종류를 모두 쓰고 글 본문·카드 목록·이미지를 담는다', () => {
+  it('GH-234 AC-2: 대상 목록은 네 종류를 모두 쓰고 섹션 제목·카드 목록·대표 미디어·이전·다음 카드를 담는다', () => {
     expect(new Set(REVEAL_GROUPS.map((group) => group.kind))).toEqual(new Set(kinds));
     const selectors = REVEAL_GROUPS.map((group) => group.selector).join('\n');
-    expect(selectors).toContain('.post-body');
-    expect(selectors).toContain('.portfolio-list > li');
-    expect(selectors).toContain('.media-grid__item');
-    expect(selectors).toContain('article.border-b');
-    expect(selectors).toContain('.detail-nav__card');
+    for (const keep of [
+      '.home-section__heading',
+      '.detail__title',
+      '.portfolio-list > li',
+      '.related-list > li',
+      '.career-timeline > li',
+      'article.border-b',
+      '.media-grid__item',
+      '.detail__cover',
+      '.detail-nav__card',
+      '.post-body',
+      'figure',
+      'h2',
+    ]) {
+      expect(selectors, keep).toContain(keep);
+    }
+  });
+
+  it('GH-234 AC-2: 문단·목록·인용·구분선·코드·표·콜아웃·소제목과 소개·할 일·경력 기간·더 보기는 대상이 아니다', () => {
+    const selectors = REVEAL_GROUPS.map((group) => group.selector).join('\n');
+    for (const small of [
+      /\bp\b/u,
+      /\bul\b/u,
+      /\bol\b/u,
+      /\bblockquote\b/u,
+      /\bhr\b/u,
+      /\bpre\b/u,
+      /\btable\b/u,
+      /\bh3\b/u,
+      /\bh4\b/u,
+      /block-callout/u,
+      /mermaid-container/u,
+      /block-bookmark/u,
+      /block-github-card/u,
+      /detail__prose/u,
+      /task-list/u,
+      /career-entry__period/u,
+      /home-section__action/u,
+    ]) {
+      expect(selectors, String(small)).not.toMatch(small);
+    }
   });
 });
 
-describe('GH-230 순차 지연', () => {
-  it('GH-230 AC-3: 순서가 늘수록 지연이 커지고 간격 60ms 이상이며 500ms 를 넘지 않는다', () => {
-    const delays = [0, 1, 2, 3, 4, 5, 9, 40].map((index) => revealStagger(index));
+describe('GH-234 순차 지연', () => {
+  it('GH-234 AC-3: 6번째까지 지연이 커지고 간격 60ms 이상이며 그 뒤는 6번째와 같고 400ms 를 넘지 않는다', () => {
+    const delays = [0, 1, 2, 3, 4, 5, 6, 9, 40].map((index) => revealStagger(index));
     expect(delays[0]).toBe(0);
     for (let i = 1; i <= 5; i++) {
       expect((delays[i] ?? 0) - (delays[i - 1] ?? 0)).toBeGreaterThanOrEqual(60);
     }
-    for (const delay of delays) expect(delay).toBeLessThanOrEqual(500);
+    for (const delay of delays.slice(6)) expect(delay).toBe(delays[5]);
+    for (const delay of delays) expect(delay).toBeLessThanOrEqual(400);
     expect(revealStagger(-3)).toBe(0);
   });
 });

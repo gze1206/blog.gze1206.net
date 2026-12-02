@@ -105,7 +105,7 @@ test.describe('스크롤 등장', () => {
     await expect(card).toBeAttached();
     expect(
       await card.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).f),
-    ).toBe(32);
+    ).toBe(22);
     // 천천히 끝까지 내리면 모두 풀린다. 끝난 요소에는 속성·지연·진행 중 애니메이션이 남지 않는다.
     await page.evaluate(async () => {
       for (let y = 0; y <= document.documentElement.scrollHeight; y += 200) {
@@ -140,12 +140,8 @@ test.describe('스크롤 등장', () => {
   });
 
   test('GH-230 AC-7 글 본문 블록과 상세 화면 요소가 종류별로 대기한다', async ({ page }) => {
-    await page.goto('/blog');
-    const href = await page
-      .locator('article[data-morph-href]')
-      .first()
-      .getAttribute('data-morph-href');
-    await page.goto(href ?? '/blog');
+    // 소제목이 여럿 있는 긴 글로 간다(첫 글은 본문이 짧아 첫 화면 아래 대상이 없을 수 있다).
+    await page.goto('/blog/c-9-0-record-type');
     const kinds = await page
       .locator('[data-reveal-kind]')
       .evaluateAll((nodes) => [
@@ -169,7 +165,7 @@ test.describe('스크롤 등장', () => {
     expect(detailKinds).toContain('up');
   });
 
-  test('GH-230 AC-8 한 번에 닿은 카드는 순서대로 어긋나게 등장하고 점프로 지나친 요소는 기다리지 않는다', async ({
+  test('GH-230 AC-8 GH-234 AC-5 한 번에 닿은 카드는 순서대로 어긋나게 등장하고 점프로 지나친 요소는 기다리지 않는다', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 600 });
@@ -190,7 +186,8 @@ test.describe('스크롤 등장', () => {
     for (let i = 1; i < delays.length; i++) {
       expect(delays[i]).toBeGreaterThan(delays[i - 1] ?? 0);
     }
-    expect(Math.max(...delays)).toBeLessThanOrEqual(500);
+    // GH-234: 지연은 6번째까지만 늘고 최대 350ms 다.
+    expect(Math.max(...delays)).toBeLessThanOrEqual(350);
     // 끝까지 점프하면 화면 안에 든 요소는 지연·전환 없이 곧 보인다.
     await scrollTo(page, await page.evaluate(() => document.documentElement.scrollHeight));
     await expect
@@ -206,6 +203,35 @@ test.describe('스크롤 등장', () => {
         { timeout: 500 },
       )
       .toBe(0);
+  });
+
+  test('GH-234 AC-4 긴 글의 문단·목록·코드·표는 개별로 대기하지 않고 동시에 움직이는 요소가 적다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/blog/c-9-0-record-type');
+    await expect(page.locator('[data-reveal="pending"]').first()).toBeAttached();
+    const stats = await page.evaluate(() => {
+      const small =
+        ':is(.post-body, .post-body > article) :is(p, li, pre, table, blockquote, h3, h4)';
+      const tagged = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
+      const tops = tagged
+        .map((node) => node.getBoundingClientRect().top + scrollY)
+        .sort((a, b) => a - b);
+      const perScreen = Math.max(
+        ...tops.map(
+          (top) => tops.filter((other) => other >= top && other < top + innerHeight).length,
+        ),
+      );
+      return {
+        total: tagged.length,
+        perScreen,
+        smallTagged: tagged.filter((node) => node.matches(small)).length,
+      };
+    });
+    expect(stats.smallTagged).toBe(0);
+    expect(stats.total).toBeLessThanOrEqual(10);
+    expect(stats.perScreen).toBeLessThanOrEqual(4);
   });
 
   test('GH-230 AC-9 동작 줄이기에서는 속성이 붙지 않고 모두 보인다', async ({ page }) => {
