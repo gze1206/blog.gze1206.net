@@ -27,9 +27,9 @@ NOR-278 의 등장 연출은 스크롤 위치에 묶인 CSS(`animation-timeline:
 
 ## 수용 기준
 
-- **AC-1** 토큰: 등장 지속 시간 600~~900ms, 이동량 24~~48px, 스케일 0.9~0.99 이고 CSS 변수와 같다. 동작 줄이기에서 지속 시간은 1ms, 이동량은 0px 다.
-- **AC-2** 종류: `up`·`left`·`right`·`scale` 마다 대기 상태(`data-reveal='pending'`) 규칙이 있고 `opacity` 와 `transform` 만 바꾼다. 대상 목록은 네 종류를 모두 쓰고 글 본문·카드 목록·이미지를 담는다.
-- **AC-3** 순차: 지연은 순서가 늘수록 커지고 간격이 60ms 이상이며 최대 500ms 를 넘지 않는다.
+- **AC-1** (manual) [GH-234 가 대체함] 토큰: 등장 지속 시간 600~~900ms, 이동량 24~~48px, 스케일 0.9~0.99 이고 CSS 변수와 같다. 동작 줄이기에서 지속 시간은 1ms, 이동량은 0px 다.
+- **AC-2** 종류: `up`·`left`·`right`·`scale` 마다 대기 상태(`data-reveal='pending'`) 규칙이 있고 `opacity` 와 `transform` 만 바꾼다. 대상 목록은 GH-234 가 줄였다.
+- **AC-3** (manual) [GH-234 가 대체함] 순차: 지연은 순서가 늘수록 커지고 간격이 60ms 이상이며 최대 500ms 를 넘지 않는다.
 - **AC-4** 스크롤 연동 방식(`animation-timeline`)과 `reveal-scroll` 키프레임을 쓰지 않는다. 시간 전환(`transition`)만 쓴다.
 - **AC-5** 안전: 스크립트가 꺼져 있으면 속성이 붙지 않아 모두 보인다. 동작 줄이기나 `IntersectionObserver` 가 없으면 스크립트가 아무것도 숨기지 않는다. 화면 안에 있는데 대기 중인 요소는 스크롤이 멈춘 뒤와 상한 시간에 풀린다.
 - **AC-6** 재발 방지: 등장 CSS 는 `visibility`·`pointer-events`·`animation` 을 쓰지 않고, 캐러셀 안은 대상이 아니며, 끝난 요소에는 `data-reveal`·지연·진행 중 애니메이션이 남지 않는다.
