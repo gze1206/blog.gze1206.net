@@ -531,7 +531,9 @@ it('NOR-279 AC-4: 링크가 있는 프로젝트에 링크 행과 링크 주석�
     expect(row).toBeDefined();
     expect(row?.indexOf('플레이하기')).toBeLessThan(row?.indexOf('영상') ?? -1);
     const body = bytes.toString('latin1');
-    expect(body).toContain('/URI (https://noru0806.itch.io/glitch-trick)');
+    expect(body).toContain(
+      '/URI (https://noru0806.itch.io/glitch-trick?utm_source=gze1206.net&utm_medium=resume_pdf&utm_campaign=glitch)',
+    );
     expect(body).toContain('/URI (https://youtu.be/abc)');
   } finally {
     text.mockRestore();

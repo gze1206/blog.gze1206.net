@@ -11,6 +11,7 @@ import PDFDocument from 'pdfkit';
 import { createRequire } from 'node:module';
 import { publicPortfolioSummary } from '@gze1206/content-contract/portfolio-summary';
 import { portfolioLinkItems } from '@gze1206/content-contract/portfolio-links';
+import { withGameLinkUtm } from '@gze1206/content-contract/utm';
 import { wrapText } from './wrap.ts';
 
 export interface ResumeSource {
@@ -450,10 +451,13 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
   history('학력', resume.education);
   if (resume.projects.length) {
     section('프로젝트');
-    for (const { data } of resume.projects) {
+    for (const { id, data } of resume.projects) {
       ensure(110);
       row(data.title, { size: 15, bold: true, gap: 6 });
-      const parts = publicPortfolioSummary(data.summary, resume.portfolioProjectIds);
+      const utm = { medium: 'resume_pdf', campaign: id } as const;
+      const parts = publicPortfolioSummary(data.summary, resume.portfolioProjectIds).map((part) =>
+        part.href ? { ...part, href: withGameLinkUtm(part.href, utm) } : part,
+      );
       row(parts.map((part) => part.text).join(''), { label: '소개', parts });
       if (data.period) row(formatPeriod(data.period), { label: '진행 기간' });
       if (data.team) row(data.team, { label: '팀' });
@@ -464,7 +468,7 @@ export async function renderResumePdf(resume: Resume): Promise<Buffer> {
       if (linkItems.length > 0) {
         const linkParts = linkItems.flatMap((item, index) => [
           ...(index > 0 ? [{ text: ' · ' }] : []),
-          { text: item.label, href: item.url },
+          { text: item.label, href: withGameLinkUtm(item.url, utm) },
         ]);
         row(linkParts.map((part) => part.text).join(''), { label: '링크', parts: linkParts });
       }
