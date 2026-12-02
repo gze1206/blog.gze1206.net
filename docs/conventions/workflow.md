@@ -146,6 +146,19 @@
 - **보드**: 사용자 단위 GitHub Project `gze1206 개발`(Backlog · Todo · In Progress · In Review · Done)이 이 저장소의 이슈와 PR 을 자동으로 모은다. 닫힌 이슈와 병합된 PR 은 자동으로 Done 이 된다. In Progress·In Review 는 gh-issue-flow 가 옮긴다.
 - **이슈를 만들 수 없을 때**: 임시 번호를 쓰지 말고 이슈부터 만든다. (NOR-281 은 Linear 한도 때문에 임시 번호를 썼던 유일한 예외이며 [GH-204](https://github.com/gze1206/blog.gze1206.net/issues/204) 로 연결했다.)
 
+## dev-flow 하네스와의 대응
+
+`.github/noru-harness.json` 에 `devFlow`·`specAdr`·`tddCycle`·`independentReview` 절이 있어 작업은 `dev-flow` 스킬로 시작한다. 규모는 작은 일·보통·큰 일로 판정하고, 큰 일은 `protectedPaths`(공유 계약, 저장소 검사기, 배포 설정, CI 워크플로)를 건드릴 때다.
+
+| 하네스 단계       | 이 문서의 대응                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 이슈 등록·착수·PR | [GitHub 이슈 연동](#github-이슈-연동)                                                                                                                        |
+| 명세·ADR          | [spec](#spec-일감-명세--plan) 과 [ADR](#adr-architecture-decision-record). 경로는 `docs/spec/<영역>/GH-N-<slug>.md`, 작은 일은 생략하고 이유를 이슈에 적는다 |
+| TDD·검증          | [TDD](#tdd) 와 `pnpm verify`·`pnpm e2e`·`pnpm tdd:evidence`·`pnpm spec:check`                                                                                |
+| 독립 검수(8단계)  | 코드·보안·한국어 문서 렌즈로 새 검수자가 본다. [셀프 리뷰 루프](#셀프-리뷰-루프-pr-전-필수)를 대신하고, 한국어 문서 렌즈는 `koDocsPaths` 를 본다             |
+| 마무리 보안 검수  | 그대로 유지한다                                                                                                                                              |
+| 머지              | CI 가 모두 통과하면 에이전트가 직접 한다                                                                                                                     |
+
 ## 관련 문서
 
 - 처리 순서: [../roadmap.md](../roadmap.md)
