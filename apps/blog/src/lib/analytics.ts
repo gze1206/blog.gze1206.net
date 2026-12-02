@@ -47,3 +47,24 @@ export function gtag(..._args: unknown[]): void {
   // eslint-disable-next-line prefer-rest-params
   (target.dataLayer ??= []).push(arguments);
 }
+
+/**
+ * GA4 이벤트를 보낸다. gtag.js 를 싣지 않았거나(미리보기·로컬) 차단기가 `dataLayer` 를 없앴거나 바꿔 놓아도
+ * 페이지를 깨뜨리지 않고 조용히 무시한다. `undefined` 파라미터는 뺀다.
+ */
+export function sendEvent(
+  name: string,
+  params: Record<string, string | number | undefined> = {},
+): void {
+  try {
+    if (typeof window === 'undefined') return;
+    const target = window as unknown as { dataLayer?: unknown };
+    if (target.dataLayer !== undefined && !Array.isArray(target.dataLayer)) return;
+    const defined = Object.fromEntries(
+      Object.entries(params).filter(([, value]) => value !== undefined),
+    );
+    gtag('event', name, defined);
+  } catch {
+    // 분석은 부가 기능이다. 실패가 사용자 동작을 막으면 안 된다.
+  }
+}

@@ -179,7 +179,7 @@ const jsonLd = [
 
       {tocPlacement.inline && <TableOfContents entries={toc} />}
 
-      <div class="post-body article__body">
+      <div class="post-body article__body" data-ga-location="post">
         {decoratedContent === renderedContent ? <slot /> : <Fragment set:html={decoratedContent} />}
       </div>
       {/* 끝까지 읽음의 기준점(NOR-234). 스크립트는 본문 밖의 ReadTracker 에 있다. */}

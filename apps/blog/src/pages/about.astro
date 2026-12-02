@@ -69,7 +69,7 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
       <h2 id="about-intro-heading" class="sr-only">{en ? 'About' : '소개'}</h2>
       <p class="about__lead">{paragraphs[0]}</p>
 
-      <div class="about__actions">
+      <div class="about__actions" data-ga-location="about">
         <ul class="about__cta">
           <li>
             <a href={localizePath(lang, portfolioPath())} class="about__cta-primary"
@@ -84,7 +84,11 @@ const paragraphs = profile.data.about.length > 0 ? profile.data.about : [profile
         </ul>
         {
           profile.data.links.length > 0 && (
-            <ul class="about__contacts" aria-label={en ? 'Contact & profiles' : '연락과 프로필'}>
+            <ul
+              class="about__contacts"
+              data-ga-contact
+              aria-label={en ? 'Contact & profiles' : '연락과 프로필'}
+            >
               {profile.data.links.map((link) => (
                 <li>
                   <a href={link.url} rel="me noopener noreferrer">

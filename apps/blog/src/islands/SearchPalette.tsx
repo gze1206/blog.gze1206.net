@@ -1,7 +1,12 @@
 import { Command } from 'cmdk';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { sendEvent } from '../lib/analytics';
 import { canSearch } from '../lib/search';
+import { createSearchReporter } from '../lib/search-report';
+
+/** 입력이 이만큼 멈추면 검색 한 번으로 센다(GH-222). */
+const SEARCH_EVENT_DELAY_MS = 1500;
 
 interface SearchResult {
   readonly url: string;
@@ -42,6 +47,17 @@ function SearchPalette({ register, trigger }: PaletteProps) {
 
   useEffect(() => register(setOpen), [register]);
 
+  // 검색 이벤트는 입력이 멈췄을 때나 결과를 열 때 한 번만 보낸다(GH-222).
+  const reporter = useMemo(
+    () =>
+      createSearchReporter({
+        send: (params) => sendEvent('search', params),
+        delayMs: SEARCH_EVENT_DELAY_MS,
+      }),
+    [],
+  );
+  useEffect(() => () => reporter.flush(), [reporter]);
+
   useEffect(() => {
     if (!open || !canSearch(query)) {
       setResults([]);
@@ -55,6 +71,7 @@ function SearchPalette({ register, trigger }: PaletteProps) {
         if (!cancelled) {
           setResults(next);
           setStatus('idle');
+          reporter.report(query, next.length);
         }
       })
       .catch(() => {
@@ -63,10 +80,11 @@ function SearchPalette({ register, trigger }: PaletteProps) {
     return () => {
       cancelled = true;
     };
-  }, [open, query]);
+  }, [open, query, reporter]);
 
   function close(openState: boolean): void {
     setOpen(openState);
+    if (!openState) reporter.flush();
     if (!openState) requestAnimationFrame(() => trigger.focus());
   }
 
@@ -96,9 +114,15 @@ function SearchPalette({ register, trigger }: PaletteProps) {
             <Command.Empty className="text-muted p-3 text-sm">검색 결과가 없습니다.</Command.Empty>
           )}
           {results.map((result) => (
-            <Command.Item key={result.url} value={result.meta.title} asChild>
+            <Command.Item
+              key={result.url}
+              value={result.meta.title}
+              onSelect={() => reporter.flush()}
+              asChild
+            >
               <a
                 href={result.url}
+                onClick={() => reporter.flush()}
                 className="data-[selected=true]:bg-surface-sunken dark:data-[selected=true]:bg-surface-sunken block rounded px-3 py-2"
               >
                 {result.meta.series !== undefined && (
