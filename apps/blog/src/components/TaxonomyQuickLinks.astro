@@ -41,9 +41,10 @@ const rows = [
               <li>
                 <a href={item.href} class="taxonomy-quick__chip">
                   {item.label}
-                  <span class="taxonomy-quick__count" aria-label={`글 ${item.count}개`}>
+                  <span class="taxonomy-quick__count" aria-hidden="true">
                     {item.count}
                   </span>
+                  <span class="sr-only">{`, 글 ${item.count}개`}</span>
                 </a>
               </li>
             ))}
