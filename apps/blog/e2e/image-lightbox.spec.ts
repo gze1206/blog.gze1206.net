@@ -192,18 +192,22 @@ async function expectCenteredAndVisible(page: Page): Promise<void> {
   expect(state.closeButton).toBe('1');
   expect(state.closeInside).toBe(true);
   expect(Math.abs(state.imageCenter.x - state.view.width / 2)).toBeLessThan(2);
-  // 스테이지는 위쪽 3.5rem, 아래쪽 5.25rem 을 비우므로 세로 중심은 그만큼 위로 치우친다.
-  expect(Math.abs(state.imageCenter.y - (state.view.height / 2 - 0.875 * 16))).toBeLessThan(4);
+  // `.lightbox__stage` 는 inset: 3.5rem 0 5.25rem 이므로 세로 중심은 (5.25-3.5)/2 rem = 14px 위로 치우친다.
+  expect(Math.abs(state.imageCenter.y - (state.view.height / 2 - 14))).toBeLessThan(4);
 }
 
 async function expectNoResidue(page: Page, trigger: Locator): Promise<void> {
   await expect(page.getByRole('dialog', { name: '이미지 보기' })).toBeHidden();
-  expect(
-    await page.evaluate(
-      () =>
-        (document.querySelector('dialog.lightbox')?.getAnimations({ subtree: true }) ?? []).length,
-    ),
-  ).toBe(0);
+  // close 이벤트 처리는 한 태스크 늦으므로 재시도하며 기다린다.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (document.querySelector('dialog.lightbox')?.getAnimations({ subtree: true }) ?? [])
+            .length,
+      ),
+    )
+    .toBe(0);
   await expect(trigger).toHaveCSS('visibility', 'visible');
 }
 
