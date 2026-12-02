@@ -98,6 +98,14 @@ test.describe('스와이프', () => {
     for (const step of [-20, -60, -120]) await touch('touchMove', startX + step, y);
     await touch('touchEnd', startX - 120, y);
     await expect(hero.locator('[data-status]')).toHaveText(`2 / ${count}`);
+    // 브라우저가 끌기 직후 click 을 만들어 내는 경우도 삼켜져 이동하지 않는다.
+    await hero
+      .locator('[data-slide]')
+      .nth(1)
+      .locator('a.stretched-link')
+      .evaluate((link) =>
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })),
+      );
     await page.waitForTimeout(800);
     await expect(page).toHaveURL(/\/portfolio\/?$/u);
   });
