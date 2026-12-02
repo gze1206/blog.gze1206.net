@@ -265,9 +265,20 @@
       for (const el of triggers) el.style.visibility = el === group[index] ? 'hidden' : '';
     }
 
+    /**
+     * 이전 열림·닫힘이 남긴 움직임을 걷어 낸다. 닫기 모핑은 `fill: forwards` 로 투명·썸네일 자리를
+     * 붙잡으므로, 정리하지 않으면 다시 열 때 배경과 버튼이 투명하고 이미지가 어긋난 채 보인다(GH-212).
+     */
+    function clearMotion(): void {
+      dialog?.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
+      image.style.transform = '';
+      scrim.style.opacity = '';
+    }
+
     function open(trigger: HTMLImageElement): void {
       dialog ??= build();
       if (dialog.open) return;
+      clearMotion();
       closing = false;
       origin = trigger;
       group = groupOf(trigger);
@@ -295,6 +306,7 @@
      * 배경 스크롤 잠금·숨긴 썸네일·history 항목·초점이 한 곳에서 풀리게 하려는 것이다.
      */
     function onClosed(): void {
+      clearMotion();
       document.documentElement.classList.remove('lightbox-open');
       const shown = group[index] ?? origin;
       for (const el of triggers) el.style.visibility = '';
