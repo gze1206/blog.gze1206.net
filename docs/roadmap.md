@@ -1,7 +1,7 @@
 # Blog v4 — 작업 로드맵 (처리 순서)
 
 > gze1206.net 블로그 재구축(v4)의 전체 일감과 **권장 처리 순서**를 정리한 문서입니다.
-> 원본 일감(Single Source of Truth)은 Linear 프로젝트
+> 2026-12-02 부터 새 일감은 이 저장소의 GitHub Issues 로 관리한다. 아래 `NOR-N` 일감의 원본(기록)은 Linear 프로젝트
 > **[Blog v4 — gze1206.net](https://linear.app/noru-kim/project/6b1bec66-83eb-42f2-b910-ef84ca522d3d)** (팀 `NOR`)에 있으며, 이 문서는 그 순서를 사람이 읽기 쉽게 풀어 쓴 것입니다.
 
 ## 기술 스택 개요

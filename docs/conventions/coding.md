@@ -71,7 +71,7 @@ docs/                   # 저장소 공통 계획·규약·ADR·spec (루트에 
 - 블로그 Vitest 는 `e2e/**` 를 제외한다(`vitest run --exclude e2e/**`). 블로그 e2e 는 Playwright(`pnpm e2e`)의 두 프로젝트로 돌며, 프로덕션 빌드와 `BLOG_SMOKE=1` 빌드를 각각 별도 preview 서버로 검사한다. smoke 페이지는 개발 서버와 `BLOG_SMOKE=1` 빌드에서만 생성된다.
 - 워크벤치 Vitest 는 `src/**/*.test.{ts,tsx}` 만 돈다. 워크벤치 e2e 는 빌드된 `dist/web` 을 띄우므로 먼저 워크벤치를 빌드한다.
 - 커버리지는 `pnpm coverage`(v8 provider). 지금은 리포트만 남긴다.
-- 수용 기준과의 연결(테스트 이름 `NOR-N AC-n:`)과 red→green 규칙은 [workflow.md](./workflow.md#tdd).
+- 수용 기준과의 연결(테스트 이름 `GH-N AC-n:`(옛 명세는 `NOR-N AC-n:`))과 red→green 규칙은 [workflow.md](./workflow.md#tdd).
 
 ## CI
 

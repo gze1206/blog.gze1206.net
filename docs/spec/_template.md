@@ -1,12 +1,12 @@
 ---
-issue: NOR-N
+issue: GH-N
 title: <일감 제목>
 status: draft # draft | in-progress | done
 ---
 
-# NOR-N — <일감 제목>
+# GH-N — <일감 제목>
 
-> Linear: https://linear.app/noru-kim/issue/NOR-N
+> GitHub: https://github.com/gze1206/blog.gze1206.net/issues/N
 
 ## 목표
 
@@ -42,4 +42,4 @@ status: draft # draft | in-progress | done
 
 ## 완료 조건 (일감)
 
-- [ ] (Linear 일감의 완료 조건 옮겨오기)
+- [ ] (GitHub 이슈의 완료 조건 옮겨오기)

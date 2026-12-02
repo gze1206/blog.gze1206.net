@@ -1,11 +1,11 @@
 # 커밋 규약
 
-**gitmoji + Conventional Commits + Linear ID** 를 결합해 사용합니다. 작성 언어는 **한국어**.
+**gitmoji + Conventional Commits + 이슈 번호** 를 결합해 사용합니다. 작성 언어는 **한국어**.
 
 ## 형식
 
 ```
-<gitmoji> <type>(<scope>): <요약> (NOR-N)
+<gitmoji> <type>(<scope>): <요약> (#N)
 
 <본문 - 선택>
 
@@ -16,7 +16,7 @@
 - **type**: 변경 종류 (`feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`).
 - **scope**: 영향 범위 (아래 표). 애매하면 생략 가능.
 - **요약**: 명령형·현재형, 마침표 없이, 50자 내외 권장.
-- **(NOR-N)**: 관련 Linear 일감 ID. 여러 개면 `(NOR-16, NOR-17)`. 일감이 없으면 생략.
+- **(#N)**: 관련 GitHub 이슈 번호. 여러 개면 `(#16, #17)`. 원칙은 이슈를 먼저 만드는 것이며, 이슈가 없는 작업(워크벤치 `content/*` 발행 등)만 생략한다. 2026-12-02 이전의 Linear 일감은 `(NOR-N)` 으로 남아 있으며 고치지 않는다.
 - **푸터**: `TDD:`·`Spec:`·`Co-Authored-By:` 같은 trailer. 반드시 마지막 한 단락에 모은다(아래 [푸터 (trailer)](#푸터-trailer)).
 
 ### Breaking change
@@ -61,11 +61,11 @@ BREAKING CHANGE: 기존 tags 없는 글은 빌드 실패. 마이그레이션 필
 
 git 은 커밋 메시지의 **마지막 단락**만 trailer 로 읽는다. trailer 를 여러 단락에 나눠 쓰면 앞 단락의 trailer 는 본문으로 취급되어 `tdd-evidence` 가 `TDD:` 표시를 보지 못하고 `Spec:` 연결도 이력에서 사라진다. 그래서 trailer 는 전부 마지막 한 단락에 줄바꿈으로 모은다.
 
-| trailer           | 값                                          | 언제                                                                              |
-| ----------------- | ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `TDD:`            | `red` · `green` · `refactor` · `regression` | TDD 단계가 있는 커밋. 하나만 단다. 의미와 검사는 [workflow.md](./workflow.md#tdd) |
-| `Spec:`           | `NOR-N AC-n` (여럿이면 쉼표로 잇는다)       | 수용 기준을 테스트하거나 충족하는 커밋                                            |
-| `Co-Authored-By:` | `<에이전트 이름> <이메일>`                  | AI 에이전트가 만든 커밋(아래 [원칙](#원칙))                                       |
+| trailer           | 값                                                        | 언제                                                                              |
+| ----------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `TDD:`            | `red` · `green` · `refactor` · `regression`               | TDD 단계가 있는 커밋. 하나만 단다. 의미와 검사는 [workflow.md](./workflow.md#tdd) |
+| `Spec:`           | `GH-N AC-n` 또는 옛 `NOR-N AC-n` (여럿이면 쉼표로 잇는다) | 수용 기준을 테스트하거나 충족하는 커밋                                            |
+| `Co-Authored-By:` | `<에이전트 이름> <이메일>`                                | AI 에이전트가 만든 커밋(아래 [원칙](#원칙))                                       |
 
 ```
 ✅ test(contract): toc 가 있는 초안의 발행을 재현한다 (NOR-195)
@@ -91,6 +91,7 @@ git commit -m "…" -m "TDD: red" -m "Spec: NOR-195 AC-4" -m "Co-Authored-By: �
 ## 예시
 
 ```
+✨ feat(blog): 이미지 클릭 확대 보기 추가 (#204)
 ✨ feat(blog): 목록 페이지네이션 + draft 제외 로직 추가 (NOR-16)
 🐛 fix(render): 다크모드에서 CIL 코드블럭 대비 부족 수정 (NOR-11)
 📝 docs: 작업 로드맵 처리 순서 문서화

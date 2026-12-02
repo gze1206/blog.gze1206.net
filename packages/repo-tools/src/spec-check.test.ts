@@ -33,3 +33,22 @@ describe('findUnlinkedCriteria', () => {
     expect(findUnlinkedCriteria(criteria, references).map((c) => c.id)).toEqual(['AC-3']);
   });
 });
+
+describe('GH 형식 일감 번호', () => {
+  it('GH-203 AC-1: GH-N 파일명에서도 일감 번호를 읽는다', () => {
+    expect(parseSpecCriteria('docs/spec/repo/GH-12-example.md', '- **AC-1** 기준')).toEqual([
+      { ticket: 'GH-12', id: 'AC-1', manual: false, specPath: 'docs/spec/repo/GH-12-example.md' },
+    ]);
+  });
+
+  it('GH-203 AC-2: GH-N AC-n 참조를 NOR-N AC-n 과 함께 찾는다', () => {
+    const found = findCriterionReferences("it('GH-12 AC-1: a'); it('NOR-12 AC-2: b');");
+    expect([...found].sort()).toEqual(['GH-12 AC-1', 'NOR-12 AC-2']);
+  });
+
+  it('GH-203 AC-3: 같은 숫자의 GH 와 NOR 은 다른 일감이다', () => {
+    const criteria = parseSpecCriteria('docs/spec/repo/GH-12-example.md', '- **AC-1** 기준');
+    const references = findCriterionReferences("it('NOR-12 AC-1: 다른 일감');");
+    expect(findUnlinkedCriteria(criteria, references)).toHaveLength(1);
+  });
+});
