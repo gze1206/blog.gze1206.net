@@ -2220,7 +2220,7 @@ a.block-github:hover {
 }
 
 .post-graph__edge.is-dim {
-  stroke-opacity: 0.05;
+  stroke-opacity: 0.04;
 }
 
 .post-graph__node {
@@ -2580,7 +2580,8 @@ a.block-github:hover {
 
 .post-graph__cta {
   display: inline-flex;
-  margin-right: var(--space-4);
+  align-items: center;
+  min-height: 2.25rem;
   padding: 0.4rem 0.9rem;
   border: 1px solid var(--theme-accent);
   border-radius: 9999px;
@@ -2640,38 +2641,6 @@ a.block-github:hover {
   letter-spacing: -0.02em;
 }
 
-.taxonomy-category-grid {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-.taxonomy-category-card {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.1rem 1.25rem;
-  border: 1px solid var(--theme-border);
-  border-radius: 0.75rem;
-  background: var(--theme-surface);
-}
-
-.taxonomy-category-card:hover {
-  border-color: var(--theme-accent);
-}
-
-.taxonomy-category-card__label {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.taxonomy-category-card__count {
-  color: var(--theme-muted);
-  font-size: 0.8125rem;
-}
-
 .taxonomy-tag-index {
   display: flex;
   flex-wrap: wrap;
@@ -2683,12 +2652,6 @@ a.block-github:hover {
   margin-left: 0.4rem;
   color: var(--theme-muted);
   font-size: 0.6875rem;
-}
-
-@media (min-width: 40rem) {
-  .taxonomy-category-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* --- Custom blocks: 콜아웃 (NOR-15) ---
@@ -4121,5 +4084,204 @@ html[data-vt='theme']::view-transition-new(root) {
   [data-reveal] {
     opacity: 1 !important;
     transform: none !important;
+  }
+}
+
+/* --- 탐색 페이지 레이아웃 정리 (GH-213) --- */
+.taxonomy-quick {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.taxonomy-quick__row {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.taxonomy-quick__title {
+  color: var(--theme-muted-strong);
+  font-size: var(--text-meta);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.taxonomy-quick__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.taxonomy-quick__chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 9999px;
+  background: var(--theme-surface);
+  color: var(--theme-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.taxonomy-quick__chip:hover {
+  border-color: var(--theme-accent);
+  color: var(--theme-accent);
+}
+
+.taxonomy-quick__count {
+  color: var(--theme-muted);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 40rem) {
+  .taxonomy-quick__row {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+.explore-graph + .taxonomy-section {
+  margin-top: var(--space-section);
+}
+
+/* 지도 아래: 선 종류 범례와 조작 안내를 한 줄 띠로 둔다. */
+.post-graph__canvas-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem var(--space-5);
+  padding: 0.6rem var(--space-5);
+  border-top: 1px solid var(--theme-border);
+}
+
+.post-graph__canvas-foot .post-graph__canvas-hint {
+  padding: 0;
+}
+
+.taxonomy-map__edge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--space-4);
+  color: var(--theme-muted-strong);
+  font-size: 0.75rem;
+}
+
+.taxonomy-map__edge-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.taxonomy-map__edge-legend svg {
+  width: 1.75rem;
+  height: 0.375rem;
+  stroke: var(--theme-muted-strong);
+  stroke-width: 1.5;
+}
+
+.post-graph__labels .is-dim text {
+  fill-opacity: 0.55;
+  stroke-opacity: 0.55;
+}
+
+/* 선택 패널: 두 열이 같은 위쪽 기준선(라벨)에서 시작하고, 묶음 사이에 일정한 간격을 둔다. */
+.taxonomy-map .post-graph__context {
+  gap: var(--space-5);
+}
+
+.post-graph__pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-graph__headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.post-graph__headline .post-graph__selected {
+  margin-top: 0;
+}
+
+.post-graph__count-chip {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 9999px;
+  background: var(--theme-surface);
+  color: var(--theme-muted-strong);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.post-graph__count-chip b {
+  color: var(--theme-accent);
+}
+
+.taxonomy-map .post-graph__action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+
+.post-graph__open {
+  color: var(--theme-accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.post-graph__open:hover {
+  text-decoration: underline;
+}
+
+.post-graph__block {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--theme-border);
+}
+
+.post-graph__pane > .post-graph__label + .post-graph__related {
+  margin-top: 0.75rem;
+}
+
+.post-graph__block .post-graph__related {
+  margin-top: 0.65rem;
+}
+
+@media (max-width: 47.99rem) {
+  .taxonomy-map .post-graph__pane + .post-graph__pane {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--theme-border);
+  }
+}
+
+@media (min-width: 48rem) {
+  .taxonomy-map .post-graph__context {
+    gap: 0;
+  }
+
+  .taxonomy-map .post-graph__pane:first-child {
+    padding-right: 2rem;
+  }
+
+  .taxonomy-map .post-graph__pane + .post-graph__pane {
+    padding-left: 2rem;
+    border-left: 1px solid var(--theme-border);
+  }
+}
+
+@media (max-width: 40rem) {
+  .post-graph__canvas-foot {
+    padding-inline: 1rem;
   }
 }

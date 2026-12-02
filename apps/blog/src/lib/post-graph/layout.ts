@@ -33,11 +33,9 @@ const COLLISION_PASSES = 80;
 const MAX_STEP = 14;
 const REPEL_RANGE = 170;
 const ISOLATE_SPACING = 30;
-/** 노드가 적을 때 라벨이 들어갈 여백: 좌우 글자 폭 절반, 아래 한 줄. */
+/** 작은 지도에서 라벨이 들어갈 여백: 좌우 글자 폭 절반, 아래 한 줄. */
 const SMALL_INSET_X = 64;
-/** 노드가 적을 때 영역에 맞춰 키우는 상한. 힘 배치는 작은 군집을 아주 촘촘하게 모은다. */
-const SMALL_MAX_GROW = 6;
-const SMALL_INSET_BOTTOM = 34;
+const SMALL_INSET_BOTTOM = 48;
 
 function hash(text: string): number {
   let value = 2166136261;
@@ -183,30 +181,49 @@ export function layoutNodes(input: LayoutInput): LayoutResult {
     }
   }
 
-  // 글이 적으면 배치가 가운데 한 점에 모여 캔버스 대부분이 빈다. 노드가 적을 때는 가로·세로를 따로
-  // 영역에 맞춰 키워 한쪽에 빈 공간이 몰리지 않게 한다. 라벨이 노드 아래에 붙으므로 아래쪽과 좌우에
-  // 라벨 몫의 여백을 남긴다. 많은 글은 이미 영역을 채우므로 균일하게 조금만 키운다.
-  if (connected.length > 1) {
+  const hub = ringHub(connected, communityIds.length, radius);
+  if (hub !== null) {
+    // 분류 하나에 태그 몇 개뿐인 지도: 힘 배치는 한쪽으로 쏠린 군집을 만들기 쉽다. 큰 노드를 가운데 두고
+    // 나머지를 타원에 고르게 놓는다. 순서는 힘 배치가 만든 각도 순서를 따라 가까운 노드끼리 이웃에 둔다.
+    // 라벨이 노드 아래에 붙으므로 좌우와 아래에 라벨 몫의 여백을 남긴다.
+    const around = connected.filter((n) => n !== hub);
+    const hx = x[hub] ?? 0;
+    const hy = y[hub] ?? 0;
+    around.sort(
+      (a, b) =>
+        Math.atan2((y[a] ?? 0) - hy, (x[a] ?? 0) - hx) -
+          Math.atan2((y[b] ?? 0) - hy, (x[b] ?? 0) - hx) || a - b,
+    );
+    const maxR = Math.max(...around.map((n) => radius[n] ?? 0));
+    const rx = regionW / 2 - SMALL_INSET_X;
+    const ry = (regionH - SMALL_INSET_BOTTOM) / 2 - maxR;
+    const cx = region.left + regionW / 2;
+    const cy = region.top + (regionH - SMALL_INSET_BOTTOM) / 2;
+    x[hub] = cx;
+    y[hub] = cy;
+    around.forEach((node, order) => {
+      const angle = -Math.PI / 2 + (2 * Math.PI * (order + 0.5)) / around.length;
+      x[node] = cx + Math.cos(angle) * rx;
+      y[node] = cy + Math.sin(angle) * ry;
+      clamp(node);
+    });
+  } else if (connected.length > 1) {
+    // 글이 많은 지도는 영역을 이미 채우므로 균일하게 조금만 키운다.
     const left = Math.min(...connected.map((n) => (x[n] ?? 0) - (radius[n] ?? 0)));
     const right = Math.max(...connected.map((n) => (x[n] ?? 0) + (radius[n] ?? 0)));
     const top = Math.min(...connected.map((n) => (y[n] ?? 0) - (radius[n] ?? 0)));
     const bottom = Math.max(...connected.map((n) => (y[n] ?? 0) + (radius[n] ?? 0)));
-    const small = connected.length <= 12;
-    const inset = small ? { x: SMALL_INSET_X, top: 0, bottom: SMALL_INSET_BOTTOM } : null;
-    const fitW = regionW - (inset === null ? 0 : inset.x * 2);
-    const fitH = regionH - (inset === null ? 0 : inset.bottom);
-    const growX = Math.min(small ? SMALL_MAX_GROW : 1.6, fitW / Math.max(right - left, 1));
-    const growY = Math.min(small ? SMALL_MAX_GROW : 1.6, fitH / Math.max(bottom - top, 1));
-    const gx = small ? Math.max(growX, 1) : Math.max(Math.min(growX, growY), 1);
-    const gy = small ? Math.max(growY, 1) : gx;
-    if (gx > 1 || gy > 1) {
+    const grow = Math.min(
+      connected.length <= 12 ? 3 : 1.6,
+      regionW / Math.max(right - left, 1),
+      regionH / Math.max(bottom - top, 1),
+    );
+    if (grow > 1) {
       const midX = (left + right) / 2;
       const midY = (top + bottom) / 2;
-      const centreX = region.left + regionW / 2;
-      const centreY = region.top + (inset === null ? regionH / 2 : fitH / 2);
       for (const node of connected) {
-        x[node] = centreX + ((x[node] ?? 0) - midX) * gx;
-        y[node] = centreY + ((y[node] ?? 0) - midY) * gy;
+        x[node] = region.left + regionW / 2 + ((x[node] ?? 0) - midX) * grow;
+        y[node] = region.top + regionH / 2 + ((y[node] ?? 0) - midY) * grow;
         clamp(node);
       }
     }
@@ -252,6 +269,18 @@ export function layoutNodes(input: LayoutInput): LayoutResult {
   });
 
   return { x: x.map(round2), y: y.map(round2) };
+}
+
+/** 분류 하나에 노드 12개 이하인 작은 지도의 허브(가장 큰 노드). 해당하지 않으면 `null`. */
+function ringHub(
+  connected: readonly number[],
+  communities: number,
+  radius: readonly number[],
+): number | null {
+  if (communities !== 1 || connected.length < 3 || connected.length > 12) return null;
+  let best = connected[0] ?? 0;
+  for (const node of connected) if ((radius[node] ?? 0) > (radius[best] ?? 0)) best = node;
+  return best;
 }
 
 function round2(value: number): number {

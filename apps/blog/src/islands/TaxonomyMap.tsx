@@ -6,6 +6,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { GraphCopy } from '../lib/post-graph/graph-copy';
 import {
+  labelState,
   nextNodeInDirection,
   toScreenAnchor,
   toScreenRect,
@@ -146,18 +147,26 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
     node: TaxonomyNode;
     side: TaxonomyNode['labelWide']['side'];
     lift: number;
+    dim: boolean;
   }[] = [];
   nodes.forEach((node, index) => {
     const placement = profile === 'wide' ? node.labelWide : node.labelNarrow;
     const forced = index === focusIndex;
-    if (!forced && (placement.zoom === 0 || placement.zoom > tier)) return;
-    if (community !== null && !enabled.has(index)) return;
-    if (focusSet !== null && !focusSet.has(index) && !forced) return;
+    // 호버·선택으로 이웃이 아니라 흐려진 노드도 이름은 읽혀야 하므로 지우지 않고 흐리게만 한다.
+    const state = labelState({
+      placementZoom: placement.zoom,
+      tier,
+      forced,
+      filteredOut: community !== null && !enabled.has(index),
+      dim: focusSet !== null && !focusSet.has(index),
+    });
+    if (state === 'hide') return;
     labelItems.push({
       index,
       node,
       side: forced && placement.zoom === 0 ? 'b' : placement.side,
       lift: forced && placement.zoom === 0 ? 0 : placement.lift,
+      dim: state === 'dim',
     });
   });
 
@@ -266,7 +275,7 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
                     x2={b.x}
                     y2={b.y}
                     strokeWidth={0.7 + strength * 2.3}
-                    style={{ ['--pg-edge-opacity' as string]: String(0.2 + strength * 0.5) }}
+                    style={{ ['--pg-edge-opacity' as string]: String(0.1 + strength * 0.3) }}
                   />
                 );
               })}
@@ -330,7 +339,7 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
               style={{ fontSize, strokeWidth: 3 / (scale * transform.k) }}
               aria-hidden="true"
             >
-              {labelItems.map(({ index, node, side, lift }) => {
+              {labelItems.map(({ index, node, side, lift, dim }) => {
                 const rect = labelRect(node, side, lift, profile, tier);
                 const pad = 3 * labelUnit;
                 const centred = side === 'b' || side === 't';
@@ -345,7 +354,7 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
                 return (
                   <g
                     key={node.id}
-                    className={`${index === focusIndex ? 'is-focus' : ''} ${node.kind === 'category' ? 'is-category' : ''}`}
+                    className={`${index === focusIndex ? 'is-focus' : ''} ${node.kind === 'category' ? 'is-category' : ''} ${dim ? 'is-dim' : ''}`}
                   >
                     {lift > 0 && (
                       <line
@@ -397,6 +406,22 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
             ⤢
           </button>
         </div>
+      </div>
+      <div className="post-graph__canvas-foot">
+        <ul className="taxonomy-map__edge-legend">
+          <li>
+            <svg viewBox="0 0 28 6" aria-hidden="true">
+              <line x1="1" y1="3" x2="27" y2="3" />
+            </svg>
+            {text.edgeTogether}
+          </li>
+          <li>
+            <svg viewBox="0 0 28 6" aria-hidden="true">
+              <line x1="1" y1="3" x2="27" y2="3" strokeDasharray="5 4" />
+            </svg>
+            {text.edgeAxis}
+          </li>
+        </ul>
         <p className="post-graph__canvas-hint">{text.keyboardHint}</p>
       </div>
 
@@ -408,17 +433,17 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
           <p className="post-graph__empty">{text.empty}</p>
         ) : (
           <>
-            <div>
+            <div className="post-graph__pane">
               <p className="post-graph__label">
                 {selectedNode.kind === 'category' ? text.kindCategory : text.kindTag}
               </p>
-              <h3 className="post-graph__selected">{selectedNode.title}</h3>
-              <p className="post-graph__signals">
-                <span>
+              <div className="post-graph__headline">
+                <h3 className="post-graph__selected">{selectedNode.title}</h3>
+                <span className="post-graph__count-chip">
                   <b>{selectedNode.count}</b> {text.postsCount}
                 </span>
-              </p>
-              <p className="post-graph__action">
+              </div>
+              <div className="post-graph__action">
                 <button
                   type="button"
                   className="post-graph__cta"
@@ -433,13 +458,13 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
                   {text.showPosts}
                 </button>
                 {selectedHref !== null && (
-                  <a href={selectedHref}>
+                  <a href={selectedHref} className="post-graph__open">
                     {selectedNode.kind === 'category' ? text.openCategory : text.openTag}
                   </a>
                 )}
-              </p>
+              </div>
               {relatedTags.length > 0 && (
-                <>
+                <div className="post-graph__block">
                   <p className="post-graph__label">{text.relatedTags}</p>
                   <ul className="post-graph__related post-graph__related--inline">
                     {relatedTags.map((neighbour) => (
@@ -450,12 +475,12 @@ export default function TaxonomyMap({ model, copy, onShowPosts }: Props) {
                       </li>
                     ))}
                   </ul>
-                </>
+                </div>
               )}
             </div>
-            <div>
+            <div className="post-graph__pane">
               <p className="post-graph__label">{text.selectedPosts}</p>
-              <ul className="post-graph__related">
+              <ul className="post-graph__related post-graph__related--posts">
                 {selectedNode.posts.slice(0, 8).map((post) => (
                   <li key={post.id}>
                     <a href={postPath(post.id, lang)}>{post.title}</a>

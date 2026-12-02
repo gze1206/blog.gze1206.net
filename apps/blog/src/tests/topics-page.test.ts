@@ -10,7 +10,7 @@ describe('/topics 탐색 계약 (NOR-152, NOR-269)', () => {
   const graphSource = readSource('src/islands/PostGraph.tsx');
 
   it('그래프 없이도 갈 수 있도록 정적 목록을 그래프 앞뒤에 둔다', () => {
-    const categories = pageSource.indexOf('<TaxonomyCategoryList');
+    const categories = pageSource.indexOf('<TaxonomyQuickLinks');
     const graph = pageSource.indexOf('<ExploreGraph');
     const tags = pageSource.indexOf('<TaxonomyTagList');
 

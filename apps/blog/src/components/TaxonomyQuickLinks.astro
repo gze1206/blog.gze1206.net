@@ -1,0 +1,55 @@
+---
+/**
+ * 카테고리·시리즈 바로가기 (NOR-135, NOR-207, GH-213). 지도가 없어도 큰 분류와 이어 읽기로 갈 수 있는
+ * 정적 경로다. 카드 격자 대신 한 줄 칩으로 두어 지도가 첫 화면에 오게 한다.
+ */
+import type { PostLike, TaxonomyGroup } from '../lib/posts';
+import { categoryPath, seriesPath } from '../lib/routes';
+
+interface Props {
+  categories: readonly TaxonomyGroup<PostLike>[];
+  series: readonly { slug: string; name: string; count: number }[];
+}
+
+const { categories, series } = Astro.props;
+const rows = [
+  {
+    id: 'categories',
+    title: '카테고리',
+    items: categories.map((c) => ({
+      href: categoryPath(c.slug),
+      label: c.label,
+      count: c.posts.length,
+    })),
+  },
+  {
+    id: 'series',
+    title: '시리즈',
+    items: series.map((s) => ({ href: seriesPath(s.slug), label: s.name, count: s.count })),
+  },
+].filter((row) => row.items.length > 0);
+---
+
+{
+  rows.length > 0 && (
+    <section class="taxonomy-quick" aria-label="카테고리와 시리즈로 바로 가기">
+      {rows.map((row) => (
+        <div class="taxonomy-quick__row">
+          <h2 class="taxonomy-quick__title">{row.title}</h2>
+          <ul class="taxonomy-quick__list">
+            {row.items.map((item) => (
+              <li>
+                <a href={item.href} class="taxonomy-quick__chip">
+                  {item.label}
+                  <span class="taxonomy-quick__count" aria-label={`글 ${item.count}개`}>
+                    {item.count}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
+}
