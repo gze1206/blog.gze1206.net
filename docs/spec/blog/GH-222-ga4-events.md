@@ -14,13 +14,13 @@ status: in-progress
 
 ## 이벤트 표
 
-| 이벤트            | 언제                                 | 파라미터                                                             |
-| ----------------- | ------------------------------------ | -------------------------------------------------------------------- |
-| `resume_download` | 경력기술서 PDF(`/resume.pdf`) 링크 클릭 | `link_location`                                                      |
-| `game_link_click` | itch.io·Steam 게임 링크 클릭         | `project_id`(포트폴리오 링크만), `link_kind`, `link_location`        |
-| `contact_click`   | 이메일·GitHub 등 연락처 링크 클릭    | `contact_type`, `link_location`                                      |
-| `search`          | Ctrl K 검색 결과가 정해졌을 때(GA4 권장 이벤트) | `search_term`(100자), `search_results`                          |
-| `read_complete`   | (기존) 글을 끝까지 읽음              | `reading_minutes`, `engaged_seconds`                                 |
+| 이벤트            | 언제                                            | 파라미터                                                      |
+| ----------------- | ----------------------------------------------- | ------------------------------------------------------------- |
+| `resume_download` | 경력기술서 PDF(`/resume.pdf`) 링크 클릭         | `link_location`                                               |
+| `game_link_click` | itch.io·Steam 게임 링크 클릭                    | `project_id`(포트폴리오 링크만), `link_kind`, `link_location` |
+| `contact_click`   | 이메일·GitHub 등 연락처 링크 클릭               | `contact_type`, `link_location`                               |
+| `search`          | Ctrl K 검색 결과가 정해졌을 때(GA4 권장 이벤트) | `search_term`(100자), `search_results`                        |
+| `read_complete`   | (기존) 글을 끝까지 읽음                         | `reading_minutes`, `engaged_seconds`                          |
 
 - `link_location`: `about`, `header`, `footer`, `portfolio_detail`, `portfolio_card`, `post`, `other`. 링크가 속한 영역의 `data-ga-location` 을 우선하고, 없으면 `<header>`·`<footer>` 조상, 그다음 `other` 다.
 - `link_kind`: 포트폴리오 링크는 링크 종류(`play`·`store`·`demo`·`video`·…, `data-kind`), 글 본문 링크는 호스트로 정한다(Steam 은 `store`, itch.io 는 `play`).
@@ -32,18 +32,18 @@ status: in-progress
 
 모든 페이지의 gtag `config` 에 `content_group` 과 `site_language` 를 넣는다(첫 `page_view` 가 이 값을 갖는다).
 
-| `content_group` | 경로(영문판 `/en` 접두 제거 뒤)                         |
-| --------------- | ------------------------------------------------------- |
-| `home`          | `/`                                                     |
-| `blog`          | `/blog`, `/blog/<쪽 번호>`                              |
-| `post`          | `/blog/<slug>`                                          |
-| `portfolio`     | `/portfolio`, `/portfolio/<id>`                         |
-| `about`         | `/about`                                                |
-| `topics`        | `/topics`, `/category/…`, `/tags/…`                     |
-| `series`        | `/series`, `/series/<slug>`                             |
-| `books`         | `/books`, `/books/<id>`                                 |
-| `experience`    | `/experience/<id>`                                      |
-| `other`         | 그 밖(404, 개인정보 처리방침 등)                        |
+| `content_group` | 경로(영문판 `/en` 접두 제거 뒤)     |
+| --------------- | ----------------------------------- |
+| `home`          | `/`                                 |
+| `blog`          | `/blog`, `/blog/<쪽 번호>`          |
+| `post`          | `/blog/<slug>`                      |
+| `portfolio`     | `/portfolio`, `/portfolio/<id>`     |
+| `about`         | `/about`                            |
+| `topics`        | `/topics`, `/category/…`, `/tags/…` |
+| `series`        | `/series`, `/series/<slug>`         |
+| `books`         | `/books`, `/books/<id>`             |
+| `experience`    | `/experience/<id>`                  |
+| `other`         | 그 밖(404, 개인정보 처리방침 등)    |
 
 `content_group` 은 한·영 공통값이다. 언어는 `site_language`(`ko`·`en`)로 따로 둔다. 같은 이름의 값을 언어별로 쪼개면 그룹 비교가 흩어지고, 언어는 `site_language` 를 맞춤 측정기준으로 등록하면 어느 보고서에서나 나눠 볼 수 있기 때문이다.
 
