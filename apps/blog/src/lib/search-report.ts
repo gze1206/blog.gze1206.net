@@ -7,12 +7,12 @@
  */
 import { searchEventParams, type EventParams } from './analytics-events';
 
-export interface SearchReporterOptions {
+interface SearchReporterOptions {
   readonly send: (params: EventParams) => void;
   readonly delayMs: number;
 }
 
-export interface SearchReporter {
+interface SearchReporter {
   report(term: string, results: number): void;
   flush(): void;
 }

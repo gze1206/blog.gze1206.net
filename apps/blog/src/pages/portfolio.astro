@@ -57,6 +57,7 @@ const pair = localizePath(en ? 'ko' : 'en', '/portfolio');
             <li>
               <article
                 class="portfolio-card"
+                data-ga-location="portfolio_card"
                 data-morph-href={localizePath(lang, `/portfolio/${entry.id}`)}
                 data-priority={entry.data.priority}
                 data-start={entry.data.period?.slice(0, 7)}

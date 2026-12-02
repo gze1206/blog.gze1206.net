@@ -10,13 +10,13 @@ import { langFromPath } from './i18n';
 
 export type EventParams = Record<string, string | number>;
 
-export interface AnalyticsEvent {
+interface AnalyticsEvent {
   readonly name: string;
   readonly params: EventParams;
 }
 
 /** 한·영 공통 값이다. 언어는 `site_language` 로 따로 보낸다. */
-export type ContentGroup =
+type ContentGroup =
   | 'home'
   | 'blog'
   | 'post'
@@ -56,7 +56,7 @@ export function pageDimensions(pathname: string): {
   return { content_group: contentGroupFor(pathname), site_language: langFromPath(pathname) };
 }
 
-export interface LinkClick {
+interface LinkClick {
   /** 절대 주소이거나 `origin` 기준 상대 주소. */
   readonly href: string;
   /** 지금 문서의 origin. 같은 사이트의 경력기술서 링크를 가르는 데 쓴다. */

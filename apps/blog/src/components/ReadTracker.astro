@@ -9,7 +9,7 @@
 ---
 
 <script>
-  import { gtag, isReadComplete } from '../lib/analytics';
+  import { isReadComplete, sendEvent } from '../lib/analytics';
 
   const sentinel = document.querySelector<HTMLElement>('[data-read-sentinel]');
   if (sentinel) {
@@ -28,7 +28,7 @@
       sent = true;
       clearInterval(timer);
       observer.disconnect();
-      gtag('event', 'read_complete', {
+      sendEvent('read_complete', {
         reading_minutes: minutes,
         engaged_seconds: Math.round(engaged / 1000),
       });

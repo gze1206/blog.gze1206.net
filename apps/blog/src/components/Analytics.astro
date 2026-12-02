@@ -2,16 +2,28 @@
 /**
  * GA4 를 싣는다(NOR-234). 운영 도메인에서만, `load` 뒤 브라우저가 한가할 때 싣는다.
  * 첫 화면 그리기와 상호작용을 막지 않기 위해서다.
+ *
+ * gtag 명령(`js`·`config`·클릭 이벤트)은 어느 도메인에서든 `dataLayer` 에 쌓는다(GH-222). gtag.js 를
+ * 싣지 않은 곳에서는 쌓이기만 하고 밖으로 나가지 않는다. 덕분에 e2e 가 쌓인 명령으로 이벤트를 검증한다.
  */
 ---
 
 <script>
-  import { GA_CONFIG, GA_MEASUREMENT_ID, gtag, shouldLoadAnalytics } from '../lib/analytics';
+  import {
+    GA_CONFIG,
+    GA_MEASUREMENT_ID,
+    gtag,
+    sendEvent,
+    shouldLoadAnalytics,
+  } from '../lib/analytics';
+  import { classifyLinkClick, pageDimensions } from '../lib/analytics-events';
+
+  gtag('js', new Date());
+  // 콘텐츠 그룹과 언어는 첫 page_view 부터 실린다(GH-222).
+  gtag('config', GA_MEASUREMENT_ID, { ...GA_CONFIG, ...pageDimensions(location.pathname) });
 
   if (shouldLoadAnalytics(location.hostname)) {
     const start = () => {
-      gtag('js', new Date());
-      gtag('config', GA_MEASUREMENT_ID, GA_CONFIG);
       const script = document.createElement('script');
       script.async = true;
       script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
@@ -24,4 +36,25 @@
     if (document.readyState === 'complete') whenIdle();
     else addEventListener('load', whenIdle, { once: true });
   }
+
+  /** 링크가 놓인 영역. 영역 표지가 가장 가까운 것을 쓰고, 없으면 `other` 다. */
+  const locationOf = (link: Element): string =>
+    link.closest<HTMLElement>('[data-ga-location]')?.dataset.gaLocation ?? 'other';
+
+  const onLinkClick = (event: MouseEvent) => {
+    // 가운데 버튼(새 탭)도 센다. 오른쪽 버튼은 이동이 아니다.
+    if (event.type === 'auxclick' && event.button !== 1) return;
+    const link = (event.target as Element | null)?.closest?.('a[href]');
+    if (!link) return;
+    const classified = classifyLinkClick({
+      href: link.getAttribute('href') ?? '',
+      origin: location.origin,
+      location: locationOf(link),
+      kind: link.getAttribute('data-kind') ?? undefined,
+      contact: link.closest('[data-ga-contact]') !== null,
+    });
+    if (classified) sendEvent(classified.name, classified.params);
+  };
+  document.addEventListener('click', onLinkClick);
+  document.addEventListener('auxclick', onLinkClick);
 </script>
