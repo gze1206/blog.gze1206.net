@@ -4278,3 +4278,16 @@ html[data-vt='theme']::view-transition-new(root) {
     padding-inline: 1rem;
   }
 }
+
+/* 중간 너비에서는 소개의 읽기 폭과 캐러셀 사이에 여유를 둔다. */
+@media (min-width: 68.75rem) and (max-width: 79.999rem) {
+  .home-hero:not([data-solo]) {
+    margin-inline: 2rem;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    column-gap: 4rem;
+  }
+
+  .home-hero:not([data-solo]) .home-intro {
+    max-width: 38rem;
+  }
+}
