@@ -4282,12 +4282,16 @@ html[data-vt='theme']::view-transition-new(root) {
 /* 중간 너비에서는 소개의 읽기 폭과 캐러셀 사이에 여유를 둔다. */
 @media (min-width: 68.75rem) and (max-width: 79.999rem) {
   .home-hero:not([data-solo]) {
-    margin-inline: 2rem;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-    column-gap: 4rem;
+    --home-inset: clamp(
+      0px,
+      min(calc((100vw - 68.75rem) * 0.3), calc((80rem - 100vw) * 0.3)),
+      1.5rem
+    );
+    margin-inline: var(--home-inset);
+    column-gap: calc(clamp(2rem, 4vw, 3.5rem) + var(--home-inset));
   }
 
   .home-hero:not([data-solo]) .home-intro {
-    max-width: 38rem;
+    max-width: calc(34rem + var(--home-inset) + var(--home-inset));
   }
 }
