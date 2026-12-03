@@ -118,8 +118,19 @@ it('GH-240 AC-4: 저장된 기준을 복원하고 저장소 오류는 무시한�
 
 it('GH-240 AC-2: 같은 이름의 시리즈와 미지정 그룹을 구별한다', () => {
   const common = { kind: 'public-draft', label: '', updatedAt: '2026-01-01' };
-  const documents = [{ ...common, id: 'a', title: '시리즈 글', series: '시리즈 없음' }, { ...common, id: 'b', title: '독립 글' }];
-  const html = renderToStaticMarkup(<DocumentList documents={documents} problems={[]} selectedId={null} onSelect={() => undefined} initialGrouping="series" />);
+  const documents = [
+    { ...common, id: 'a', title: '시리즈 글', series: '시리즈 없음' },
+    { ...common, id: 'b', title: '독립 글' },
+  ];
+  const html = renderToStaticMarkup(
+    <DocumentList
+      documents={documents}
+      problems={[]}
+      selectedId={null}
+      onSelect={() => undefined}
+      initialGrouping="series"
+    />,
+  );
   expect(html).toContain('시리즈 없음 (시리즈)');
   expect(html).toContain('독립 글');
 });

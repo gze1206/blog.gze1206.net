@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   bookCoverUrl,
   type DocumentProblem,
@@ -5,6 +6,7 @@ import {
   type PublishState,
 } from './api.js';
 import { sortDocuments } from './listOrder.js';
+import { readGrouping, saveGrouping, type Grouping } from './groupingPreference.js';
 
 /** 공개 초안의 발행 상태 표시(NOR-209 AC-4). */
 const STATE_LABEL: Record<PublishState, { text: string; className: string }> = {
@@ -104,7 +106,24 @@ function kindLabel(document: DocumentSummary, state: PublishState | undefined): 
   return KIND_LABEL[document.kind] ?? document.kind;
 }
 
+function bySeries(documents: readonly DocumentSummary[]): [string, DocumentSummary[]][] {
+  const groups = new Map<string, DocumentSummary[]>();
+  for (const document of documents) {
+    const key = document.series?.trim() || '';
+    const items = groups.get(key) ?? [];
+    items.push(document);
+    groups.set(key, items);
+  }
+  return [...groups]
+    .sort(([a], [b]) => (!a ? 1 : !b ? -1 : a.localeCompare(b, 'ko')))
+    .map(([key, items]) => [
+      key === '시리즈 없음' ? '시리즈 없음 (시리즈)' : key || '시리즈 없음',
+      key ? items.sort((a, b) => (a.seriesOrder ?? Infinity) - (b.seriesOrder ?? Infinity)) : items,
+    ]);
+}
+
 interface Props {
+  readonly initialGrouping?: Grouping;
   /** 문서 id 별 발행 상태. 아직 모르면 비어 있다. */
   readonly statuses?: Readonly<Record<string, PublishState>>;
   /** 발행 상태를 불러오는 중이면 공개 글에 "확인 중" 자리를 둔다(NOR-228). */
@@ -128,11 +147,13 @@ export function DocumentList({
   statusesLoading = false,
   blogOnly = 0,
   onImport,
+  initialGrouping,
 }: Props) {
   /*
     책이 하나도 없으면 표지 자리를 만들지 않는다. 책이 섞여 있을 때만 모든 줄이 같은 자리에서
     시작하도록 빈 자리를 둔다 — 책 줄만 밀려 있으면 목록의 왼쪽이 들쭉날쭉해 보인다.
   */
+  const [grouping, setGrouping] = useState<Grouping>(() => initialGrouping ?? readGrouping());
   const hasBooks = documents.some((document) => document.kind === 'book');
   // 문서 유형별로 묶고, 블로그 글은 카테고리별로 한 번 더 묶는다(NOR-221 AC-2).
   const orderedDocuments = sortDocuments(documents, statuses);
@@ -201,13 +222,39 @@ export function DocumentList({
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {groups.map((group) => (
             <Group key={group.key} label={group.label} count={group.items.length}>
-              {group.key === 'blog'
-                ? byCategory(group.items).map(([category, items]) => (
-                    <Group count={items.length} key={category} label={category} nested>
-                      {items.map(row)}
-                    </Group>
-                  ))
-                : group.items.map(row)}
+              {group.key === 'blog' ? (
+                <>
+                  <label className="px-2 text-xs text-muted">
+                    그룹 기준{' '}
+                    <select
+                      aria-label="블로그 글 그룹 기준"
+                      value={grouping}
+                      onChange={(event) => {
+                        const value = event.target.value === 'series' ? 'series' : 'category';
+                        setGrouping(value);
+                        saveGrouping(value);
+                      }}
+                    >
+                      <option value="category">카테고리 기준</option>
+                      <option value="series">시리즈 기준</option>
+                    </select>
+                  </label>
+                  {(grouping === 'category' ? byCategory(group.items) : bySeries(group.items)).map(
+                    ([category, items], index) => (
+                      <Group
+                        count={items.length}
+                        key={`${grouping}:${index}`}
+                        label={category}
+                        nested
+                      >
+                        {items.map(row)}
+                      </Group>
+                    ),
+                  )}
+                </>
+              ) : (
+                group.items.map(row)
+              )}
             </Group>
           ))}
         </div>

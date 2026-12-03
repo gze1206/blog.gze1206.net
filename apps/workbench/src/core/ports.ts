@@ -27,6 +27,8 @@ export interface DocumentSummary {
   readonly cover?: string;
   /** 블로그 글의 카테고리. 목록을 묶는 데 쓴다(NOR-221). */
   readonly category?: string;
+  readonly series?: string;
+  readonly seriesOrder?: number;
 }
 
 export interface CreateFromTemplateInput {
