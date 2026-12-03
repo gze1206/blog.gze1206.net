@@ -210,3 +210,17 @@ it('NOR-221 AC-4: 문서 목록은 발행일과 언어를 정렬용 메타데이
   };
   expect(result.documents[0]).toMatchObject({ publishedAt: '2026-02-01', lang: 'en' });
 });
+
+it('GH-240 AC-3: 목록 API가 시리즈 슬러그와 순서를 전달한다', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'workbench-series-'));
+  await mkdir(path.join(root, 'drafts'));
+  await writeFile(
+    path.join(root, 'drafts', 'post.md'),
+    `---\ntitle: 첫 편\nkind: public-draft\npublicEligible: true\ncreatedAt: 2026-01-01\nupdatedAt: 2026-01-02\nseries: story\nseriesOrder: 2\n---\n본문\n`,
+  );
+  const app = createApp(new ServerFileStore(root));
+  const data = (await (await app.request('/api/documents')).json()) as {
+    documents: Array<Record<string, unknown>>;
+  };
+  expect(data.documents[0]).toMatchObject({ title: '첫 편', series: 'story', seriesOrder: 2 });
+});

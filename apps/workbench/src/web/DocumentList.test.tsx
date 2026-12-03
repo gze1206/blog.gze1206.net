@@ -66,3 +66,71 @@ it('NOR-221 AC-4: 발행 글은 발행일, 초안은 수정일로 정렬하고 �
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
   expect(positions.every((position) => position >= 0)).toBe(true);
 });
+
+it('GH-240 AC-1 GH-240 AC-2: 시리즈 기준은 카테고리를 넘어 묶고 순서 없는 글을 별도로 유지한다', () => {
+  const common = { kind: 'public-draft', label: '', updatedAt: '2026-01-01' };
+  const documents = [
+    { ...common, id: 'b', title: '둘째', category: 'B', series: 'story', seriesOrder: 2 },
+    { ...common, id: 'a', title: '첫째', category: 'A', series: 'story', seriesOrder: 1 },
+    { ...common, id: 'c', title: '독립', category: 'A' },
+  ];
+  const html = renderToStaticMarkup(
+    <DocumentList
+      documents={documents}
+      problems={[]}
+      selectedId={null}
+      onSelect={() => undefined}
+      initialGrouping="series"
+    />,
+  );
+  expect(html).toContain('story');
+  expect(html).toContain('시리즈 없음');
+  expect(html.indexOf('첫째')).toBeLessThan(html.indexOf('둘째'));
+});
+
+it('GH-240 AC-4: 저장된 기준을 복원하고 저장소 오류는 무시한다', async () => {
+  const { readGrouping, saveGrouping } = await import('./groupingPreference.js');
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  let saved = '';
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: () => saved,
+      setItem: (_key: string, value: string) => {
+        saved = value;
+      },
+    },
+  });
+  expect(readGrouping()).toBe('category');
+  saveGrouping('series');
+  expect(readGrouping()).toBe('series');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get: () => {
+      throw new Error('denied');
+    },
+  });
+  expect(readGrouping()).toBe('category');
+  expect(() => saveGrouping('series')).not.toThrow();
+  if (original) Object.defineProperty(globalThis, 'localStorage', original);
+  else Reflect.deleteProperty(globalThis, 'localStorage');
+});
+
+it('GH-240 AC-2: 같은 이름의 시리즈와 미지정 그룹을 구별한다', () => {
+  const common = { kind: 'public-draft', label: '', updatedAt: '2026-01-01' };
+  const documents = [
+    { ...common, id: 'a', title: '시리즈 글', series: '시리즈 없음' },
+    { ...common, id: 'b', title: '독립 글' },
+  ];
+  const html = renderToStaticMarkup(
+    <DocumentList
+      documents={documents}
+      problems={[]}
+      selectedId={null}
+      onSelect={() => undefined}
+      initialGrouping="series"
+    />,
+  );
+  expect(html).toContain('시리즈 없음 (시리즈)');
+  expect(html).toContain('독립 글');
+});
