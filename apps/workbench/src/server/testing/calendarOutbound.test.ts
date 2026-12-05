@@ -69,6 +69,108 @@ function fakeServer() {
   };
 }
 
+it('NOR-258 AC-22: lost update becomes a durable conflict and explicit remote choice atomically resolves it', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-resolve-update-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(await runtime.send(ID)).toBe('sent');
+    await runtime.app.request(`/api/schedule/events/${ID}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        scope: 'all',
+        occurrenceDate: input.date,
+        event: { ...input, title: 'local edit' },
+      }),
+    });
+    remote.loseNext('PATCH');
+    await expect(runtime.send(ID)).rejects.toThrow();
+    expect(typeof runtime.reconcile).toBe('function');
+    expect(typeof runtime.resolve).toBe('function');
+    const result = await (await createCalendarTestRuntime(options)).reconcile(ID);
+    expect(result.kind).toBe('conflict');
+    if (result.kind !== 'conflict') throw new Error('missing conflict');
+    expect(await new UnifiedScheduleStore(root).readConflict(result.conflictId)).toMatchObject({
+      local: { title: 'local edit' },
+      remote: { title: 'local edit' },
+      resolution: null,
+    });
+    expect(await runtime.resolve(result.conflictId, 'remote')).toBe('resolved');
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      deleted: false,
+      pending: null,
+      outbox: null,
+      sync: { etag: '"v2"', base: JSON.stringify({ ...input, title: 'local edit', notes: '' }) },
+    });
+    expect(await (await runtime.app.request(`/api/schedule/events/${ID}`)).json()).toMatchObject({
+      title: 'local edit',
+    });
+    expect(remote.calls.filter((method) => method === 'PATCH')).toHaveLength(1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: local or remote changes after conflict capture prevent stale resolution', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-resolve-stale-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(await runtime.send(ID)).toBe('sent');
+    const edit = (title: string) =>
+      runtime.app.request(`/api/schedule/events/${ID}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          scope: 'all',
+          occurrenceDate: input.date,
+          event: { ...input, title },
+        }),
+      });
+    await edit('local edit');
+    remote.loseNext('PATCH');
+    await expect(runtime.send(ID)).rejects.toThrow();
+    const result = await runtime.reconcile(ID);
+    if (result.kind !== 'conflict') throw new Error('missing conflict');
+    await edit('newer local');
+    expect(await runtime.resolve(result.conflictId, 'remote')).toBe('stale');
+    expect(await new UnifiedScheduleStore(root).read(ID)).toMatchObject({ title: 'newer local' });
+    remote.editRemote();
+    expect(await runtime.resolve(result.conflictId, 'local')).toBe('stale');
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      pending: 'update',
+      sync: { etag: '"v1"' },
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('NOR-258 AC-22: an HTTP 401 after verification leaves the modification pending', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'google-send-401-'));
   try {
