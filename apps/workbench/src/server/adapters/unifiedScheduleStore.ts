@@ -194,7 +194,12 @@ export class UnifiedScheduleStore {
   }
 
   private async load(filename: string): Promise<State> {
-    const state = stateSchema.parse(JSON.parse(await readFile(filename, 'utf8')));
+    return this.parseState(await readFile(filename));
+  }
+
+  private parseState(bytes: Uint8Array): State {
+    const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    const state = stateSchema.parse(JSON.parse(source));
     for (const [id, entry] of Object.entries(state.entries)) {
       assertScheduleId(id);
       if (entry.deleted !== (entry.source === null)) throw new Error('invalid tombstone');
@@ -250,8 +255,44 @@ export class UnifiedScheduleStore {
         parseEvent(id, source);
         entries[id] = { source, revision: 0, pending: null, deleted: false, sync: null };
       }
-      await atomicWriteFile(paths.state, JSON.stringify({ format: 2, generation: 0, entries }));
+      await atomicWriteFile(
+        paths.state,
+        JSON.stringify({ format: 2, generation: 0, entries }),
+        this.onWriteStep,
+      );
       return Object.keys(entries).length;
+    } finally {
+      release();
+    }
+  }
+
+  /** Test-only local backup; restoring a previous state never contacts a provider. */
+  async exportBackup(): Promise<Uint8Array> {
+    const paths = await this.paths();
+    const release = acquireCalendarSyncLock(paths.lock);
+    try {
+      const bytes = await readFile(paths.state);
+      this.parseState(bytes);
+      return bytes;
+    } finally {
+      release();
+    }
+  }
+
+  /** Refuse to overwrite any existing state; callers must stop legacy and external writers. */
+  async restoreBackup(bytes: Uint8Array): Promise<void> {
+    const snapshot = Uint8Array.from(bytes);
+    const paths = await this.paths();
+    const release = acquireCalendarSyncLock(paths.lock);
+    try {
+      this.parseState(snapshot);
+      try {
+        await lstat(paths.state);
+        throw new Error('schedule state already exists');
+      } catch (error) {
+        if (!isMissing(error)) throw error;
+      }
+      await atomicWriteFile(paths.state, snapshot, this.onWriteStep);
     } finally {
       release();
     }

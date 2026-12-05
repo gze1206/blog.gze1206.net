@@ -1,5 +1,5 @@
 /** 일정 파일 저장소(NOR-242). 작업 공간 `schedule/<ULID>.md` 에 일정 하나씩 둔다. */
-import { readFile, readdir, unlink } from 'node:fs/promises';
+import { lstat, readFile, readdir, unlink } from 'node:fs/promises';
 
 import {
   assertScheduleId,
@@ -77,6 +77,13 @@ export class ServerScheduleStore implements ScheduleStore {
         const lockPath = await resolveWorkspacePath(this.root, '.workbench.lock');
         const lock = await acquireWorkspaceLock(lockPath);
         try {
+          const statePath = await resolveWorkspacePath(this.root, 'schedule/state-v2.json');
+          try {
+            await lstat(statePath);
+            throw new Error('legacy schedule writer disabled after migration');
+          } catch (error) {
+            if (!isNodeError(error) || error.code !== 'ENOENT') throw error;
+          }
           return await task({
             read: (id) => this.read(id),
             write: (event) => this.write(event),
