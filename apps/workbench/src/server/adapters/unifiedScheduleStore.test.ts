@@ -33,6 +33,75 @@ async function fixture() {
 }
 
 describe('NOR-258 isolated unified schedule store', () => {
+  it('NOR-258 AC-22: durable conflicts survive restart and only the selected current conflict resolves', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      await store.runExclusive((tx) => tx.write(event));
+      const before = await store.inspect(ID);
+      if (!before) throw new Error('missing event');
+      const app = createScheduleRoutes(store, { createId: () => ID2 });
+      const edit = (title: string) =>
+        app.request(`/api/schedule/events/${ID}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            scope: 'all',
+            occurrenceDate: '2026-12-01',
+            event: { title, date: '2026-12-01' },
+          }),
+        });
+      expect((await edit('local edit')).status).toBe(200);
+      const remote = { ...event, title: 'remote edit' };
+      await store.runExclusive(async (tx) => {
+        expect(typeof tx.applyRemoteOrRecord).toBe('function');
+        expect(await tx.applyRemoteOrRecord('conflict-1', ID, before.revision, remote)).toBe(
+          'conflict',
+        );
+      });
+      await store.runExclusive(async (tx) => {
+        expect(await tx.applyRemoteOrRecord('conflict-1', ID, before.revision, remote)).toBe(
+          'conflict',
+        );
+        expect(await tx.applyRemoteOrRecord('conflict-2', ID, before.revision, null)).toBe(
+          'conflict',
+        );
+      });
+      const restarted = new UnifiedScheduleStore(root);
+      expect(await restarted.readConflict('conflict-1')).toMatchObject({
+        id: ID,
+        resolution: null,
+      });
+      expect(await restarted.readConflict('conflict-2')).toMatchObject({ id: ID, remote: null });
+      await expect(
+        restarted.runExclusive((tx) =>
+          tx.applyRemoteOrRecord('conflict-1', ID, before.revision, null),
+        ),
+      ).rejects.toThrow();
+      expect((await edit('newer local')).status).toBe(200);
+      expect(await restarted.runExclusive((tx) => tx.resolveConflict('conflict-1', 'remote'))).toBe(
+        'stale',
+      );
+      expect(await restarted.read(ID)).toMatchObject({ title: 'newer local' });
+      await restarted.runExclusive((tx) =>
+        tx.applyRemoteOrRecord('conflict-3', ID, before.revision, null),
+      );
+      expect(await restarted.runExclusive((tx) => tx.resolveConflict('conflict-3', 'remote'))).toBe(
+        'resolved',
+      );
+      expect(await restarted.read(ID)).toBeNull();
+      expect(await restarted.runExclusive((tx) => tx.resolveConflict('conflict-3', 'remote'))).toBe(
+        'resolved',
+      );
+      await expect(
+        restarted.runExclusive((tx) => tx.resolveConflict('conflict-3', 'local')),
+      ).rejects.toThrow();
+      expect(await restarted.readConflict('conflict-2')).toMatchObject({ resolution: null });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
   it('NOR-258 AC-22: an API edit prevents a stale mock remote delete from overwriting it', async () => {
     const root = await fixture();
     try {
