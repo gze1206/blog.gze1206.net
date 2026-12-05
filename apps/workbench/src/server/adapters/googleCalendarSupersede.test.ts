@@ -16,16 +16,20 @@ const original = {
   end: { date: '2026-12-02' },
 };
 
-it.each([
-  'update-local',
-  'update-remote',
-  'delete-local',
-  'delete-remote',
-  'reappearance-local',
-  'reappearance-remote',
-] as const)(
-  'NOR-258 AC-22: %s supersedes old evidence and resolves the fresh conflict after restart',
-  async (scenario) => {
+it.each(
+  (
+    [
+      'update-local',
+      'update-remote',
+      'delete-local',
+      'delete-remote',
+      'reappearance-local',
+      'reappearance-remote',
+    ] as const
+  ).flatMap((scenario) => (['local', 'remote'] as const).map((choice) => ({ scenario, choice }))),
+)(
+  'NOR-258 AC-22: $scenario supersedes old evidence and resolves fresh conflict with $choice after restart',
+  async ({ scenario, choice }) => {
     const root = await mkdtemp(path.join(tmpdir(), 'google-supersede-'));
     try {
       const store = new UnifiedScheduleStore(root);
@@ -143,13 +147,29 @@ it.each([
         ),
       ).toBe('stale');
       expect(
+        await resolveGoogleEvent(new UnifiedScheduleStore(root), provider, old.conflictId, 'local'),
+      ).toBe('stale');
+      expect(
         await resolveGoogleEvent(
           new UnifiedScheduleStore(root),
           provider,
           fresh.conflictId,
-          'remote',
+          choice,
         ),
       ).toBe('resolved');
+      const after = new UnifiedScheduleStore(root);
+      expect((await after.readConflict(old.conflictId))?.resolution).toBe('superseded');
+      expect((await after.readConflict(fresh.conflictId))?.resolution).toBe(choice);
+      const resolved = await after.inspect(ID);
+      expect(resolved?.pending).toBe(
+        choice === 'remote' ? null : scenario.startsWith('delete') ? 'delete' : 'update',
+      );
+      if (choice === 'local' && !scenario.startsWith('delete'))
+        expect((await after.read(ID))?.title).toBe(
+          scenario.endsWith('local') ? 'local later' : 'local first',
+        );
+      if (choice === 'local' && scenario.startsWith('delete'))
+        expect(await after.read(ID)).toBeNull();
     } finally {
       await rm(root, { recursive: true, force: true });
     }

@@ -9,3 +9,5 @@
 백업은 `UnifiedScheduleStore.exportBackup()`이 반환한 단일 state 바이트와 기존 Markdown 원본을 각각 보존하는 실험이다. `restoreBackup()`은 state가 없는 별도 작업 공간에만 복원하며, 기존 state를 교체하는 운영 CLI나 배포 절차는 없다. 롤백 시에도 모든 writer를 중지하고 사전 백업과 복원 결과를 검증해야 하며, 복원된 pending을 원격 성공으로 간주하거나 자동 재실행하지 않는다.
 
 Linux arm64 운영 이미지에서 잠금·강제 종료·fsync·복원 시험과 실제 OAuth 최소 scope·전용 캘린더 출처 검증이 남아 있다. 앱 생성과 데이터 소유권을 단순 `owner` 역할만으로 증명하지 않으며, 운영 credential 보관·실행 설정·권한 철회·롤백은 별도 검토와 승인 전까지 연결하지 않는다.
+
+합성 회귀 증거: `googleCalendarInbound.test.ts`는 전체 재수집 누락 뒤 재등장한 일정의 충돌과 해소를 확인한다. `googleCalendarSupersede.test.ts`는 수정·삭제·재등장 각각에서 로컬 또는 원격 변경으로 기존 증거가 오래된 여섯 상황과 새 충돌의 로컬·원격 선택을 교차 검증한다. 재시작 후 이전 충돌의 원격 원문과 `superseded` 상태, 이전 선택 거부, 해소 전 pending·발신 의도 및 로컬 선택 후 pending을 확인한다. 이 결과는 주입 fetch와 임시 로컬 저장소의 합성 사례이며 실제 Google 연결이나 운영 환경의 증거가 아니다.
