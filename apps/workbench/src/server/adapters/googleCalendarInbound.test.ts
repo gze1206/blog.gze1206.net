@@ -247,61 +247,88 @@ it('NOR-258 AC-22: missing mapped event does not block unrelated full sync chang
   }
 });
 
-it('NOR-258 AC-22: pending local changes do not block an unrelated update after missing event reappears', async () => {
-  const root = await mkdtemp(path.join(tmpdir(), 'google-reappear-pending-'));
-  try {
-    const store = new UnifiedScheduleStore(root);
-    await store.migrate();
-    const one = event('remote-one', 'one');
-    const two = event('remote-two', 'two');
-    const changed = { ...two, etag: '"opaque-b"', summary: 'updated' };
-    const diverged = { ...one, etag: '"opaque-c"', summary: 'remote edit' };
-    let phase = 0;
-    const fetch = async (address: string) => {
-      const url = new URL(address);
-      if (url.pathname.endsWith('/remote-one'))
-        return phase === 1
-          ? new Response('', { status: 404 })
-          : Response.json(phase === 2 ? diverged : one);
-      if (url.pathname.endsWith('/remote-two')) return Response.json(phase === 2 ? changed : two);
-      if (phase === 1 && url.searchParams.has('syncToken'))
-        return new Response('', { status: 410 });
-      return Response.json(
-        phase === 0
-          ? { items: [one, two], nextSyncToken: 'first' }
-          : phase === 1
-            ? { items: [two], nextSyncToken: 'second' }
-            : { items: [changed], nextSyncToken: 'third' },
+it.each(['local', 'remote'] as const)(
+  'NOR-258 AC-22: divergent reappearance preserves conflict for %s resolution',
+  async (choice) => {
+    const root = await mkdtemp(path.join(tmpdir(), 'google-reappear-pending-'));
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      const one = event('remote-one', 'one');
+      const two = event('remote-two', 'two');
+      const changed = { ...two, etag: '"opaque-b"', summary: 'updated' };
+      const diverged = { ...one, etag: '"opaque-c"', summary: 'remote edit' };
+      let phase = 0;
+      const fetch = async (address: string) => {
+        const url = new URL(address);
+        if (url.pathname.endsWith('/remote-one'))
+          return phase === 1
+            ? new Response('', { status: 404 })
+            : Response.json(phase === 2 ? diverged : one);
+        if (url.pathname.endsWith('/remote-two')) return Response.json(phase === 2 ? changed : two);
+        if (phase === 1 && url.searchParams.has('syncToken'))
+          return new Response('', { status: 410 });
+        return Response.json(
+          phase === 0
+            ? { items: [one, two], nextSyncToken: 'first' }
+            : phase === 1
+              ? { items: [two], nextSyncToken: 'second' }
+              : { items: [changed], nextSyncToken: 'third' },
+        );
+      };
+      const provider = new GoogleCalendarHttp({
+        calendarId: 'dedicated-test',
+        accessToken: async () => 'synthetic',
+        timeZone: 'UTC',
+        fetch,
+      });
+      const ids = [ID, ID2];
+      expect(await syncGoogleInbound(store, provider, () => ids.shift() ?? 'invalid')).toBe(
+        'synced',
       );
-    };
-    const provider = new GoogleCalendarHttp({
-      calendarId: 'dedicated-test',
-      accessToken: async () => 'synthetic',
-      timeZone: 'UTC',
-      fetch,
-    });
-    const ids = [ID, ID2];
-    expect(await syncGoogleInbound(store, provider, () => ids.shift() ?? 'invalid')).toBe('synced');
-    phase = 1;
-    expect(await syncGoogleInbound(store, provider, () => 'invalid')).toBe('synced');
-    await store.runExclusive(async (tx) => {
-      const local = await tx.read(ID);
-      if (!local) throw new Error('missing fixture');
-      await tx.write({ ...local, title: 'local pending' });
-      await tx.setPending(ID, 'update');
-    });
-    phase = 2;
-    expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid')).toBe(
-      'synced',
-    );
-    expect(await store.getGoogleCursor('dedicated-test')).toBe('third');
-    expect(await store.read(ID)).toMatchObject({ title: 'local pending' });
-    expect(await store.read(ID2)).toMatchObject({ title: 'updated' });
-    expect((await store.listGoogleBindings('dedicated-test'))[0]?.missing).toBe(true);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
+      phase = 1;
+      expect(await syncGoogleInbound(store, provider, () => 'invalid')).toBe('synced');
+      await store.runExclusive(async (tx) => {
+        const local = await tx.read(ID);
+        if (!local) throw new Error('missing fixture');
+        await tx.write({ ...local, title: 'local pending' });
+        await tx.setPending(ID, 'update');
+      });
+      phase = 2;
+      expect(
+        await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid'),
+      ).toBe('synced');
+      expect(await store.getGoogleCursor('dedicated-test')).toBe('third');
+      expect(await store.read(ID)).toMatchObject({ title: 'local pending' });
+      expect(await store.read(ID2)).toMatchObject({ title: 'updated' });
+      expect((await store.listGoogleBindings('dedicated-test'))[0]?.missing).toBe(true);
+      const restarted = new UnifiedScheduleStore(root);
+      const conflict = await reconcileGoogleEvent(restarted, provider, ID);
+      expect(conflict.kind).toBe('conflict');
+      if (conflict.kind !== 'conflict') throw new Error('missing conflict');
+      expect(await new UnifiedScheduleStore(root).readConflict(conflict.conflictId)).toMatchObject({
+        local: { title: 'local pending' },
+        remote: { title: 'remote edit' },
+        resolution: null,
+      });
+      expect(
+        await resolveGoogleEvent(
+          new UnifiedScheduleStore(root),
+          provider,
+          conflict.conflictId,
+          choice,
+        ),
+      ).toBe('resolved');
+      expect(await restarted.read(ID)).toMatchObject({
+        title: choice === 'local' ? 'local pending' : 'remote edit',
+      });
+      expect((await restarted.inspect(ID))?.pending).toBe(choice === 'local' ? 'update' : null);
+      expect((await restarted.listGoogleBindings('dedicated-test'))[0]?.missing).toBe(false);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
 
 it.each(['PATCH', 'DELETE'] as const)(
   'NOR-258 AC-22: in-flight %s receipt cannot erase a missing event intent',
