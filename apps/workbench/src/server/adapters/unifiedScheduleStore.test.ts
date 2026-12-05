@@ -71,6 +71,7 @@ describe('NOR-258 isolated unified schedule store', () => {
       const restarted = new UnifiedScheduleStore(root);
       expect(await restarted.readConflict('conflict-1')).toMatchObject({
         id: ID,
+        local: { title: 'local edit' },
         resolution: null,
       });
       expect(await restarted.readConflict('conflict-2')).toMatchObject({ id: ID, remote: null });
@@ -80,6 +81,9 @@ describe('NOR-258 isolated unified schedule store', () => {
         ),
       ).rejects.toThrow();
       expect((await edit('newer local')).status).toBe(200);
+      expect(await restarted.readConflict('conflict-1')).toMatchObject({
+        local: { title: 'local edit' },
+      });
       expect(await restarted.runExclusive((tx) => tx.resolveConflict('conflict-1', 'remote'))).toBe(
         'stale',
       );
