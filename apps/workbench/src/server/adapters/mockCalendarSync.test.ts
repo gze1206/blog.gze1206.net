@@ -5,10 +5,116 @@ import { expect, it } from 'vitest';
 import { FakeVersionedRemote } from '../../core/calendarSync/recovery.js';
 import { createScheduleRoutes } from '../routes/schedule.js';
 import { UnifiedScheduleStore } from './unifiedScheduleStore.js';
-import { pullLinkedEvent, pushLinkedEvent } from './mockCalendarSync.js';
+import {
+  pullLinkedEvent,
+  pushLinkedEvent,
+  createRemoteEvent,
+  deleteRemoteEvent,
+} from './mockCalendarSync.js';
+import { stableRemoteId } from '../../core/calendarSync/model.js';
 
 const ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 const base = { title: 'base', date: '2026-12-01', notes: '' };
+
+it('NOR-258 AC-22: mock create and delete propagate normally through the schedule API', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'mock-calendar-normal-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const app = createScheduleRoutes(store, { createId: () => ID });
+    expect(
+      (
+        await app.request('/api/schedule/events', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(base),
+        })
+      ).status,
+    ).toBe(201);
+    const remote = new FakeVersionedRemote();
+    expect(typeof createRemoteEvent).toBe('function');
+    expect(typeof deleteRemoteEvent).toBe('function');
+    expect(await createRemoteEvent(store, remote, ID)).toBe('created');
+    expect(remote.events.get(stableRemoteId(ID))).toMatchObject({ value: base });
+    expect(
+      (
+        await app.request(`/api/schedule/events/${ID}?scope=all&date=${base.date}`, {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+    expect(await deleteRemoteEvent(store, remote, ID)).toBe('deleted');
+    expect(remote.events.size).toBe(0);
+    expect(await store.inspect(ID)).toMatchObject({ deleted: true, pending: null });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: mock create and delete recover lost responses with stable identity and tombstones', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'mock-calendar-lifecycle-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const app = createScheduleRoutes(store, { createId: () => ID });
+    const json = { 'content-type': 'application/json' };
+    expect(
+      (
+        await app.request('/api/schedule/events', {
+          method: 'POST',
+          headers: json,
+          body: JSON.stringify(base),
+        })
+      ).status,
+    ).toBe(201);
+    const remote = new FakeVersionedRemote();
+    expect(typeof createRemoteEvent).toBe('function');
+    expect(typeof deleteRemoteEvent).toBe('function');
+    remote.loseResponse = true;
+    await expect(createRemoteEvent(store, remote, ID)).rejects.toThrow('lost response');
+    expect(remote.events.size).toBe(1);
+    expect(remote.events.get(stableRemoteId(ID))).toMatchObject({ value: base, etag: '1' });
+    expect(
+      (
+        await app.request(`/api/schedule/events/${ID}`, {
+          method: 'PUT',
+          headers: json,
+          body: JSON.stringify({
+            scope: 'all',
+            occurrenceDate: base.date,
+            event: { ...base, title: 'local edit' },
+          }),
+        })
+      ).status,
+    ).toBe(200);
+    const restarted = new UnifiedScheduleStore(root);
+    expect(await createRemoteEvent(restarted, remote, ID)).toBe('created');
+    expect(await restarted.read(ID)).toMatchObject({ title: 'local edit' });
+    expect(await restarted.inspect(ID)).toMatchObject({
+      pending: 'update',
+      sync: { id: stableRemoteId(ID), etag: '1', base: JSON.stringify(base) },
+    });
+    expect(remote.events.size).toBe(1);
+    expect(await pushLinkedEvent(restarted, remote, ID)).toBe('pushed');
+    expect(
+      (
+        await app.request(`/api/schedule/events/${ID}?scope=all&date=${base.date}`, {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+    remote.loseResponse = true;
+    await expect(deleteRemoteEvent(restarted, remote, ID)).rejects.toThrow('lost response');
+    expect(await restarted.inspect(ID)).toMatchObject({ deleted: true, pending: 'delete' });
+    expect(remote.events.size).toBe(0);
+    expect(await deleteRemoteEvent(new UnifiedScheduleStore(root), remote, ID)).toBe('deleted');
+    expect(await restarted.inspect(ID)).toMatchObject({ deleted: true, pending: null });
+    expect(await deleteRemoteEvent(restarted, remote, ID)).toBe('unchanged');
+    expect(remote.events.size).toBe(0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 it('NOR-258 AC-22: a lost mock update response survives restart and a later API edit', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'mock-calendar-push-'));
