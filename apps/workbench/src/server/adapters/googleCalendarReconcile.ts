@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { stableRemoteId, type Snapshot } from '../../core/calendarSync/model.js';
 import { validateEventInput, type ScheduleEventInput } from '../../core/schedule/event.js';
 import { GoogleCalendarError, type GoogleCalendarHttp } from './googleCalendarHttp.js';
@@ -31,22 +32,32 @@ export async function reconcileGoogleEvent(
 > {
   const entry = await store.inspect(id);
   if (!entry || !entry.sync) return { kind: 'unsupported' };
-  const operation = entry.outbox ? 'update' : entry.lifecycle?.kind === 'delete' ? 'delete' : null;
+  const binding = (await store.listGoogleBindings(provider.calendarId)).find(
+    (value) => value.remoteId === entry.sync?.id && value.localId === id,
+  );
+  const operation = entry.outbox
+    ? 'update'
+    : entry.lifecycle?.kind === 'delete'
+      ? 'delete'
+      : binding?.missing && !entry.lifecycle
+        ? 'reappearance'
+        : null;
   const intent =
     operation === 'update' ? entry.outbox : operation === 'delete' ? entry.lifecycle : null;
   if (
     !operation ||
-    !intent ||
-    intent.transport !== 'google' ||
-    !intent.attempted ||
-    intent.calendarId !== provider.calendarId ||
-    intent.remoteId !== entry.sync.id ||
+    (operation !== 'reappearance' &&
+      (!intent ||
+        intent.transport !== 'google' ||
+        !intent.attempted ||
+        intent.calendarId !== provider.calendarId ||
+        intent.remoteId !== entry.sync.id)) ||
     (entry.outbox && entry.lifecycle)
   )
     return { kind: 'unsupported' };
   let remote;
   try {
-    remote = await provider.get(intent.remoteId);
+    remote = await provider.get(entry.sync.id);
   } catch (error) {
     if (
       error instanceof GoogleCalendarError &&
@@ -58,13 +69,33 @@ export async function reconcileGoogleEvent(
   if (remote.kind !== 'event') return { kind: 'uncertain' };
   if (!ownership(id, remote.id, remote.owner)) return { kind: 'uncertain' };
   const sync = entry.sync;
+  const conflictId = createHash('sha256')
+    .update(
+      JSON.stringify([
+        provider.calendarId,
+        id,
+        intent?.key ?? null,
+        entry.revision,
+        sync.etag,
+        sync.base,
+        remote.etag,
+        base(remote.event),
+      ]),
+    )
+    .digest('hex');
   const result = await store.runExclusive(async (tx) => {
     const current = await tx.inspect(id);
-    if (!current || current.revision !== entry.revision) return 'stale' as const;
+    if (
+      !current ||
+      current.revision !== entry.revision ||
+      JSON.stringify(await tx.getGoogleBinding(provider.calendarId, sync.id)) !==
+        JSON.stringify(binding)
+    )
+      return 'stale' as const;
     const local = await tx.read(id);
     const value = validateEventInput({ ...remote.event, completed: local?.completed ?? [] });
     return tx.recordGoogleConflict(
-      intent.key,
+      conflictId,
       id,
       { id, ...value },
       {
@@ -75,10 +106,11 @@ export async function reconcileGoogleEvent(
         previousEtag: sync.etag,
         previousBase: sync.base,
         operation,
+        ...(intent ? { intentKey: intent.key } : {}),
       },
     );
   });
-  return result === 'recorded' ? { kind: 'conflict', conflictId: intent.key } : { kind: 'stale' };
+  return result === 'recorded' ? { kind: 'conflict', conflictId } : { kind: 'stale' };
 }
 
 export async function resolveGoogleEvent(

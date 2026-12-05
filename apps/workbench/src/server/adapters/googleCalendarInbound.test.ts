@@ -247,7 +247,7 @@ it('NOR-258 AC-22: missing mapped event does not block unrelated full sync chang
   }
 });
 
-it.each(['local', 'remote'] as const)(
+it.each(['local', 'remote', 'remote-change', 'local-change', 'auth'] as const)(
   'NOR-258 AC-22: divergent reappearance preserves conflict for %s resolution',
   async (choice) => {
     const root = await mkdtemp(path.join(tmpdir(), 'google-reappear-pending-'));
@@ -259,12 +259,33 @@ it.each(['local', 'remote'] as const)(
       const changed = { ...two, etag: '"opaque-b"', summary: 'updated' };
       const diverged = { ...one, etag: '"opaque-c"', summary: 'remote edit' };
       let phase = 0;
+      let resolving = false;
+      let resolveGets = 0;
       const fetch = async (address: string) => {
         const url = new URL(address);
+        if (url.pathname.endsWith('/remote-one') && resolving) {
+          resolveGets++;
+          if (choice === 'local-change' && resolveGets === 1)
+            await store.runExclusive(async (tx) => {
+              const local = await tx.read(ID);
+              if (!local) throw new Error('missing fixture');
+              await tx.write({ ...local, title: 'later local' });
+            });
+          if (choice === 'remote-change' && resolveGets === 2)
+            return Response.json({ ...diverged, etag: '"opaque-d"', summary: 'later remote' });
+        }
         if (url.pathname.endsWith('/remote-one'))
           return phase === 1
             ? new Response('', { status: 404 })
-            : Response.json(phase === 2 ? diverged : one);
+            : phase === 4
+              ? new Response('', { status: 401 })
+              : Response.json(
+                  phase === 3
+                    ? { ...diverged, etag: '"opaque-d"', summary: 'later remote' }
+                    : phase === 2
+                      ? diverged
+                      : one,
+                );
         if (url.pathname.endsWith('/remote-two')) return Response.json(phase === 2 ? changed : two);
         if (phase === 1 && url.searchParams.has('syncToken'))
           return new Response('', { status: 410 });
@@ -311,14 +332,38 @@ it.each(['local', 'remote'] as const)(
         remote: { title: 'remote edit' },
         resolution: null,
       });
-      expect(
-        await resolveGoogleEvent(
-          new UnifiedScheduleStore(root),
-          provider,
-          conflict.conflictId,
-          choice,
-        ),
-      ).toBe('resolved');
+      expect(await reconcileGoogleEvent(restarted, provider, ID)).toEqual(conflict);
+      if (choice === 'auth') phase = 4;
+      resolving = true;
+      if (choice === 'auth') {
+        await expect(
+          resolveGoogleEvent(
+            new UnifiedScheduleStore(root),
+            provider,
+            conflict.conflictId,
+            'remote',
+          ),
+        ).rejects.toThrow('unauthorized');
+      } else {
+        expect(
+          await resolveGoogleEvent(
+            new UnifiedScheduleStore(root),
+            provider,
+            conflict.conflictId,
+            choice === 'local' ? 'local' : 'remote',
+          ),
+        ).toBe(choice === 'local' || choice === 'remote' ? 'resolved' : 'stale');
+      }
+      if (choice !== 'local' && choice !== 'remote') {
+        expect(
+          (await new UnifiedScheduleStore(root).readConflict(conflict.conflictId))?.resolution,
+        ).toBeNull();
+        expect((await restarted.listGoogleBindings('dedicated-test'))[0]?.missing).toBe(true);
+        expect((await restarted.read(ID))?.title).toBe(
+          choice === 'local-change' ? 'later local' : 'local pending',
+        );
+        return;
+      }
       expect(await restarted.read(ID)).toMatchObject({
         title: choice === 'local' ? 'local pending' : 'remote edit',
       });

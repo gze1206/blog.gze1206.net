@@ -78,7 +78,8 @@ const googleConflictSchema = z
     base: z.string(),
     previousEtag: z.string().min(1),
     previousBase: z.string(),
-    operation: z.enum(['update', 'delete']),
+    operation: z.enum(['update', 'delete', 'reappearance']),
+    intentKey: z.string().uuid().optional(),
   })
   .strict();
 const conflictSchema = z
@@ -88,7 +89,7 @@ const conflictSchema = z
     observedRevision: z.number().int().nonnegative(),
     localSource: z.string().nullable().optional(),
     remoteSource: z.string().nullable(),
-    resolution: z.enum(['local', 'remote', 'applied']).nullable(),
+    resolution: z.enum(['local', 'remote', 'applied', 'superseded']).nullable(),
     google: googleConflictSchema.optional(),
   })
   .strict();
@@ -421,7 +422,12 @@ export class UnifiedScheduleStore {
           const current = state.entries[conflict.id];
           const bindingKey = JSON.stringify([google.calendarId, google.remoteId]);
           const binding = state.googleBindings[bindingKey];
-          const intent = google.operation === 'update' ? current?.outbox : current?.lifecycle;
+          const intent =
+            google.operation === 'update'
+              ? current?.outbox
+              : google.operation === 'delete'
+                ? current?.lifecycle
+                : null;
           if (
             !current ||
             current.revision !== conflict.observedRevision ||
@@ -431,14 +437,16 @@ export class UnifiedScheduleStore {
             !binding ||
             binding.localId !== conflict.id ||
             JSON.stringify(binding) !== JSON.stringify(expectedBinding) ||
-            !intent ||
-            intent.key !== conflictId ||
-            intent.transport !== 'google' ||
-            intent.calendarId !== google.calendarId ||
-            !('etag' in intent) ||
-            intent.etag !== google.previousEtag ||
-            intent.base !== google.previousBase ||
-            (google.operation === 'delete' && current.lifecycle?.kind !== 'delete')
+            (google.operation === 'reappearance'
+              ? !binding.missing || !!current.outbox || !!current.lifecycle
+              : !intent ||
+                intent.key !== (google.intentKey ?? conflictId) ||
+                intent.transport !== 'google' ||
+                intent.calendarId !== google.calendarId ||
+                !('etag' in intent) ||
+                intent.etag !== google.previousEtag ||
+                intent.base !== google.previousBase ||
+                (google.operation === 'delete' && current.lifecycle?.kind !== 'delete'))
           )
             return 'stale';
           if (resolveStoredConflict(conflictId, choice) !== 'resolved') return 'stale';
@@ -449,13 +457,17 @@ export class UnifiedScheduleStore {
             sync: { id: google.remoteId, etag: google.etag, base: google.base },
             remoteDeleted: false,
             pending: choice === 'remote' ? null : resolved.deleted ? 'delete' : 'update',
-            ...(google.operation === 'update' ? { outbox: null } : { lifecycle: null }),
+            ...(google.operation === 'update'
+              ? { outbox: null }
+              : google.operation === 'delete'
+                ? { lifecycle: null }
+                : {}),
           };
           state.googleBindings[bindingKey] = {
             ...binding,
             missing: false,
             revision: resolved.revision,
-            deleted: resolved.deleted,
+            deleted: false,
           };
           return 'resolved';
         },
@@ -472,21 +484,32 @@ export class UnifiedScheduleStore {
             entry.sync.base !== google.previousBase
           )
             return 'stale';
-          const intent = google.operation === 'update' ? entry.outbox : entry.lifecycle;
+          const intent =
+            google.operation === 'update'
+              ? entry.outbox
+              : google.operation === 'delete'
+                ? entry.lifecycle
+                : null;
           if (google.operation === 'delete' && entry.lifecycle?.kind !== 'delete') return 'stale';
           if (
-            !intent ||
-            intent.key !== conflictId ||
-            intent.transport !== 'google' ||
-            intent.calendarId !== google.calendarId ||
-            !('etag' in intent) ||
-            intent.etag !== google.previousEtag ||
-            intent.base !== google.previousBase
+            google.operation !== 'reappearance' &&
+            (!intent ||
+              intent.key !== (google.intentKey ?? conflictId) ||
+              intent.transport !== 'google' ||
+              intent.calendarId !== google.calendarId ||
+              !('etag' in intent) ||
+              intent.etag !== google.previousEtag ||
+              intent.base !== google.previousBase)
           )
             return 'stale';
           const binding =
             state.googleBindings[JSON.stringify([google.calendarId, google.remoteId])];
           if (!binding || binding.localId !== id) return 'stale';
+          if (
+            google.operation === 'reappearance' &&
+            (!binding.missing || entry.outbox || entry.lifecycle)
+          )
+            return 'stale';
           const remoteSource = serializeEvent(event);
           parseEvent(id, remoteSource);
           const existing = Object.hasOwn(state.conflicts, conflictId)
@@ -503,9 +526,20 @@ export class UnifiedScheduleStore {
               return 'stale';
             return 'recorded';
           }
+          for (const [oldId, old] of Object.entries(state.conflicts)) {
+            if (
+              oldId !== conflictId &&
+              old.id === id &&
+              old.resolution === null &&
+              old.google?.calendarId === google.calendarId &&
+              old.google.remoteId === google.remoteId
+            ) {
+              state.conflicts[oldId] = { ...old, resolution: 'superseded' };
+            }
+          }
           state.conflicts[conflictId] = {
             id,
-            expectedRevision: intent.revision,
+            expectedRevision: intent?.revision ?? binding.revision,
             observedRevision: entry.revision,
             localSource: entry.source,
             remoteSource,
