@@ -43,6 +43,11 @@ export interface UnifiedTransaction {
   remove(id: string): Promise<void>;
   setPending(id: string, pending: Entry['pending']): Promise<void>;
   setSync(id: string, sync: Entry['sync']): Promise<void>;
+  applyRemoteIfRevision(
+    id: string,
+    expectedRevision: number,
+    event: ScheduleEvent | null,
+  ): Promise<boolean>;
 }
 
 /** Isolated prototype: callers must fence legacy writers and must not use this in production yet. */
@@ -185,6 +190,15 @@ export class UnifiedScheduleStore {
           const previous = state.entries[id];
           if (!previous) throw new Error('schedule not found');
           state.entries[id] = { ...previous, sync };
+        },
+        applyRemoteIfRevision: async (id, expectedRevision, event) => {
+          assertScheduleId(id);
+          if (event !== null && event.id !== id) throw new Error('schedule id mismatch');
+          const previous = state.entries[id];
+          if (!previous || previous.deleted || previous.revision !== expectedRevision) return false;
+          if (event === null) await transaction.remove(id);
+          else await transaction.write(event);
+          return true;
         },
       };
       const result = await task(transaction);

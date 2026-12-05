@@ -33,6 +33,44 @@ async function fixture() {
 }
 
 describe('NOR-258 isolated unified schedule store', () => {
+  it('NOR-258 AC-22: an API edit prevents a stale mock remote delete from overwriting it', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      await store.runExclusive((tx) => tx.write(event));
+      const before = await store.inspect(ID);
+      if (!before) throw new Error('missing event');
+      const app = createScheduleRoutes(store, { createId: () => ID2 });
+      const response = await app.request(`/api/schedule/events/${ID}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          scope: 'all',
+          occurrenceDate: '2026-12-01',
+          event: { title: 'local edit', date: '2026-12-01' },
+        }),
+      });
+      expect(response.status).toBe(200);
+      const applied = await store.runExclusive(async (tx) => {
+        expect(typeof tx.applyRemoteIfRevision).toBe('function');
+        return tx.applyRemoteIfRevision(ID, before.revision, null);
+      });
+      expect(applied).toBe(false);
+      expect(await store.read(ID)).toMatchObject({ title: 'local edit' });
+      expect((await store.list()).events).toHaveLength(1);
+      const current = await store.inspect(ID);
+      if (!current) throw new Error('missing edited event');
+      expect(
+        await store.runExclusive((tx) =>
+          tx.applyRemoteIfRevision(ID, current.revision, { ...event, title: 'remote edit' }),
+        ),
+      ).toBe(true);
+      expect(await store.read(ID)).toMatchObject({ title: 'remote edit' });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
   it('NOR-258 AC-19: migration is idempotent and preserves Markdown and all event fields', async () => {
     const root = await fixture();
     try {
