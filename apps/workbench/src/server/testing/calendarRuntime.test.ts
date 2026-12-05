@@ -17,6 +17,88 @@ const evidence = {
   scope: GOOGLE_CALENDAR_SCOPE,
 };
 
+it('NOR-258 AC-22: injected fake proof HTTP rejects wrong target and revoked permission before event HTTP', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'calendar-proof-http-'));
+  try {
+    let proof: typeof evidence | null = { ...evidence, calendarId: 'wrong-target' };
+    const calls: string[] = [];
+    const fetch = async (address: string) => {
+      calls.push(address);
+      if (address === 'https://synthetic.invalid/proof')
+        return proof ? Response.json(proof) : new Response('', { status: 403 });
+      return Response.json({ items: [], nextSyncToken: 'synthetic-cursor' });
+    };
+    const verify = async () => {
+      const response = await fetch('https://synthetic.invalid/proof');
+      return response.ok ? ((await response.json()) as typeof evidence) : null;
+    };
+    const options = { root, calendarId: 'dedicated-test', verify, fetch, createId: () => ID };
+    await expect(createCalendarTestRuntime(options)).rejects.toThrow();
+    expect(calls).toEqual(['https://synthetic.invalid/proof']);
+    await expect(readFile(path.join(root, 'schedule', 'state-v2.json'))).rejects.toThrow();
+    proof = evidence;
+    const runtime = await createCalendarTestRuntime(options);
+    proof = null;
+    const before = await readFile(path.join(root, 'schedule', 'state-v2.json'), 'utf8');
+    await expect(runtime.sync()).rejects.toThrow();
+    expect(calls.every((value) => value === 'https://synthetic.invalid/proof')).toBe(true);
+    expect(await readFile(path.join(root, 'schedule', 'state-v2.json'), 'utf8')).toBe(before);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: restarted test server receives edit and only confirmed cancellation', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'calendar-runtime-restart-'));
+  try {
+    const raw = (title: string, etag: string) => ({
+      id: 'direct-event',
+      etag,
+      summary: title,
+      start: { date: '2026-12-01' },
+      end: { date: '2026-12-02' },
+    });
+    let phase: 'create' | 'edit' | 'missing' | 'cancelled' = 'create';
+    const fetch = vi.fn(async (address: string) => {
+      const url = new URL(address);
+      const isGet = url.pathname.endsWith('/direct-event');
+      if (isGet && phase === 'missing') return new Response('', { status: 404 });
+      const value =
+        phase === 'missing' || phase === 'cancelled'
+          ? { id: 'direct-event', status: 'cancelled' }
+          : raw(phase === 'edit' ? 'changed' : 'first', phase === 'edit' ? '"v2"' : '"v1"');
+      return isGet
+        ? Response.json(value)
+        : Response.json({ items: [value], nextSyncToken: `cursor-${phase}` });
+    });
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => evidence,
+      fetch,
+      createId: () => ID,
+    };
+    const first = await createCalendarTestRuntime(options);
+    expect(await first.sync()).toBe('synced');
+    const restarted = await createCalendarTestRuntime(options);
+    phase = 'edit';
+    expect(await restarted.sync()).toBe('synced');
+    expect(await (await restarted.app.request(`/api/schedule/events/${ID}`)).json()).toMatchObject({
+      title: 'changed',
+    });
+    const before = await readFile(path.join(root, 'schedule', 'state-v2.json'), 'utf8');
+    phase = 'missing';
+    expect(await restarted.sync()).toBe('deferred');
+    expect(await readFile(path.join(root, 'schedule', 'state-v2.json'), 'utf8')).toBe(before);
+    expect((await restarted.app.request(`/api/schedule/events/${ID}`)).status).toBe(200);
+    phase = 'cancelled';
+    expect(await restarted.sync()).toBe('synced');
+    expect((await restarted.app.request(`/api/schedule/events/${ID}`)).status).toBe(404);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('NOR-258 AC-22: default server schedule stays offline', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'calendar-offline-'));
   const fetch = vi.spyOn(globalThis, 'fetch');
@@ -72,6 +154,28 @@ it('NOR-258 AC-22: test runtime rejects mismatched or absent provider proof befo
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  }
+});
+
+it('NOR-258 AC-22: a verifier failure does not migrate or contact the event endpoint', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'calendar-proof-failure-'));
+  try {
+    const fetch = vi.fn(async () => Response.json({}));
+    await expect(
+      createCalendarTestRuntime({
+        root,
+        calendarId: 'dedicated-test',
+        verify: async () => {
+          throw new Error('verification unavailable');
+        },
+        fetch,
+        createId: () => ID,
+      }),
+    ).rejects.toThrow();
+    await expect(readFile(path.join(root, 'schedule', 'state-v2.json'))).rejects.toThrow();
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
 
