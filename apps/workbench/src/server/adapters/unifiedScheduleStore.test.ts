@@ -102,6 +102,52 @@ describe('NOR-258 isolated unified schedule store', () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+  it('NOR-258 AC-22: local deletion can be resolved with a remote edit and applied retries do not duplicate it', async () => {
+    const root = await fixture();
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      await store.runExclusive((tx) => tx.write(event));
+      const before = await store.inspect(ID);
+      if (!before) throw new Error('missing event');
+      const app = createScheduleRoutes(store, { createId: () => ID2 });
+      expect(
+        (
+          await app.request(`/api/schedule/events/${ID}?scope=all&date=2026-12-01`, {
+            method: 'DELETE',
+          })
+        ).status,
+      ).toBe(204);
+      const remote = { ...event, title: 'remote survives' };
+      expect(
+        await store.runExclusive((tx) =>
+          tx.applyRemoteOrRecord('delete-conflict', ID, before.revision, remote),
+        ),
+      ).toBe('conflict');
+      expect(
+        await new UnifiedScheduleStore(root).runExclusive((tx) =>
+          tx.resolveConflict('delete-conflict', 'remote'),
+        ),
+      ).toBe('resolved');
+      expect(await store.read(ID)).toMatchObject({ title: 'remote survives' });
+      const current = await store.inspect(ID);
+      if (!current) throw new Error('missing restored event');
+      expect(
+        await store.runExclusive((tx) =>
+          tx.applyRemoteOrRecord('successful-change', ID, current.revision, remote),
+        ),
+      ).toBe('applied');
+      expect(
+        await store.runExclusive((tx) =>
+          tx.applyRemoteOrRecord('successful-change', ID, current.revision, remote),
+        ),
+      ).toBe('applied');
+      expect((await store.inspect(ID))?.revision).toBe(current.revision + 1);
+      expect(await store.readConflict('successful-change')).toBeNull();
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
   it('NOR-258 AC-22: an API edit prevents a stale mock remote delete from overwriting it', async () => {
     const root = await fixture();
     try {

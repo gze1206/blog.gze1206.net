@@ -27,11 +27,21 @@ const entrySchema = z
     sync: syncSchema.nullable(),
   })
   .strict();
+const conflictSchema = z
+  .object({
+    id: z.string(),
+    expectedRevision: z.number().int().nonnegative(),
+    observedRevision: z.number().int().nonnegative(),
+    remoteSource: z.string().nullable(),
+    resolution: z.enum(['local', 'remote', 'applied']).nullable(),
+  })
+  .strict();
 const stateSchema = z
   .object({
     format: z.literal(2),
     generation: z.number().int().nonnegative(),
     entries: z.record(z.string(), entrySchema),
+    conflicts: z.record(z.string(), conflictSchema).default({}),
   })
   .strict();
 type State = z.infer<typeof stateSchema>;
@@ -48,6 +58,13 @@ export interface UnifiedTransaction {
     expectedRevision: number,
     event: ScheduleEvent | null,
   ): Promise<boolean>;
+  applyRemoteOrRecord(
+    conflictId: string,
+    id: string,
+    expectedRevision: number,
+    event: ScheduleEvent | null,
+  ): Promise<'applied' | 'conflict'>;
+  resolveConflict(conflictId: string, choice: 'local' | 'remote'): Promise<'resolved' | 'stale'>;
 }
 
 /** Isolated prototype: callers must fence legacy writers and must not use this in production yet. */
@@ -77,6 +94,12 @@ export class UnifiedScheduleStore {
       assertScheduleId(id);
       if (entry.deleted !== (entry.source === null)) throw new Error('invalid tombstone');
       if (entry.source !== null) parseEvent(id, entry.source);
+    }
+    for (const [conflictId, conflict] of Object.entries(state.conflicts)) {
+      assertConflictId(conflictId);
+      assertScheduleId(conflict.id);
+      if (!Object.hasOwn(state.entries, conflict.id)) throw new Error('orphan conflict');
+      if (conflict.remoteSource !== null) parseEvent(conflict.id, conflict.remoteSource);
     }
     return state;
   }
@@ -116,6 +139,24 @@ export class UnifiedScheduleStore {
     assertScheduleId(id);
     const paths = await this.paths();
     return (await this.load(paths.state)).entries[id] ?? null;
+  }
+
+  async readConflict(conflictId: string) {
+    assertConflictId(conflictId);
+    const paths = await this.paths();
+    const conflicts = (await this.load(paths.state)).conflicts;
+    if (!Object.hasOwn(conflicts, conflictId)) return null;
+    const conflict = conflicts[conflictId];
+    if (!conflict) throw new Error('invalid conflict');
+    if (conflict.resolution === 'applied') return null;
+    return {
+      id: conflict.id,
+      expectedRevision: conflict.expectedRevision,
+      observedRevision: conflict.observedRevision,
+      remote:
+        conflict.remoteSource === null ? null : parseEvent(conflict.id, conflict.remoteSource),
+      resolution: conflict.resolution,
+    };
   }
 
   async read(id: string): Promise<ScheduleEvent | null> {
@@ -200,6 +241,71 @@ export class UnifiedScheduleStore {
           else await transaction.write(event);
           return true;
         },
+        applyRemoteOrRecord: async (conflictId, id, expectedRevision, event) => {
+          assertConflictId(conflictId);
+          assertScheduleId(id);
+          if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
+            throw new Error('invalid revision');
+          if (event !== null && event.id !== id) throw new Error('schedule id mismatch');
+          const remoteSource = event === null ? null : serializeEvent(event);
+          if (remoteSource !== null) parseEvent(id, remoteSource);
+          const previousConflict = Object.hasOwn(state.conflicts, conflictId)
+            ? state.conflicts[conflictId]
+            : undefined;
+          if (previousConflict) {
+            if (
+              previousConflict.id !== id ||
+              previousConflict.expectedRevision !== expectedRevision ||
+              previousConflict.remoteSource !== remoteSource
+            )
+              throw new Error('conflict id already used');
+            return previousConflict.resolution === 'applied' ? 'applied' : 'conflict';
+          }
+          const previous = state.entries[id];
+          if (!previous) throw new Error('schedule not found');
+          if (await transaction.applyRemoteIfRevision(id, expectedRevision, event)) {
+            state.conflicts[conflictId] = {
+              id,
+              expectedRevision,
+              observedRevision: previous.revision,
+              remoteSource,
+              resolution: 'applied',
+            };
+            return 'applied';
+          }
+          state.conflicts[conflictId] = {
+            id,
+            expectedRevision,
+            observedRevision: previous.revision,
+            remoteSource,
+            resolution: null,
+          };
+          return 'conflict';
+        },
+        resolveConflict: async (conflictId, choice) => {
+          assertConflictId(conflictId);
+          if (choice !== 'local' && choice !== 'remote') throw new Error('invalid choice');
+          const conflict = Object.hasOwn(state.conflicts, conflictId)
+            ? state.conflicts[conflictId]
+            : undefined;
+          if (!conflict) throw new Error('conflict not found');
+          if (conflict.resolution === 'applied') throw new Error('not a conflict');
+          if (conflict.resolution !== null) {
+            if (conflict.resolution !== choice) throw new Error('conflict already resolved');
+            return 'resolved';
+          }
+          const previous = state.entries[conflict.id];
+          if (!previous || previous.revision !== conflict.observedRevision) return 'stale';
+          state.entries[conflict.id] = {
+            ...previous,
+            revision: previous.revision + 1,
+            ...(choice === 'remote'
+              ? { source: conflict.remoteSource, deleted: conflict.remoteSource === null }
+              : {}),
+          };
+          state.conflicts[conflictId] = { ...conflict, resolution: choice };
+          return 'resolved';
+        },
       };
       const result = await task(transaction);
       state.generation += 1;
@@ -210,6 +316,10 @@ export class UnifiedScheduleStore {
       release();
     }
   }
+}
+
+function assertConflictId(id: string): void {
+  if (!/^[A-Za-z0-9-]{1,100}$/u.test(id)) throw new Error('invalid conflict id');
 }
 
 function isMissing(error: unknown): boolean {
