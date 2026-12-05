@@ -112,6 +112,29 @@ export async function syncGoogleInbound(
         const binding = await tx.getGoogleBinding(calendarId, item.id);
         if (binding) {
           const existing = await tx.inspect(binding.localId);
+          if (binding.missing && existing) {
+            const conflict = await tx.hasUnresolvedConflict(binding.localId);
+            if (
+              existing.revision !== binding.revision ||
+              existing.pending !== null ||
+              existing.outbox ||
+              existing.lifecycle ||
+              conflict
+            ) {
+              if (
+                !conflict &&
+                !existing.outbox &&
+                !existing.lifecycle &&
+                item.kind === 'event' &&
+                existing.sync?.id === item.id &&
+                existing.sync.etag === item.etag &&
+                existing.sync.base === base(item.event)
+              ) {
+                await tx.setGoogleBinding({ ...binding, missing: false });
+              }
+              continue;
+            }
+          }
           if (
             !existing ||
             existing.revision !== binding.revision ||

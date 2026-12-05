@@ -153,6 +153,7 @@ export async function sendGoogleEvent(
       return store.runExclusive(async (tx) => {
         const current = await tx.inspect(id);
         const binding = await tx.getGoogleBinding(provider.calendarId, intent.remoteId);
+        if (binding?.missing) return 'uncertain';
         if (
           !current ||
           current.outbox?.key !== intent.key ||
@@ -175,8 +176,8 @@ export async function sendGoogleEvent(
         await tx.setOutbox(id, null);
         await tx.setGoogleBinding({
           ...binding,
-          revision: current.revision,
-          deleted: current.deleted,
+          revision: intent.revision,
+          deleted: false,
         });
         return 'sent';
       });
@@ -185,6 +186,7 @@ export async function sendGoogleEvent(
     return store.runExclusive(async (tx) => {
       const current = await tx.inspect(id);
       const binding = await tx.getGoogleBinding(provider.calendarId, intent.remoteId);
+      if (binding?.missing) return 'uncertain';
       if (
         !current ||
         !current.deleted ||

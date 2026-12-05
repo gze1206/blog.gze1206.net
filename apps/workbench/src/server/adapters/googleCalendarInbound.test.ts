@@ -7,6 +7,7 @@ import { UnifiedScheduleStore } from './unifiedScheduleStore.js';
 import { createScheduleRoutes } from '../routes/schedule.js';
 import { syncGoogleInbound } from './googleCalendarInbound.js';
 import { sendGoogleEvent } from './googleCalendarOutbound.js';
+import { reconcileGoogleEvent, resolveGoogleEvent } from './googleCalendarReconcile.js';
 
 const ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 const ID2 = '01ARZ3NDEKTSV4RRFFQ69G5FAW';
@@ -254,11 +255,14 @@ it('NOR-258 AC-22: pending local changes do not block an unrelated update after 
     const one = event('remote-one', 'one');
     const two = event('remote-two', 'two');
     const changed = { ...two, etag: '"opaque-b"', summary: 'updated' };
+    const diverged = { ...one, etag: '"opaque-c"', summary: 'remote edit' };
     let phase = 0;
     const fetch = async (address: string) => {
       const url = new URL(address);
       if (url.pathname.endsWith('/remote-one'))
-        return phase === 1 ? new Response('', { status: 404 }) : Response.json(one);
+        return phase === 1
+          ? new Response('', { status: 404 })
+          : Response.json(phase === 2 ? diverged : one);
       if (url.pathname.endsWith('/remote-two')) return Response.json(phase === 2 ? changed : two);
       if (phase === 1 && url.searchParams.has('syncToken'))
         return new Response('', { status: 410 });
@@ -364,8 +368,78 @@ it.each(['PATCH', 'DELETE'] as const)(
       expect(entry?.pending).toBe(method === 'PATCH' ? 'update' : 'delete');
       expect(method === 'PATCH' ? entry?.outbox : entry?.lifecycle).toBeTruthy();
       expect((await restarted.listGoogleBindings('dedicated-test'))[0]?.missing).toBe(true);
+      missing = false;
+      const reconciliation = await reconcileGoogleEvent(restarted, provider, ID);
+      expect(reconciliation.kind).toBe('conflict');
+      if (reconciliation.kind !== 'conflict') throw new Error('conflict missing');
+      const conflict = await restarted.readConflict(reconciliation.conflictId);
+      expect(conflict?.resolution).toBeNull();
+      expect(
+        await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid'),
+      ).toBe('synced');
+      expect(await new UnifiedScheduleStore(root).readConflict(reconciliation.conflictId)).toEqual(
+        conflict,
+      );
+      expect(
+        await resolveGoogleEvent(
+          new UnifiedScheduleStore(root),
+          provider,
+          reconciliation.conflictId,
+          'local',
+        ),
+      ).toBe('resolved');
+      const resolved = await new UnifiedScheduleStore(root).inspect(ID);
+      expect(resolved?.pending).toBe(method === 'PATCH' ? 'update' : 'delete');
+      expect((await restarted.listGoogleBindings('dedicated-test'))[0]?.missing).toBe(false);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
   },
 );
+
+it('NOR-258 AC-22: staged missing status rolls back with a conflicting full sync batch', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-missing-rollback-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const one = event('remote-one', 'one');
+    const two = event('remote-two', 'two');
+    const changed = { ...two, etag: '"opaque-b"', summary: 'remote update' };
+    let expired = false;
+    const fetch = async (address: string) => {
+      const url = new URL(address);
+      if (url.pathname.endsWith('/remote-one'))
+        return expired ? new Response('', { status: 410 }) : Response.json(one);
+      if (url.pathname.endsWith('/remote-two')) return Response.json(expired ? changed : two);
+      if (expired && url.searchParams.has('syncToken')) return new Response('', { status: 410 });
+      return Response.json(
+        expired
+          ? { items: [changed], nextSyncToken: 'second' }
+          : { items: [one, two], nextSyncToken: 'first' },
+      );
+    };
+    const provider = new GoogleCalendarHttp({
+      calendarId: 'dedicated-test',
+      accessToken: async () => 'synthetic',
+      timeZone: 'UTC',
+      fetch,
+    });
+    const ids = [ID, ID2];
+    expect(await syncGoogleInbound(store, provider, () => ids.shift() ?? 'invalid')).toBe('synced');
+    await store.runExclusive(async (tx) => {
+      const local = await tx.read(ID2);
+      if (!local) throw new Error('missing fixture');
+      await tx.write({ ...local, title: 'local edit' });
+    });
+    expired = true;
+    expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid')).toBe(
+      'deferred',
+    );
+    const restarted = new UnifiedScheduleStore(root);
+    expect(await restarted.getGoogleCursor('dedicated-test')).toBe('first');
+    expect((await restarted.listGoogleBindings('dedicated-test'))[0]?.missing).toBeUndefined();
+    expect(await restarted.read(ID2)).toMatchObject({ title: 'local edit' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

@@ -137,7 +137,9 @@ export interface UnifiedTransaction {
     conflictId: string,
     choice: 'local' | 'remote',
     evidence: z.infer<typeof googleConflictSchema>,
+    expectedBinding: z.infer<typeof googleBindingSchema>,
   ): Promise<'resolved' | 'stale'>;
+  hasUnresolvedConflict(id: string): Promise<boolean>;
   getGoogleCursor(calendarId: string): Promise<string | null>;
   setGoogleCursor(calendarId: string, cursor: string): Promise<void>;
   getGoogleBinding(
@@ -406,7 +408,7 @@ export class UnifiedScheduleStore {
         return 'resolved';
       }
       const transaction: UnifiedTransaction = {
-        resolveGoogleConflict: async (conflictId, choice, evidence) => {
+        resolveGoogleConflict: async (conflictId, choice, evidence, expectedBinding) => {
           assertConflictId(conflictId);
           const google = googleConflictSchema.parse(evidence);
           const conflict = Object.hasOwn(state.conflicts, conflictId)
@@ -428,6 +430,7 @@ export class UnifiedScheduleStore {
             current.sync.base !== google.previousBase ||
             !binding ||
             binding.localId !== conflict.id ||
+            JSON.stringify(binding) !== JSON.stringify(expectedBinding) ||
             !intent ||
             intent.key !== conflictId ||
             intent.transport !== 'google' ||
@@ -450,6 +453,7 @@ export class UnifiedScheduleStore {
           };
           state.googleBindings[bindingKey] = {
             ...binding,
+            missing: false,
             revision: resolved.revision,
             deleted: resolved.deleted,
           };
@@ -510,6 +514,10 @@ export class UnifiedScheduleStore {
           };
           return 'recorded';
         },
+        hasUnresolvedConflict: async (id) =>
+          Object.values(state.conflicts).some(
+            (conflict) => conflict.id === id && conflict.resolution === null,
+          ),
         getGoogleCursor: async (calendarId) =>
           state.googleCursors[JSON.stringify(calendarId)] ?? null,
         setGoogleCursor: async (calendarId, cursor) => {

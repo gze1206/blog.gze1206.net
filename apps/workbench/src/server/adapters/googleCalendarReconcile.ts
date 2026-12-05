@@ -91,6 +91,10 @@ export async function resolveGoogleEvent(
   if (!conflict?.google || conflict.google.calendarId !== provider.calendarId) return 'unsupported';
   if (conflict.resolution !== null) return conflict.resolution === choice ? 'resolved' : 'stale';
   const google = conflict.google;
+  const binding = (await store.listGoogleBindings(google.calendarId)).find(
+    (value) => value.remoteId === google.remoteId && value.localId === conflict.id,
+  );
+  if (!binding) return 'stale';
   let remote;
   try {
     remote = await provider.get(google.remoteId);
@@ -127,5 +131,5 @@ export async function resolveGoogleEvent(
     base(rechecked.event) !== google.base
   )
     return 'stale';
-  return store.runExclusive((tx) => tx.resolveGoogleConflict(conflictId, choice, google));
+  return store.runExclusive((tx) => tx.resolveGoogleConflict(conflictId, choice, google, binding));
 }
