@@ -58,7 +58,8 @@ export async function syncGoogleInbound(
       full = true;
       result = await collect(null);
     }
-    const bindingsBefore = full ? await store.listGoogleBindings(calendarId) : null;
+    const bindingsBefore = await store.listGoogleBindings(calendarId);
+    const missing = new Set<string>();
     const verified: Item[] = [];
     for (const item of result.items) {
       if (item.kind === 'unsupported') throw new Deferred();
@@ -79,7 +80,8 @@ export async function syncGoogleInbound(
     if (bindingsBefore) {
       const included = new Set(verified.map((item) => item.id));
       for (const binding of bindingsBefore) {
-        if (binding.deleted || included.has(binding.remoteId)) continue;
+        if (binding.deleted || included.has(binding.remoteId) || (!full && !binding.missing))
+          continue;
         try {
           const latest = await provider.get(binding.remoteId);
           if (latest.kind === 'unsupported') throw new Deferred();
@@ -88,8 +90,10 @@ export async function syncGoogleInbound(
           if (
             error instanceof GoogleCalendarError &&
             (error.kind === 'not_found' || error.kind === 'gone')
-          )
-            throw new Deferred();
+          ) {
+            missing.add(binding.remoteId);
+            continue;
+          }
           throw error;
         }
       }
@@ -101,6 +105,9 @@ export async function syncGoogleInbound(
         JSON.stringify(await tx.listGoogleBindings(calendarId)) !== JSON.stringify(bindingsBefore)
       )
         throw new Deferred();
+      for (const binding of bindingsBefore) {
+        if (missing.has(binding.remoteId)) await tx.setGoogleBinding({ ...binding, missing: true });
+      }
       for (const item of verified) {
         const binding = await tx.getGoogleBinding(calendarId, item.id);
         if (binding) {
@@ -114,6 +121,7 @@ export async function syncGoogleInbound(
             existing.sync?.id !== item.id
           )
             throw new Deferred();
+          if (binding.missing) await tx.setGoogleBinding({ ...binding, missing: false });
           if (item.kind === 'cancelled') {
             if (binding.deleted && existing.deleted) continue;
             if (binding.deleted || existing.deleted) throw new Deferred();
@@ -121,7 +129,12 @@ export async function syncGoogleInbound(
             await tx.setRemoteDeleted(binding.localId, true);
             const deleted = await tx.inspect(binding.localId);
             if (!deleted) throw new Deferred();
-            await tx.setGoogleBinding({ ...binding, revision: deleted.revision, deleted: true });
+            await tx.setGoogleBinding({
+              ...binding,
+              missing: false,
+              revision: deleted.revision,
+              deleted: true,
+            });
           } else if (item.kind === 'event') {
             if (binding.deleted || existing.deleted) throw new Deferred();
             if (existing.sync.etag === item.etag) {
@@ -139,7 +152,7 @@ export async function syncGoogleInbound(
             });
             const updated = await tx.inspect(binding.localId);
             if (!updated) throw new Deferred();
-            await tx.setGoogleBinding({ ...binding, revision: updated.revision });
+            await tx.setGoogleBinding({ ...binding, missing: false, revision: updated.revision });
           }
           continue;
         }

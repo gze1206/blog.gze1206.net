@@ -166,10 +166,10 @@ it('NOR-258 AC-22: HTTP pages commit only together and 410 refetch preserves exp
     mode = 'expired';
     missing = true;
     expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid')).toBe(
-      'deferred',
+      'synced',
     );
-    expect(await store.getGoogleCursor('dedicated-test')).toBe('cursor-1');
-    expect((await store.list()).events).toHaveLength(2);
+    expect(await store.getGoogleCursor('dedicated-test')).toBe('cursor-2');
+    expect((await store.list()).events).toHaveLength(1);
     missing = false;
     expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid')).toBe(
       'synced',
@@ -194,12 +194,15 @@ it('NOR-258 AC-22: missing mapped event does not block unrelated full sync chang
     const two = event('remote-two', 'two');
     const changed = { ...two, etag: '"opaque-b"', summary: 'updated' };
     let expired = false;
+    let recovered = false;
     const fetch = async (address: string) => {
       const url = new URL(address);
       const suffix = url.pathname.split('/').at(-1);
       if (suffix === 'remote-one')
         return expired ? new Response('', { status: 404 }) : Response.json(one);
       if (suffix === 'remote-two') return Response.json(expired ? changed : two);
+      if (recovered && url.searchParams.has('syncToken'))
+        return Response.json({ items: [], nextSyncToken: 'third' });
       if (expired && url.searchParams.has('syncToken')) return new Response('', { status: 410 });
       return Response.json(
         expired
@@ -222,6 +225,21 @@ it('NOR-258 AC-22: missing mapped event does not block unrelated full sync chang
     expect(await store.getGoogleCursor('dedicated-test')).toBe('second');
     expect(await store.read(ID)).toMatchObject({ title: 'one' });
     expect(await store.read(ID2)).toMatchObject({ title: 'updated' });
+    expect(
+      (await store.listGoogleBindings('dedicated-test')).find(
+        (binding) => binding.remoteId === 'remote-one',
+      )?.missing,
+    ).toBe(true);
+    expired = false;
+    recovered = true;
+    expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid')).toBe(
+      'synced',
+    );
+    expect(
+      (await store.listGoogleBindings('dedicated-test')).find(
+        (binding) => binding.remoteId === 'remote-one',
+      )?.missing,
+    ).toBe(false);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

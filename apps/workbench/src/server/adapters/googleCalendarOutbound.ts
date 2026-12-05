@@ -25,6 +25,10 @@ export async function sendGoogleEvent(
   const prepared = await store.runExclusive(async (tx) => {
     const entry = await tx.inspect(id);
     if (!entry) return { kind: 'unsupported' as const };
+    if (entry.sync) {
+      const binding = await tx.getGoogleBinding(provider.calendarId, entry.sync.id);
+      if (binding?.missing) return { kind: 'uncertain' as const };
+    }
     if (entry.lifecycle) {
       if (
         entry.lifecycle.transport !== 'google' ||
@@ -104,7 +108,12 @@ export async function sendGoogleEvent(
     await tx.setPending(id, 'create');
     return { kind: 'create' as const, intent, fresh: true };
   });
-  if (prepared.kind === 'unsupported' || prepared.kind === 'unchanged') return prepared.kind;
+  if (
+    prepared.kind === 'unsupported' ||
+    prepared.kind === 'unchanged' ||
+    prepared.kind === 'uncertain'
+  )
+    return prepared.kind;
   const { intent } = prepared;
   if (!prepared.fresh && prepared.kind !== 'create') return 'uncertain';
   try {

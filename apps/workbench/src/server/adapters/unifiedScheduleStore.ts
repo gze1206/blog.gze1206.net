@@ -109,6 +109,7 @@ const googleBindingSchema = z
     localId: z.string(),
     revision: z.number().int().nonnegative(),
     deleted: z.boolean(),
+    missing: z.boolean().optional(),
   })
   .strict();
 const stateSchema = z
