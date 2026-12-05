@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { planChange, type Snapshot } from '../../core/calendarSync/model.js';
-import type { VersionedRemote } from '../../core/calendarSync/recovery.js';
+import { ConflictError, type VersionedRemote } from '../../core/calendarSync/recovery.js';
 import { validateEventInput, type ScheduleEvent } from '../../core/schedule/event.js';
 import type { UnifiedScheduleStore } from './unifiedScheduleStore.js';
 
@@ -63,5 +64,89 @@ export async function pullLinkedEvent(
     await tx.setSync(id, { id: sync.id, etag: fetched.etag, base: JSON.stringify(value) });
     await tx.setPending(id, null);
     return 'pulled';
+  });
+}
+
+/** FakeVersionedRemote receipts are a test-only contract and are not a Google guarantee. */
+export async function pushLinkedEvent(
+  store: UnifiedScheduleStore,
+  remote: VersionedRemote,
+  id: string,
+): Promise<'pushed' | 'unchanged' | 'conflict' | 'uncertain' | 'stale' | 'unsupported'> {
+  const prepared = await store.runExclusive(async (tx) => {
+    const entry = await tx.inspect(id);
+    if (!entry || !entry.sync) return { kind: 'unsupported' as const };
+    if (entry.outbox) {
+      if (
+        entry.sync.id !== entry.outbox.remoteId ||
+        entry.sync.etag !== entry.outbox.etag ||
+        entry.sync.base !== entry.outbox.base
+      )
+        return { kind: 'stale' as const };
+      return { kind: 'ready' as const, intent: entry.outbox };
+    }
+    if (entry.deleted || (entry.pending !== null && entry.pending !== 'update'))
+      return { kind: 'unsupported' as const };
+    const local = await tx.read(id);
+    if (!local || local.repeat || local.exceptions.length !== 0)
+      return { kind: 'unsupported' as const };
+    const base = snapshotSchema.parse(JSON.parse(entry.sync.base));
+    const value = snapshot(local);
+    if (planChange(base, value, base).kind === 'unchanged') {
+      await tx.setPending(id, null);
+      return { kind: 'unchanged' as const };
+    }
+    const intent = {
+      key: randomUUID(),
+      revision: entry.revision,
+      remoteId: entry.sync.id,
+      etag: entry.sync.etag,
+      base: entry.sync.base,
+      value: JSON.stringify(value),
+    };
+    await tx.setOutbox(id, intent);
+    await tx.setPending(id, 'update');
+    return { kind: 'ready' as const, intent };
+  });
+  if (prepared.kind !== 'ready') return prepared.kind;
+  const intent = prepared.intent;
+  const value = snapshotSchema.parse(JSON.parse(intent.value));
+  const base = snapshotSchema.parse(JSON.parse(intent.base));
+  if (!(await remote.hasReceipt(intent.key))) {
+    const existing = await remote.get(intent.remoteId);
+    if (
+      !existing ||
+      existing.etag !== intent.etag ||
+      planChange(base, existing.value, base).kind !== 'unchanged'
+    )
+      return 'conflict';
+    try {
+      await remote.update(intent.remoteId, value, intent.etag, intent.key);
+    } catch (error) {
+      if (!(error instanceof ConflictError)) throw error;
+      if (!(await remote.hasReceipt(intent.key))) return 'conflict';
+    }
+  }
+  if (!(await remote.hasReceipt(intent.key))) return 'uncertain';
+  const confirmed = await remote.get(intent.remoteId);
+  if (!confirmed || planChange(value, confirmed.value, value).kind !== 'unchanged')
+    return 'conflict';
+  return store.runExclusive(async (tx) => {
+    const current = await tx.inspect(id);
+    if (
+      !current ||
+      current.outbox?.key !== intent.key ||
+      current.sync?.id !== intent.remoteId ||
+      current.sync.etag !== intent.etag ||
+      current.sync.base !== intent.base
+    )
+      return 'stale';
+    await tx.setSync(id, { id: intent.remoteId, etag: confirmed.etag, base: intent.value });
+    await tx.setPending(
+      id,
+      current.deleted ? 'delete' : current.revision === intent.revision ? null : 'update',
+    );
+    await tx.setOutbox(id, null);
+    return 'pushed';
   });
 }

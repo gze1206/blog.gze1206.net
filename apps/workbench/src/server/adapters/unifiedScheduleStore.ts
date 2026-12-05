@@ -18,6 +18,16 @@ const syncSchema = z
     base: z.string(),
   })
   .strict();
+const outboxSchema = z
+  .object({
+    key: z.string().uuid(),
+    revision: z.number().int().nonnegative(),
+    remoteId: z.string().min(1),
+    etag: z.string().min(1),
+    base: z.string(),
+    value: z.string(),
+  })
+  .strict();
 const entrySchema = z
   .object({
     source: z.string().nullable(),
@@ -25,6 +35,7 @@ const entrySchema = z
     pending: z.enum(['create', 'update', 'delete']).nullable(),
     deleted: z.boolean(),
     sync: syncSchema.nullable(),
+    outbox: outboxSchema.nullable().optional(),
   })
   .strict();
 const conflictSchema = z
@@ -55,6 +66,7 @@ export interface UnifiedTransaction {
   remove(id: string): Promise<void>;
   setPending(id: string, pending: Entry['pending']): Promise<void>;
   setSync(id: string, sync: Entry['sync']): Promise<void>;
+  setOutbox(id: string, outbox: z.infer<typeof outboxSchema> | null): Promise<void>;
   applyRemoteIfRevision(
     id: string,
     expectedRevision: number,
@@ -221,6 +233,7 @@ export class UnifiedScheduleStore {
             pending: previous?.pending ?? null,
             deleted: false,
             sync: previous?.sync ?? null,
+            outbox: previous?.outbox ?? null,
           };
         },
         remove: async (id) => {
@@ -245,6 +258,15 @@ export class UnifiedScheduleStore {
           const previous = state.entries[id];
           if (!previous) throw new Error('schedule not found');
           state.entries[id] = { ...previous, sync };
+        },
+        setOutbox: async (id, outbox) => {
+          assertScheduleId(id);
+          const previous = state.entries[id];
+          if (!previous) throw new Error('schedule not found');
+          state.entries[id] = {
+            ...previous,
+            outbox: outbox === null ? null : outboxSchema.parse(outbox),
+          };
         },
         applyRemoteIfRevision: async (id, expectedRevision, event) => {
           assertScheduleId(id);
