@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { planChange, type Snapshot } from '../../core/calendarSync/model.js';
+import { planChange, stableRemoteId, type Snapshot } from '../../core/calendarSync/model.js';
 import { ConflictError, type VersionedRemote } from '../../core/calendarSync/recovery.js';
 import { validateEventInput, type ScheduleEvent } from '../../core/schedule/event.js';
 import type { UnifiedScheduleStore } from './unifiedScheduleStore.js';
@@ -36,7 +36,8 @@ export async function pullLinkedEvent(
   id: string,
 ): Promise<'pulled' | 'unchanged' | 'stale' | 'unsupported'> {
   const before = await store.inspect(id);
-  if (!before || before.deleted || !before.sync || before.pending !== null) return 'unsupported';
+  if (!before || before.deleted || !before.sync || before.pending !== null || before.lifecycle)
+    return 'unsupported';
   const sync = before.sync;
   const local = await store.read(id);
   if (!local || local.repeat || local.exceptions.length !== 0) return 'unsupported';
@@ -76,6 +77,7 @@ export async function pushLinkedEvent(
   const prepared = await store.runExclusive(async (tx) => {
     const entry = await tx.inspect(id);
     if (!entry || !entry.sync) return { kind: 'unsupported' as const };
+    if (entry.lifecycle || entry.remoteDeleted) return { kind: 'unsupported' as const };
     if (entry.outbox) {
       if (
         entry.sync.id !== entry.outbox.remoteId ||
@@ -148,5 +150,135 @@ export async function pushLinkedEvent(
     );
     await tx.setOutbox(id, null);
     return 'pushed';
+  });
+}
+
+/** Explicit opt-in for a new local event; receipts exist only on the fake remote. */
+export async function createRemoteEvent(
+  store: UnifiedScheduleStore,
+  remote: VersionedRemote,
+  id: string,
+): Promise<'created' | 'unchanged' | 'conflict' | 'uncertain' | 'stale' | 'unsupported'> {
+  const prepared = await store.runExclusive(async (tx) => {
+    const entry = await tx.inspect(id);
+    if (!entry || entry.outbox || entry.remoteDeleted) return { kind: 'unsupported' as const };
+    if (entry.lifecycle)
+      return entry.lifecycle.kind === 'create' && !entry.sync
+        ? { kind: 'ready' as const, intent: entry.lifecycle }
+        : { kind: 'stale' as const };
+    if (entry.sync) return { kind: 'unchanged' as const };
+    if (entry.deleted || (entry.pending !== null && entry.pending !== 'create'))
+      return { kind: 'unsupported' as const };
+    const local = await tx.read(id);
+    if (!local || local.repeat || local.exceptions.length) return { kind: 'unsupported' as const };
+    const intent = {
+      kind: 'create' as const,
+      key: randomUUID(),
+      revision: entry.revision,
+      remoteId: stableRemoteId(id),
+      value: JSON.stringify(snapshot(local)),
+    };
+    await tx.setLifecycle(id, intent);
+    await tx.setPending(id, 'create');
+    return { kind: 'ready' as const, intent };
+  });
+  if (prepared.kind !== 'ready') return prepared.kind;
+  const intent = prepared.intent;
+  const value = snapshotSchema.parse(JSON.parse(intent.value));
+  if (!(await remote.hasReceipt(intent.key))) {
+    if (await remote.get(intent.remoteId)) return 'conflict';
+    try {
+      await remote.create(intent.remoteId, value, intent.key);
+    } catch (error) {
+      if (!(error instanceof ConflictError)) throw error;
+      if (!(await remote.hasReceipt(intent.key))) return 'conflict';
+    }
+  }
+  if (!(await remote.hasReceipt(intent.key))) return 'uncertain';
+  const confirmed = await remote.get(intent.remoteId);
+  if (!confirmed || planChange(value, confirmed.value, value).kind !== 'unchanged')
+    return 'conflict';
+  return store.runExclusive(async (tx) => {
+    const current = await tx.inspect(id);
+    if (!current || current.lifecycle?.key !== intent.key || current.sync) return 'stale';
+    await tx.setSync(id, { id: intent.remoteId, etag: confirmed.etag, base: intent.value });
+    await tx.setPending(
+      id,
+      current.deleted ? 'delete' : current.revision === intent.revision ? null : 'update',
+    );
+    await tx.setLifecycle(id, null);
+    return 'created';
+  });
+}
+
+/** Delete only an already-linked tombstone with its observed remote version. */
+export async function deleteRemoteEvent(
+  store: UnifiedScheduleStore,
+  remote: VersionedRemote,
+  id: string,
+): Promise<'deleted' | 'unchanged' | 'conflict' | 'uncertain' | 'stale' | 'unsupported'> {
+  const prepared = await store.runExclusive(async (tx) => {
+    const entry = await tx.inspect(id);
+    if (!entry || !entry.deleted || !entry.sync || entry.outbox)
+      return { kind: 'unsupported' as const };
+    if (entry.remoteDeleted) return { kind: 'unchanged' as const };
+    if (entry.lifecycle) {
+      if (
+        entry.lifecycle.kind !== 'delete' ||
+        entry.sync.id !== entry.lifecycle.remoteId ||
+        entry.sync.etag !== entry.lifecycle.etag ||
+        entry.sync.base !== entry.lifecycle.base
+      )
+        return { kind: 'stale' as const };
+      return { kind: 'ready' as const, intent: entry.lifecycle };
+    }
+    const intent = {
+      kind: 'delete' as const,
+      key: randomUUID(),
+      revision: entry.revision,
+      remoteId: entry.sync.id,
+      etag: entry.sync.etag,
+      base: entry.sync.base,
+    };
+    await tx.setLifecycle(id, intent);
+    await tx.setPending(id, 'delete');
+    return { kind: 'ready' as const, intent };
+  });
+  if (prepared.kind !== 'ready') return prepared.kind;
+  const intent = prepared.intent;
+  const base = snapshotSchema.parse(JSON.parse(intent.base));
+  if (!(await remote.hasReceipt(intent.key))) {
+    const existing = await remote.get(intent.remoteId);
+    if (
+      !existing ||
+      existing.etag !== intent.etag ||
+      planChange(base, existing.value, base).kind !== 'unchanged'
+    )
+      return 'conflict';
+    try {
+      await remote.remove(intent.remoteId, intent.etag, intent.key);
+    } catch (error) {
+      if (!(error instanceof ConflictError)) throw error;
+      if (!(await remote.hasReceipt(intent.key))) return 'conflict';
+    }
+  }
+  if (!(await remote.hasReceipt(intent.key))) return 'uncertain';
+  if (await remote.get(intent.remoteId)) return 'conflict';
+  return store.runExclusive(async (tx) => {
+    const current = await tx.inspect(id);
+    if (
+      !current ||
+      !current.deleted ||
+      current.revision !== intent.revision ||
+      current.lifecycle?.key !== intent.key ||
+      current.sync?.id !== intent.remoteId ||
+      current.sync.etag !== intent.etag ||
+      current.sync.base !== intent.base
+    )
+      return 'stale';
+    await tx.setRemoteDeleted(id, true);
+    await tx.setPending(id, null);
+    await tx.setLifecycle(id, null);
+    return 'deleted';
   });
 }

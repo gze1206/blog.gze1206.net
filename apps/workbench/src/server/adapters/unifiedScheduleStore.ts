@@ -28,6 +28,27 @@ const outboxSchema = z
     value: z.string(),
   })
   .strict();
+const lifecycleSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      kind: z.literal('create'),
+      key: z.string().uuid(),
+      revision: z.number().int().nonnegative(),
+      remoteId: z.string().min(1),
+      value: z.string(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('delete'),
+      key: z.string().uuid(),
+      revision: z.number().int().nonnegative(),
+      remoteId: z.string().min(1),
+      etag: z.string().min(1),
+      base: z.string(),
+    })
+    .strict(),
+]);
 const entrySchema = z
   .object({
     source: z.string().nullable(),
@@ -36,6 +57,8 @@ const entrySchema = z
     deleted: z.boolean(),
     sync: syncSchema.nullable(),
     outbox: outboxSchema.nullable().optional(),
+    lifecycle: lifecycleSchema.nullable().optional(),
+    remoteDeleted: z.boolean().optional(),
   })
   .strict();
 const conflictSchema = z
@@ -67,6 +90,8 @@ export interface UnifiedTransaction {
   setPending(id: string, pending: Entry['pending']): Promise<void>;
   setSync(id: string, sync: Entry['sync']): Promise<void>;
   setOutbox(id: string, outbox: z.infer<typeof outboxSchema> | null): Promise<void>;
+  setLifecycle(id: string, lifecycle: z.infer<typeof lifecycleSchema> | null): Promise<void>;
+  setRemoteDeleted(id: string, deleted: boolean): Promise<void>;
   applyRemoteIfRevision(
     id: string,
     expectedRevision: number,
@@ -234,6 +259,8 @@ export class UnifiedScheduleStore {
             deleted: false,
             sync: previous?.sync ?? null,
             outbox: previous?.outbox ?? null,
+            lifecycle: previous?.lifecycle ?? null,
+            remoteDeleted: previous?.remoteDeleted ?? false,
           };
         },
         remove: async (id) => {
@@ -267,6 +294,21 @@ export class UnifiedScheduleStore {
             ...previous,
             outbox: outbox === null ? null : outboxSchema.parse(outbox),
           };
+        },
+        setLifecycle: async (id, lifecycle) => {
+          assertScheduleId(id);
+          const previous = state.entries[id];
+          if (!previous) throw new Error('schedule not found');
+          state.entries[id] = {
+            ...previous,
+            lifecycle: lifecycle === null ? null : lifecycleSchema.parse(lifecycle),
+          };
+        },
+        setRemoteDeleted: async (id, deleted) => {
+          assertScheduleId(id);
+          const previous = state.entries[id];
+          if (!previous) throw new Error('schedule not found');
+          state.entries[id] = { ...previous, remoteDeleted: deleted };
         },
         applyRemoteIfRevision: async (id, expectedRevision, event) => {
           assertScheduleId(id);

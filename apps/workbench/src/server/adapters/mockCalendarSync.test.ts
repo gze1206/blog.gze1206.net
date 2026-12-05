@@ -16,6 +16,136 @@ import { stableRemoteId } from '../../core/calendarSync/model.js';
 const ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 const base = { title: 'base', date: '2026-12-01', notes: '' };
 
+it('NOR-258 AC-22: a remote recreation after an uncertain deletion is not discarded', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'mock-calendar-recreate-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const app = createScheduleRoutes(store, { createId: () => ID });
+    expect(
+      (
+        await app.request('/api/schedule/events', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(base),
+        })
+      ).status,
+    ).toBe(201);
+    const remote = new FakeVersionedRemote();
+    expect(await createRemoteEvent(store, remote, ID)).toBe('created');
+    expect(
+      (
+        await app.request(`/api/schedule/events/${ID}?scope=all&date=${base.date}`, {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+    remote.loseResponse = true;
+    await expect(deleteRemoteEvent(store, remote, ID)).rejects.toThrow('lost response');
+    await remote.create(stableRemoteId(ID), { ...base, title: 'recreated' });
+    expect(await deleteRemoteEvent(new UnifiedScheduleStore(root), remote, ID)).toBe('conflict');
+    expect(remote.events.get(stableRemoteId(ID))).toMatchObject({ value: { title: 'recreated' } });
+    expect(await store.inspect(ID)).toMatchObject({ deleted: true, pending: 'delete' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: existing remote ID and newer remote version are not overwritten', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'mock-calendar-collision-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const app = createScheduleRoutes(store, { createId: () => ID });
+    expect(
+      (
+        await app.request('/api/schedule/events', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(base),
+        })
+      ).status,
+    ).toBe(201);
+    const remote = new FakeVersionedRemote();
+    const remoteId = stableRemoteId(ID);
+    await remote.create(remoteId, { ...base, title: 'other' });
+    expect(await createRemoteEvent(store, remote, ID)).toBe('conflict');
+    expect(await createRemoteEvent(new UnifiedScheduleStore(root), remote, ID)).toBe('conflict');
+    expect(remote.events.get(remoteId)).toMatchObject({ etag: '1', value: { title: 'other' } });
+    expect(await store.read(ID)).toMatchObject({ title: 'base' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: deletion does not remove an independently edited remote event', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'mock-calendar-delete-conflict-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const app = createScheduleRoutes(store, { createId: () => ID });
+    expect(
+      (
+        await app.request('/api/schedule/events', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(base),
+        })
+      ).status,
+    ).toBe(201);
+    const remote = new FakeVersionedRemote();
+    expect(await createRemoteEvent(store, remote, ID)).toBe('created');
+    const remoteId = stableRemoteId(ID);
+    await remote.update(remoteId, { ...base, title: 'other' }, '1');
+    expect(
+      (
+        await app.request(`/api/schedule/events/${ID}?scope=all&date=${base.date}`, {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+    expect(await deleteRemoteEvent(store, remote, ID)).toBe('conflict');
+    expect(remote.events.get(remoteId)).toMatchObject({ etag: '2', value: { title: 'other' } });
+    expect(await store.inspect(ID)).toMatchObject({ deleted: true, pending: 'delete' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: local deletion while creation is uncertain becomes a pending remote delete', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'mock-calendar-create-delete-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const app = createScheduleRoutes(store, { createId: () => ID });
+    expect(
+      (
+        await app.request('/api/schedule/events', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(base),
+        })
+      ).status,
+    ).toBe(201);
+    const remote = new FakeVersionedRemote();
+    remote.loseResponse = true;
+    await expect(createRemoteEvent(store, remote, ID)).rejects.toThrow('lost response');
+    expect(
+      (
+        await app.request(`/api/schedule/events/${ID}?scope=all&date=${base.date}`, {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+    expect(await createRemoteEvent(new UnifiedScheduleStore(root), remote, ID)).toBe('created');
+    expect(await store.inspect(ID)).toMatchObject({ deleted: true, pending: 'delete' });
+    expect(await deleteRemoteEvent(store, remote, ID)).toBe('deleted');
+    expect(remote.events.size).toBe(0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('NOR-258 AC-22: mock create and delete propagate normally through the schedule API', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'mock-calendar-normal-'));
   try {
