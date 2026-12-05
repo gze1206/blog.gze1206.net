@@ -49,6 +49,7 @@ type State = z.infer<typeof stateSchema>;
 type Entry = z.infer<typeof entrySchema>;
 
 export interface UnifiedTransaction {
+  inspect(id: string): Promise<Entry | null>;
   read(id: string): Promise<ScheduleEvent | null>;
   write(event: ScheduleEvent): Promise<void>;
   remove(id: string): Promise<void>;
@@ -199,6 +200,11 @@ export class UnifiedScheduleStore {
     try {
       const state = await this.load(paths.state);
       const transaction: UnifiedTransaction = {
+        inspect: async (id) => {
+          assertScheduleId(id);
+          const entry = state.entries[id];
+          return entry ? structuredClone(entry) : null;
+        },
         read: async (id) => {
           assertScheduleId(id);
           const source = state.entries[id]?.source;
