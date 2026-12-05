@@ -32,6 +32,7 @@ const conflictSchema = z
     id: z.string(),
     expectedRevision: z.number().int().nonnegative(),
     observedRevision: z.number().int().nonnegative(),
+    localSource: z.string().nullable().optional(),
     remoteSource: z.string().nullable(),
     resolution: z.enum(['local', 'remote', 'applied']).nullable(),
   })
@@ -99,6 +100,7 @@ export class UnifiedScheduleStore {
       assertConflictId(conflictId);
       assertScheduleId(conflict.id);
       if (!Object.hasOwn(state.entries, conflict.id)) throw new Error('orphan conflict');
+      if (conflict.localSource != null) parseEvent(conflict.id, conflict.localSource);
       if (conflict.remoteSource !== null) parseEvent(conflict.id, conflict.remoteSource);
     }
     return state;
@@ -153,6 +155,12 @@ export class UnifiedScheduleStore {
       id: conflict.id,
       expectedRevision: conflict.expectedRevision,
       observedRevision: conflict.observedRevision,
+      local:
+        conflict.localSource === undefined
+          ? undefined
+          : conflict.localSource === null
+            ? null
+            : parseEvent(conflict.id, conflict.localSource),
       remote:
         conflict.remoteSource === null ? null : parseEvent(conflict.id, conflict.remoteSource),
       resolution: conflict.resolution,
@@ -268,6 +276,7 @@ export class UnifiedScheduleStore {
               id,
               expectedRevision,
               observedRevision: previous.revision,
+              localSource: previous.source,
               remoteSource,
               resolution: 'applied',
             };
@@ -277,6 +286,7 @@ export class UnifiedScheduleStore {
             id,
             expectedRevision,
             observedRevision: previous.revision,
+            localSource: previous.source,
             remoteSource,
             resolution: null,
           };
