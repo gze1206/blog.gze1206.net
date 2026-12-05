@@ -184,3 +184,45 @@ it('NOR-258 AC-22: HTTP pages commit only together and 410 refetch preserves exp
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it('NOR-258 AC-22: missing mapped event does not block unrelated full sync changes', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-inbound-missing-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const one = event('remote-one', 'one');
+    const two = event('remote-two', 'two');
+    const changed = { ...two, etag: '"opaque-b"', summary: 'updated' };
+    let expired = false;
+    const fetch = async (address: string) => {
+      const url = new URL(address);
+      const suffix = url.pathname.split('/').at(-1);
+      if (suffix === 'remote-one')
+        return expired ? new Response('', { status: 404 }) : Response.json(one);
+      if (suffix === 'remote-two') return Response.json(expired ? changed : two);
+      if (expired && url.searchParams.has('syncToken')) return new Response('', { status: 410 });
+      return Response.json(
+        expired
+          ? { items: [changed], nextSyncToken: 'second' }
+          : { items: [one, two], nextSyncToken: 'first' },
+      );
+    };
+    const provider = new GoogleCalendarHttp({
+      calendarId: 'dedicated-test',
+      accessToken: async () => 'synthetic',
+      timeZone: 'UTC',
+      fetch,
+    });
+    const ids = [ID, ID2];
+    expect(await syncGoogleInbound(store, provider, () => ids.shift() ?? 'invalid')).toBe('synced');
+    expired = true;
+    expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid')).toBe(
+      'synced',
+    );
+    expect(await store.getGoogleCursor('dedicated-test')).toBe('second');
+    expect(await store.read(ID)).toMatchObject({ title: 'one' });
+    expect(await store.read(ID2)).toMatchObject({ title: 'updated' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
