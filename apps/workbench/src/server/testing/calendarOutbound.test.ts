@@ -18,6 +18,8 @@ const input = { title: 'first', date: '2026-12-01', endDate: '2026-12-02' };
 
 function fakeServer() {
   let current: Record<string, unknown> | null = null;
+  let deletedValue: Record<string, unknown> | null = null;
+  let onGet: (() => Promise<void>) | null = null;
   let version = 0;
   let lose: string | null = null;
   let reject: { method: string; status: number } | null = null;
@@ -38,6 +40,13 @@ function fakeServer() {
       if (!current) throw new Error('missing remote');
       current = { ...current, summary: 'remote edit', etag: `"v${++version}"` };
     },
+    restoreRemote() {
+      if (!deletedValue) throw new Error('missing deleted remote');
+      current = { ...deletedValue, summary: 'remote restored', etag: `"v${++version}"` };
+    },
+    onNextGet(callback: () => Promise<void>) {
+      onGet = callback;
+    },
     async fetch(_address: string, init?: RequestInit) {
       const method = init?.method ?? 'GET';
       calls.push(method);
@@ -46,8 +55,15 @@ function fakeServer() {
         reject = null;
         return new Response('', { status });
       }
-      if (method === 'GET')
-        return current ? Response.json(current) : new Response('', { status: 404 });
+      if (method === 'GET') {
+        const captured = current ? structuredClone(current) : null;
+        if (onGet) {
+          const callback = onGet;
+          onGet = null;
+          await callback();
+        }
+        return captured ? Response.json(captured) : new Response('', { status: 404 });
+      }
       const headers = new Headers(init?.headers);
       if (method !== 'POST' && (!current || headers.get('if-match') !== current.etag))
         return new Response('', { status: 412 });
@@ -59,7 +75,10 @@ function fakeServer() {
         const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
         if (body.location === null) delete body.location;
         current = { ...current, ...body, etag: `"v${++version}"` };
-      } else if (method === 'DELETE') current = null;
+      } else if (method === 'DELETE') {
+        deletedValue = current;
+        current = null;
+      }
       if (lose === method) {
         lose = null;
         throw new Error('simulated response loss');
@@ -68,6 +87,193 @@ function fakeServer() {
     },
   };
 }
+
+it('NOR-258 AC-22: a remote edit during resolution recheck prevents committing a stale choice', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-resolve-remote-race-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(await runtime.send(ID)).toBe('sent');
+    await runtime.app.request(`/api/schedule/events/${ID}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        scope: 'all',
+        occurrenceDate: input.date,
+        event: { ...input, title: 'local' },
+      }),
+    });
+    remote.loseNext('PATCH');
+    await expect(runtime.send(ID)).rejects.toThrow();
+    const result = await runtime.reconcile(ID);
+    if (result.kind !== 'conflict') throw new Error('missing conflict');
+    remote.onNextGet(async () => {
+      remote.editRemote();
+    });
+    expect(await runtime.resolve(result.conflictId, 'remote')).toBe('stale');
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      pending: 'update',
+      sync: { etag: '"v1"' },
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: missing ownership proof after lost update remains uncertain', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-resolve-owner-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(await runtime.send(ID)).toBe('sent');
+    await runtime.app.request(`/api/schedule/events/${ID}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        scope: 'all',
+        occurrenceDate: input.date,
+        event: { ...input, title: 'local' },
+      }),
+    });
+    remote.loseNext('PATCH');
+    await expect(runtime.send(ID)).rejects.toThrow();
+    remote.stripMarker();
+    expect(await runtime.reconcile(ID)).toEqual({ kind: 'uncertain' });
+    remote.rejectNext('GET', 401);
+    await expect(runtime.reconcile(ID)).rejects.toThrow();
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      pending: 'update',
+      sync: { etag: '"v1"' },
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: lost deletion stays uncertain on 404 and local choice preserves a tombstone', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-resolve-delete-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(await runtime.send(ID)).toBe('sent');
+    await runtime.app.request(`/api/schedule/events/${ID}?scope=all&date=${input.date}`, {
+      method: 'DELETE',
+    });
+    remote.loseNext('DELETE');
+    await expect(runtime.send(ID)).rejects.toThrow();
+    expect(await runtime.reconcile(ID)).toEqual({ kind: 'uncertain' });
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      deleted: true,
+      pending: 'delete',
+      sync: { etag: '"v1"' },
+    });
+    remote.restoreRemote();
+    const result = await (await createCalendarTestRuntime(options)).reconcile(ID);
+    if (result.kind !== 'conflict') throw new Error('missing conflict');
+    expect(await runtime.resolve(result.conflictId, 'local')).toBe('resolved');
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      deleted: true,
+      pending: 'delete',
+      lifecycle: null,
+      remoteDeleted: false,
+      sync: { etag: '"v2"' },
+    });
+    expect(await runtime.resolve(result.conflictId, 'local')).toBe('resolved');
+    expect(await runtime.send(ID)).toBe('sent');
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      deleted: true,
+      pending: null,
+      remoteDeleted: true,
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: API edit during resolution GET is never overwritten', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-resolve-during-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(await runtime.send(ID)).toBe('sent');
+    const edit = (title: string) =>
+      runtime.app.request(`/api/schedule/events/${ID}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          scope: 'all',
+          occurrenceDate: input.date,
+          event: { ...input, title },
+        }),
+      });
+    await edit('first local');
+    remote.loseNext('PATCH');
+    await expect(runtime.send(ID)).rejects.toThrow();
+    const result = await runtime.reconcile(ID);
+    if (result.kind !== 'conflict') throw new Error('missing conflict');
+    remote.onNextGet(async () => {
+      expect((await edit('during resolution')).status).toBe(200);
+    });
+    expect(await runtime.resolve(result.conflictId, 'remote')).toBe('stale');
+    expect(await new UnifiedScheduleStore(root).read(ID)).toMatchObject({
+      title: 'during resolution',
+    });
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      pending: 'update',
+      sync: { etag: '"v1"' },
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 it('NOR-258 AC-22: lost update becomes a durable conflict and explicit remote choice atomically resolves it', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'google-resolve-update-'));
@@ -108,6 +314,11 @@ it('NOR-258 AC-22: lost update becomes a durable conflict and explicit remote ch
       remote: { title: 'local edit' },
       resolution: null,
     });
+    await expect(
+      new UnifiedScheduleStore(root).runExclusive((tx) =>
+        tx.resolveConflict(result.conflictId, 'remote'),
+      ),
+    ).rejects.toThrow();
     expect(await runtime.resolve(result.conflictId, 'remote')).toBe('resolved');
     expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
       deleted: false,

@@ -4,6 +4,7 @@ import { ServerJournalStore } from '../adapters/journalStore.js';
 import { GoogleCalendarHttp, GOOGLE_CALENDAR_SCOPE } from '../adapters/googleCalendarHttp.js';
 import { syncGoogleInbound } from '../adapters/googleCalendarInbound.js';
 import { sendGoogleEvent } from '../adapters/googleCalendarOutbound.js';
+import { reconcileGoogleEvent, resolveGoogleEvent } from '../adapters/googleCalendarReconcile.js';
 import { UnifiedScheduleStore } from '../adapters/unifiedScheduleStore.js';
 
 /** Synthetic proof only: this interface does not verify real Google ownership or OAuth. */
@@ -66,6 +67,14 @@ export async function createCalendarTestRuntime(options: TestCalendarRuntimeOpti
     send: async (id: string) => {
       await authorize();
       return sendGoogleEvent(schedule, provider, id);
+    },
+    reconcile: async (id: string) => {
+      await authorize();
+      return reconcileGoogleEvent(schedule, provider, id);
+    },
+    resolve: async (conflictId: string, choice: 'local' | 'remote') => {
+      await authorize();
+      return resolveGoogleEvent(schedule, provider, conflictId, choice);
     },
   };
 }

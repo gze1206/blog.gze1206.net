@@ -70,6 +70,17 @@ const entrySchema = z
     remoteDeleted: z.boolean().optional(),
   })
   .strict();
+const googleConflictSchema = z
+  .object({
+    calendarId: z.string().min(1),
+    remoteId: z.string().min(1),
+    etag: z.string().min(1),
+    base: z.string(),
+    previousEtag: z.string().min(1),
+    previousBase: z.string(),
+    operation: z.enum(['update', 'delete']),
+  })
+  .strict();
 const conflictSchema = z
   .object({
     id: z.string(),
@@ -78,6 +89,7 @@ const conflictSchema = z
     localSource: z.string().nullable().optional(),
     remoteSource: z.string().nullable(),
     resolution: z.enum(['local', 'remote', 'applied']).nullable(),
+    google: googleConflictSchema.optional(),
   })
   .strict();
 const bindingSchema = z
@@ -114,6 +126,17 @@ type State = z.infer<typeof stateSchema>;
 type Entry = z.infer<typeof entrySchema>;
 
 export interface UnifiedTransaction {
+  recordGoogleConflict(
+    conflictId: string,
+    id: string,
+    event: ScheduleEvent,
+    evidence: z.infer<typeof googleConflictSchema>,
+  ): Promise<'recorded' | 'stale'>;
+  resolveGoogleConflict(
+    conflictId: string,
+    choice: 'local' | 'remote',
+    evidence: z.infer<typeof googleConflictSchema>,
+  ): Promise<'resolved' | 'stale'>;
   getGoogleCursor(calendarId: string): Promise<string | null>;
   setGoogleCursor(calendarId: string, cursor: string): Promise<void>;
   getGoogleBinding(
@@ -278,6 +301,7 @@ export class UnifiedScheduleStore {
       remote:
         conflict.remoteSource === null ? null : parseEvent(conflict.id, conflict.remoteSource),
       resolution: conflict.resolution,
+      google: conflict.google,
     };
   }
 
@@ -312,7 +336,138 @@ export class UnifiedScheduleStore {
     const release = acquireCalendarSyncLock(paths.lock);
     try {
       const state = await this.load(paths.state);
+      function resolveStoredConflict(
+        conflictId: string,
+        choice: 'local' | 'remote',
+      ): 'resolved' | 'stale' {
+        assertConflictId(conflictId);
+        if (choice !== 'local' && choice !== 'remote') throw new Error('invalid choice');
+        const conflict = Object.hasOwn(state.conflicts, conflictId)
+          ? state.conflicts[conflictId]
+          : undefined;
+        if (!conflict) throw new Error('conflict not found');
+        if (conflict.resolution === 'applied') throw new Error('not a conflict');
+        if (conflict.resolution !== null) {
+          if (conflict.resolution !== choice) throw new Error('conflict already resolved');
+          return 'resolved';
+        }
+        const previous = state.entries[conflict.id];
+        if (!previous || previous.revision !== conflict.observedRevision) return 'stale';
+        state.entries[conflict.id] = {
+          ...previous,
+          revision: previous.revision + 1,
+          ...(choice === 'remote'
+            ? { source: conflict.remoteSource, deleted: conflict.remoteSource === null }
+            : {}),
+        };
+        state.conflicts[conflictId] = { ...conflict, resolution: choice };
+        return 'resolved';
+      }
       const transaction: UnifiedTransaction = {
+        resolveGoogleConflict: async (conflictId, choice, evidence) => {
+          assertConflictId(conflictId);
+          const google = googleConflictSchema.parse(evidence);
+          const conflict = Object.hasOwn(state.conflicts, conflictId)
+            ? state.conflicts[conflictId]
+            : undefined;
+          if (!conflict?.google || JSON.stringify(conflict.google) !== JSON.stringify(google))
+            return 'stale';
+          if (conflict.resolution !== null)
+            return conflict.resolution === choice ? 'resolved' : 'stale';
+          const current = state.entries[conflict.id];
+          const bindingKey = JSON.stringify([google.calendarId, google.remoteId]);
+          const binding = state.googleBindings[bindingKey];
+          const intent = google.operation === 'update' ? current?.outbox : current?.lifecycle;
+          if (
+            !current ||
+            current.revision !== conflict.observedRevision ||
+            current.sync?.id !== google.remoteId ||
+            current.sync.etag !== google.previousEtag ||
+            current.sync.base !== google.previousBase ||
+            !binding ||
+            binding.localId !== conflict.id ||
+            !intent ||
+            intent.key !== conflictId ||
+            intent.transport !== 'google' ||
+            intent.calendarId !== google.calendarId ||
+            !('etag' in intent) ||
+            intent.etag !== google.previousEtag ||
+            intent.base !== google.previousBase ||
+            (google.operation === 'delete' && current.lifecycle?.kind !== 'delete')
+          )
+            return 'stale';
+          if (resolveStoredConflict(conflictId, choice) !== 'resolved') return 'stale';
+          const resolved = state.entries[conflict.id];
+          if (!resolved) throw new Error('missing resolved event');
+          state.entries[conflict.id] = {
+            ...resolved,
+            sync: { id: google.remoteId, etag: google.etag, base: google.base },
+            remoteDeleted: false,
+            pending: choice === 'remote' ? null : resolved.deleted ? 'delete' : 'update',
+            ...(google.operation === 'update' ? { outbox: null } : { lifecycle: null }),
+          };
+          state.googleBindings[bindingKey] = {
+            ...binding,
+            revision: resolved.revision,
+            deleted: resolved.deleted,
+          };
+          return 'resolved';
+        },
+        recordGoogleConflict: async (conflictId, id, event, evidence) => {
+          assertConflictId(conflictId);
+          assertScheduleId(id);
+          const google = googleConflictSchema.parse(evidence);
+          if (event.id !== id) throw new Error('schedule id mismatch');
+          const entry = state.entries[id];
+          if (
+            !entry ||
+            entry.sync?.id !== google.remoteId ||
+            entry.sync.etag !== google.previousEtag ||
+            entry.sync.base !== google.previousBase
+          )
+            return 'stale';
+          const intent = google.operation === 'update' ? entry.outbox : entry.lifecycle;
+          if (google.operation === 'delete' && entry.lifecycle?.kind !== 'delete') return 'stale';
+          if (
+            !intent ||
+            intent.key !== conflictId ||
+            intent.transport !== 'google' ||
+            intent.calendarId !== google.calendarId ||
+            !('etag' in intent) ||
+            intent.etag !== google.previousEtag ||
+            intent.base !== google.previousBase
+          )
+            return 'stale';
+          const binding =
+            state.googleBindings[JSON.stringify([google.calendarId, google.remoteId])];
+          if (!binding || binding.localId !== id) return 'stale';
+          const remoteSource = serializeEvent(event);
+          parseEvent(id, remoteSource);
+          const existing = Object.hasOwn(state.conflicts, conflictId)
+            ? state.conflicts[conflictId]
+            : undefined;
+          if (existing) {
+            if (
+              existing.id !== id ||
+              existing.remoteSource !== remoteSource ||
+              JSON.stringify(existing.google) !== JSON.stringify(google) ||
+              existing.observedRevision !== entry.revision ||
+              existing.resolution !== null
+            )
+              return 'stale';
+            return 'recorded';
+          }
+          state.conflicts[conflictId] = {
+            id,
+            expectedRevision: intent.revision,
+            observedRevision: entry.revision,
+            localSource: entry.source,
+            remoteSource,
+            resolution: null,
+            google,
+          };
+          return 'recorded';
+        },
         getGoogleCursor: async (calendarId) =>
           state.googleCursors[JSON.stringify(calendarId)] ?? null,
         setGoogleCursor: async (calendarId, cursor) => {
@@ -494,27 +649,9 @@ export class UnifiedScheduleStore {
         },
         resolveConflict: async (conflictId, choice) => {
           assertConflictId(conflictId);
-          if (choice !== 'local' && choice !== 'remote') throw new Error('invalid choice');
-          const conflict = Object.hasOwn(state.conflicts, conflictId)
-            ? state.conflicts[conflictId]
-            : undefined;
-          if (!conflict) throw new Error('conflict not found');
-          if (conflict.resolution === 'applied') throw new Error('not a conflict');
-          if (conflict.resolution !== null) {
-            if (conflict.resolution !== choice) throw new Error('conflict already resolved');
-            return 'resolved';
-          }
-          const previous = state.entries[conflict.id];
-          if (!previous || previous.revision !== conflict.observedRevision) return 'stale';
-          state.entries[conflict.id] = {
-            ...previous,
-            revision: previous.revision + 1,
-            ...(choice === 'remote'
-              ? { source: conflict.remoteSource, deleted: conflict.remoteSource === null }
-              : {}),
-          };
-          state.conflicts[conflictId] = { ...conflict, resolution: choice };
-          return 'resolved';
+          if (state.conflicts[conflictId]?.google)
+            throw new Error('Google conflict requires verified resolution');
+          return resolveStoredConflict(conflictId, choice);
         },
       };
       const result = await task(transaction);
