@@ -79,6 +79,7 @@ export async function pushLinkedEvent(
     if (!entry || !entry.sync) return { kind: 'unsupported' as const };
     if (entry.lifecycle || entry.remoteDeleted) return { kind: 'unsupported' as const };
     if (entry.outbox) {
+      if (entry.outbox.transport === 'google') return { kind: 'unsupported' as const };
       if (
         entry.sync.id !== entry.outbox.remoteId ||
         entry.sync.etag !== entry.outbox.etag ||
@@ -162,6 +163,7 @@ export async function createRemoteEvent(
   const prepared = await store.runExclusive(async (tx) => {
     const entry = await tx.inspect(id);
     if (!entry || entry.outbox || entry.remoteDeleted) return { kind: 'unsupported' as const };
+    if (entry.lifecycle?.transport === 'google') return { kind: 'unsupported' as const };
     if (entry.lifecycle)
       return entry.lifecycle.kind === 'create' && !entry.sync
         ? { kind: 'ready' as const, intent: entry.lifecycle }
@@ -222,6 +224,7 @@ export async function deleteRemoteEvent(
     if (!entry || !entry.deleted || !entry.sync || entry.outbox)
       return { kind: 'unsupported' as const };
     if (entry.remoteDeleted) return { kind: 'unchanged' as const };
+    if (entry.lifecycle?.transport === 'google') return { kind: 'unsupported' as const };
     if (entry.lifecycle) {
       if (
         entry.lifecycle.kind !== 'delete' ||

@@ -26,6 +26,9 @@ const outboxSchema = z
     etag: z.string().min(1),
     base: z.string(),
     value: z.string(),
+    transport: z.literal('google').optional(),
+    attempted: z.boolean().optional(),
+    calendarId: z.string().min(1).optional(),
   })
   .strict();
 const lifecycleSchema = z.discriminatedUnion('kind', [
@@ -36,6 +39,9 @@ const lifecycleSchema = z.discriminatedUnion('kind', [
       revision: z.number().int().nonnegative(),
       remoteId: z.string().min(1),
       value: z.string(),
+      transport: z.literal('google').optional(),
+      attempted: z.boolean().optional(),
+      calendarId: z.string().min(1).optional(),
     })
     .strict(),
   z
@@ -46,6 +52,9 @@ const lifecycleSchema = z.discriminatedUnion('kind', [
       remoteId: z.string().min(1),
       etag: z.string().min(1),
       base: z.string(),
+      transport: z.literal('google').optional(),
+      attempted: z.boolean().optional(),
+      calendarId: z.string().min(1).optional(),
     })
     .strict(),
 ]);

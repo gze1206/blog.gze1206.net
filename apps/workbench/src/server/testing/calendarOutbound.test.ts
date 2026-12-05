@@ -20,15 +20,32 @@ function fakeServer() {
   let current: Record<string, unknown> | null = null;
   let version = 0;
   let lose: string | null = null;
+  let reject: { method: string; status: number } | null = null;
   const calls: string[] = [];
   return {
     calls,
     loseNext(method: string) {
       lose = method;
     },
+    rejectNext(method: string, status: number) {
+      reject = { method, status };
+    },
+    stripMarker() {
+      if (!current) throw new Error('missing remote');
+      delete current.extendedProperties;
+    },
+    editRemote() {
+      if (!current) throw new Error('missing remote');
+      current = { ...current, summary: 'remote edit', etag: `"v${++version}"` };
+    },
     async fetch(_address: string, init?: RequestInit) {
       const method = init?.method ?? 'GET';
       calls.push(method);
+      if (reject?.method === method) {
+        const status = reject.status;
+        reject = null;
+        return new Response('', { status });
+      }
       if (method === 'GET')
         return current ? Response.json(current) : new Response('', { status: 404 });
       const headers = new Headers(init?.headers);
@@ -51,6 +68,82 @@ function fakeServer() {
     },
   };
 }
+
+it('NOR-258 AC-22: an HTTP 401 after verification leaves the modification pending', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-send-401-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(await runtime.send(ID)).toBe('sent');
+    await runtime.app.request(`/api/schedule/events/${ID}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        scope: 'all',
+        occurrenceDate: input.date,
+        event: { ...input, title: 'local' },
+      }),
+    });
+    remote.rejectNext('GET', 401);
+    await expect(runtime.send(ID)).rejects.toThrow();
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      pending: 'update',
+      sync: { etag: '"v1"' },
+    });
+    expect(remote.calls.filter((method) => method === 'PATCH')).toHaveLength(0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: a pending request cannot resume against a different calendar', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-send-scope-'));
+  try {
+    const first = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: first.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    first.loseNext('POST');
+    await expect(runtime.send(ID)).rejects.toThrow();
+    const second = fakeServer();
+    const other = await createCalendarTestRuntime({
+      ...options,
+      calendarId: 'other-calendar',
+      verify: async () => ({ ...proof, calendarId: 'other-calendar' }),
+      fetch: second.fetch,
+    });
+    expect(await other.send(ID)).toBe('unsupported');
+    expect(second.calls).toEqual([]);
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      pending: 'create',
+      sync: null,
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 it('NOR-258 AC-22: runtime sends create, conditional edit and delete without changing the offline default', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'google-send-'));
@@ -112,6 +205,157 @@ it('NOR-258 AC-22: runtime sends create, conditional edit and delete without cha
   }
 });
 
+it('NOR-258 AC-22: a 412 response keeps the local edit pending without assuming success', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-send-412-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(await runtime.send(ID)).toBe('sent');
+    await runtime.app.request(`/api/schedule/events/${ID}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        scope: 'all',
+        occurrenceDate: input.date,
+        event: { ...input, title: 'local' },
+      }),
+    });
+    remote.rejectNext('PATCH', 412);
+    expect(await runtime.send(ID)).toBe('conflict');
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      pending: 'update',
+      sync: { etag: '"v1"' },
+    });
+    expect(await (await createCalendarTestRuntime(options)).send(ID)).toBe('uncertain');
+    expect(remote.calls.filter((method) => method === 'PATCH')).toHaveLength(1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: lost insert with absent ownership marker remains a conflict', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-send-marker-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    remote.loseNext('POST');
+    await expect(runtime.send(ID)).rejects.toThrow();
+    remote.stripMarker();
+    expect(await (await createCalendarTestRuntime(options)).send(ID)).toBe('conflict');
+    expect(remote.calls.filter((method) => method === 'POST')).toHaveLength(1);
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      pending: 'create',
+      sync: null,
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: lost delete stays pending after restart and permission loss prevents requests', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-delete-loss-'));
+  try {
+    const remote = fakeServer();
+    let allowed = true;
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => (allowed ? proof : null),
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    allowed = false;
+    await expect(runtime.send(ID)).rejects.toThrow();
+    expect(remote.calls).toEqual([]);
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({ pending: null });
+    allowed = true;
+    expect(await runtime.send(ID)).toBe('sent');
+    await runtime.app.request(`/api/schedule/events/${ID}?scope=all&date=${input.date}`, {
+      method: 'DELETE',
+    });
+    remote.loseNext('DELETE');
+    await expect(runtime.send(ID)).rejects.toThrow();
+    expect(await (await createCalendarTestRuntime(options)).send(ID)).toBe('uncertain');
+    expect(remote.calls.filter((method) => method === 'DELETE')).toHaveLength(1);
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      deleted: true,
+      pending: 'delete',
+      remoteDeleted: false,
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: an older etag prevents a runtime update without overwriting the remote', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-send-conflict-'));
+  try {
+    const remote = fakeServer();
+    const options = {
+      root,
+      calendarId: 'dedicated-test',
+      verify: async () => proof,
+      fetch: remote.fetch,
+      createId: () => ID,
+    };
+    const runtime = await createCalendarTestRuntime(options);
+    await runtime.app.request('/api/schedule/events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    expect(await runtime.send(ID)).toBe('sent');
+    await runtime.app.request(`/api/schedule/events/${ID}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        scope: 'all',
+        occurrenceDate: input.date,
+        event: { ...input, title: 'local' },
+      }),
+    });
+    remote.editRemote();
+    expect(await runtime.send(ID)).toBe('conflict');
+    expect(remote.calls.filter((method) => method === 'PATCH')).toHaveLength(0);
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({
+      pending: 'update',
+      sync: { etag: '"v1"' },
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('NOR-258 AC-22: lost create response recovers by marker while lost update remains pending after restart', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'google-send-loss-'));
   try {
@@ -131,8 +375,18 @@ it('NOR-258 AC-22: lost create response recovers by marker while lost update rem
     });
     remote.loseNext('POST');
     await expect(runtime.send(ID)).rejects.toThrow();
+    await runtime.app.request(`/api/schedule/events/${ID}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        scope: 'all',
+        occurrenceDate: input.date,
+        event: { ...input, title: 'intermediate' },
+      }),
+    });
     const restarted = await createCalendarTestRuntime(options);
     expect(await restarted.send(ID)).toBe('sent');
+    expect(await new UnifiedScheduleStore(root).inspect(ID)).toMatchObject({ pending: 'update' });
     expect(remote.calls.filter((method) => method === 'POST')).toHaveLength(1);
     await restarted.app.request(`/api/schedule/events/${ID}`, {
       method: 'PUT',
