@@ -8,6 +8,7 @@ import {
   type ScheduleEvent,
 } from '../../core/schedule/index.js';
 import { atomicWriteFile, createDirectoryDurably } from './atomicWrite.js';
+import { acquireScheduleLockWhenAvailable, resolveScheduleLockPath } from './calendarSyncLock.js';
 import { acquireWorkspaceLock } from './journalStore.js';
 import { resolveWorkspacePath } from './paths.js';
 
@@ -77,18 +78,25 @@ export class ServerScheduleStore implements ScheduleStore {
         const lockPath = await resolveWorkspacePath(this.root, '.workbench.lock');
         const lock = await acquireWorkspaceLock(lockPath);
         try {
-          const statePath = await resolveWorkspacePath(this.root, 'schedule/state-v2.json');
+          const releaseSchedule = await acquireScheduleLockWhenAvailable(
+            await resolveScheduleLockPath(this.root),
+          );
           try {
-            await lstat(statePath);
-            throw new Error('legacy schedule writer disabled after migration');
-          } catch (error) {
-            if (!isNodeError(error) || error.code !== 'ENOENT') throw error;
+            const statePath = await resolveWorkspacePath(this.root, 'schedule/state-v2.json');
+            try {
+              await lstat(statePath);
+              throw new Error('legacy schedule writer disabled after migration');
+            } catch (error) {
+              if (!isNodeError(error) || error.code !== 'ENOENT') throw error;
+            }
+            return await task({
+              read: (id) => this.read(id),
+              write: (event) => this.write(event),
+              remove: (id) => this.remove(id),
+            });
+          } finally {
+            releaseSchedule();
           }
-          return await task({
-            read: (id) => this.read(id),
-            write: (event) => this.write(event),
-            remove: (id) => this.remove(id),
-          });
         } finally {
           await lock.close().catch(() => undefined);
           await unlink(lockPath).catch(() => undefined);

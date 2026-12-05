@@ -8,7 +8,7 @@ import {
   type ScheduleEvent,
 } from '../../core/schedule/event.js';
 import { atomicWriteFile, createDirectoryDurably, type AtomicWriteStep } from './atomicWrite.js';
-import { acquireCalendarSyncLock } from './calendarSyncLock.js';
+import { acquireCalendarSyncLock, acquireScheduleLockWhenAvailable } from './calendarSyncLock.js';
 import { resolveWorkspacePath } from './paths.js';
 
 const syncSchema = z
@@ -233,7 +233,7 @@ export class UnifiedScheduleStore {
 
   async migrate(): Promise<number> {
     const paths = await this.paths();
-    const release = acquireCalendarSyncLock(paths.lock);
+    const release = await acquireScheduleLockWhenAvailable(paths.lock);
     try {
       try {
         return Object.keys((await this.load(paths.state)).entries).length;
@@ -283,7 +283,7 @@ export class UnifiedScheduleStore {
   async restoreBackup(bytes: Uint8Array): Promise<void> {
     const snapshot = Uint8Array.from(bytes);
     const paths = await this.paths();
-    const release = acquireCalendarSyncLock(paths.lock);
+    const release = await acquireScheduleLockWhenAvailable(paths.lock);
     try {
       this.parseState(snapshot);
       try {

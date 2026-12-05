@@ -10,13 +10,14 @@ const event = {
   id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
   ...validateEventInput({ title: 'writer-change', date: '2026-12-01' }),
 };
-if (mode === 'writer') {
+if (mode === 'writer' || mode === 'writer-delete') {
   writeSync(1, 'START\n');
   try {
     await new ServerScheduleStore(root).runExclusive(async (tx) => {
       writeSync(1, 'LOCKED\n');
       await once(process.stdin, 'data');
-      await tx.write(event);
+      if (mode === 'writer-delete') await tx.remove(event.id);
+      else await tx.write(event);
     });
     writeSync(1, 'WRITTEN\n');
   } catch {

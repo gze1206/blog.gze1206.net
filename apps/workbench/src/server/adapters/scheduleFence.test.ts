@@ -1,5 +1,5 @@
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +59,18 @@ function kill(child: ChildProcessWithoutNullStreams | undefined) {
   if (child && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
 }
 
+async function waitUntilStopped(child: ChildProcessWithoutNullStreams): Promise<void> {
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    const state = execFileSync('ps', ['-o', 'state=', '-p', String(child.pid)], {
+      encoding: 'utf8',
+    }).trim();
+    if (state.startsWith('T')) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('migration process did not stop');
+}
+
 it('NOR-258 AC-22: migration first prevents current Markdown writer from entering', async () => {
   const root = await rootFixture();
   let migration: ReturnType<typeof launch> | undefined;
@@ -66,6 +78,7 @@ it('NOR-258 AC-22: migration first prevents current Markdown writer from enterin
   try {
     migration = launch(root, 'migration');
     await migration.waitFor('SNAPSHOT');
+    await waitUntilStopped(migration.child);
     writer = launch(root, 'writer');
     await writer.waitFor('START');
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -100,6 +113,7 @@ it('NOR-258 AC-22: writer first completes before the migration snapshot', async 
     writer.child.stdin.write('continue');
     await writer.waitFor('WRITTEN');
     await migration.waitFor('SNAPSHOT');
+    await waitUntilStopped(migration.child);
     const exited = once(migration.child, 'exit');
     migration.child.kill('SIGCONT');
     await exited;
@@ -114,6 +128,32 @@ it('NOR-258 AC-22: writer first completes before the migration snapshot', async 
   }
 }, 15000);
 
+it('NOR-258 AC-22: writer deletion completes before the migration snapshot', async () => {
+  const root = await rootFixture();
+  let migration: ReturnType<typeof launch> | undefined;
+  let writer: ReturnType<typeof launch> | undefined;
+  try {
+    writer = launch(root, 'writer-delete');
+    await writer.waitFor('LOCKED');
+    migration = launch(root, 'migration');
+    await migration.waitFor('START');
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    writer.child.stdin.write('continue');
+    await writer.waitFor('WRITTEN');
+    await migration.waitFor('SNAPSHOT');
+    await waitUntilStopped(migration.child);
+    const exited = once(migration.child, 'exit');
+    migration.child.kill('SIGCONT');
+    await exited;
+    expect(await new UnifiedScheduleStore(root).read(ID)).toBeNull();
+    await expect(readFile(path.join(root, 'schedule', `${ID}.md`))).rejects.toThrow();
+  } finally {
+    kill(migration?.child);
+    kill(writer?.child);
+    await rm(root, { recursive: true, force: true });
+  }
+}, 15000);
+
 it('NOR-258 AC-22: killed migration releases the schedule lock and retry captures the writer', async () => {
   const root = await rootFixture();
   let migration: ReturnType<typeof launch> | undefined;
@@ -121,6 +161,7 @@ it('NOR-258 AC-22: killed migration releases the schedule lock and retry capture
   try {
     migration = launch(root, 'migration');
     await migration.waitFor('SNAPSHOT');
+    await waitUntilStopped(migration.child);
     const exited = once(migration.child, 'exit');
     migration.child.kill('SIGKILL');
     await exited;
@@ -132,6 +173,24 @@ it('NOR-258 AC-22: killed migration releases the schedule lock and retry capture
     expect(await new UnifiedScheduleStore(root).read(ID)).toMatchObject({ title: 'writer-change' });
   } finally {
     kill(migration?.child);
+    kill(writer?.child);
+    await rm(root, { recursive: true, force: true });
+  }
+}, 15000);
+
+it('NOR-258 AC-22: killed writer releases the SQLite lock but leaves the legacy workspace lock', async () => {
+  const root = await rootFixture();
+  let writer: ReturnType<typeof launch> | undefined;
+  try {
+    writer = launch(root, 'writer');
+    await writer.waitFor('LOCKED');
+    const exited = once(writer.child, 'exit');
+    writer.child.kill('SIGKILL');
+    await exited;
+    expect(await new UnifiedScheduleStore(root).migrate()).toBe(1);
+    expect(await new UnifiedScheduleStore(root).read(ID)).toEqual(event);
+    expect(await readFile(path.join(root, '.workbench.lock'), 'utf8')).not.toBe('');
+  } finally {
     kill(writer?.child);
     await rm(root, { recursive: true, force: true });
   }
