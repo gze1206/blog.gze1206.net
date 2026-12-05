@@ -71,18 +71,33 @@ const conflictSchema = z
     resolution: z.enum(['local', 'remote', 'applied']).nullable(),
   })
   .strict();
+const bindingSchema = z
+  .object({
+    calendarId: z.string().min(1),
+    remoteId: z.string().min(1),
+    localId: z.string(),
+    version: z.number().int().nonnegative(),
+    revision: z.number().int().nonnegative(),
+    deleted: z.boolean(),
+  })
+  .strict();
 const stateSchema = z
   .object({
     format: z.literal(2),
     generation: z.number().int().nonnegative(),
     entries: z.record(z.string(), entrySchema),
     conflicts: z.record(z.string(), conflictSchema).default({}),
+    bindings: z.record(z.string(), bindingSchema).default({}),
   })
   .strict();
 type State = z.infer<typeof stateSchema>;
 type Entry = z.infer<typeof entrySchema>;
 
 export interface UnifiedTransaction {
+  getBinding(calendarId: string, remoteId: string): Promise<z.infer<typeof bindingSchema> | null>;
+  setBinding(binding: z.infer<typeof bindingSchema>): Promise<void>;
+  findLinked(remoteId: string): Promise<string[]>;
+  findLocalBinding(localId: string): Promise<z.infer<typeof bindingSchema> | null>;
   inspect(id: string): Promise<Entry | null>;
   read(id: string): Promise<ScheduleEvent | null>;
   write(event: ScheduleEvent): Promise<void>;
@@ -141,6 +156,14 @@ export class UnifiedScheduleStore {
       if (conflict.localSource != null) parseEvent(conflict.id, conflict.localSource);
       if (conflict.remoteSource !== null) parseEvent(conflict.id, conflict.remoteSource);
     }
+    for (const [key, binding] of Object.entries(state.bindings)) {
+      assertScheduleId(binding.localId);
+      if (
+        key !== JSON.stringify([binding.calendarId, binding.remoteId]) ||
+        !Object.hasOwn(state.entries, binding.localId)
+      )
+        throw new Error('invalid remote binding');
+    }
     return state;
   }
 
@@ -179,6 +202,11 @@ export class UnifiedScheduleStore {
     assertScheduleId(id);
     const paths = await this.paths();
     return (await this.load(paths.state)).entries[id] ?? null;
+  }
+
+  async getBinding(calendarId: string, remoteId: string) {
+    const paths = await this.paths();
+    return (await this.load(paths.state)).bindings[JSON.stringify([calendarId, remoteId])] ?? null;
   }
 
   async readConflict(conflictId: string) {
@@ -237,6 +265,31 @@ export class UnifiedScheduleStore {
     try {
       const state = await this.load(paths.state);
       const transaction: UnifiedTransaction = {
+        getBinding: async (calendarId, remoteId) =>
+          state.bindings[JSON.stringify([calendarId, remoteId])] ?? null,
+        findLinked: async (remoteId) =>
+          Object.entries(state.entries).flatMap(([id, entry]) =>
+            entry.sync?.id === remoteId ? [id] : [],
+          ),
+        findLocalBinding: async (localId) =>
+          Object.values(state.bindings).find((value) => value.localId === localId) ?? null,
+        setBinding: async (binding) => {
+          const valid = bindingSchema.parse(binding);
+          assertScheduleId(valid.localId);
+          if (!Object.hasOwn(state.entries, valid.localId))
+            throw new Error('missing bound schedule');
+          const key = JSON.stringify([valid.calendarId, valid.remoteId]);
+          const existing = state.bindings[key];
+          if (existing && existing.localId !== valid.localId)
+            throw new Error('binding already exists');
+          if (
+            Object.entries(state.bindings).some(
+              ([other, value]) => other !== key && value.localId === valid.localId,
+            )
+          )
+            throw new Error('schedule already bound');
+          state.bindings[key] = valid;
+        },
         inspect: async (id) => {
           assertScheduleId(id);
           const entry = state.entries[id];

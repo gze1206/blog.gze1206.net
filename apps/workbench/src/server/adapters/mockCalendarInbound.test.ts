@@ -6,10 +6,74 @@ import { validateEventInput } from '../../core/schedule/event.js';
 import { createScheduleRoutes } from '../routes/schedule.js';
 import { UnifiedScheduleStore } from './unifiedScheduleStore.js';
 import { applyMockInbound, type MockInboundEvidence } from './mockCalendarInbound.js';
+import { createRemoteEvent } from './mockCalendarSync.js';
+import { FakeVersionedRemote } from '../../core/calendarSync/recovery.js';
+import { stableRemoteId } from '../../core/calendarSync/model.js';
 
 const ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 const ID2 = '01ARZ3NDEKTSV4RRFFQ69G5FAW';
 const input = validateEventInput({ title: 'direct remote', date: '2026-12-01' });
+
+it('NOR-258 AC-22: an old deletion cannot remove a recreated provider event or an unrelated local event', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'inbound-recreated-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const created: MockInboundEvidence = {
+      kind: 'event',
+      id: 'direct',
+      version: 1,
+      etag: 'v1',
+      event: input,
+    };
+    let current: MockInboundEvidence = created;
+    const source = { calendarId: 'dedicated-test', read: async () => current };
+    expect(await applyMockInbound(store, source, created, () => ID)).toBe('created');
+    const deletion: MockInboundEvidence = { kind: 'deleted', id: 'direct', version: 2 };
+    current = { kind: 'event', id: 'direct', version: 3, etag: 'v3', event: input };
+    expect(await applyMockInbound(store, source, deletion, () => ID2)).toBe('stale');
+    const unknown: MockInboundEvidence = { kind: 'deleted', id: 'unknown', version: 1 };
+    expect(
+      await applyMockInbound(store, { ...source, read: async () => unknown }, unknown, () => ID2),
+    ).toBe('unsupported');
+    expect(await store.read(ID)).toMatchObject({ title: 'direct remote' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: an existing outgoing mapping is linked without creating another local event', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'inbound-existing-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const app = createScheduleRoutes(store, { createId: () => ID });
+    expect(
+      (
+        await app.request('/api/schedule/events', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(input),
+        })
+      ).status,
+    ).toBe(201);
+    const remote = new FakeVersionedRemote();
+    expect(await createRemoteEvent(store, remote, ID)).toBe('created');
+    const evidence: MockInboundEvidence = {
+      kind: 'event',
+      id: stableRemoteId(ID),
+      version: 1,
+      etag: '1',
+      event: input,
+    };
+    const source = { calendarId: 'dedicated-test', read: async () => evidence };
+    expect(await applyMockInbound(store, source, evidence, () => ID2)).toBe('linked');
+    expect(await store.getBinding('dedicated-test', evidence.id)).toMatchObject({ localId: ID });
+    expect((await store.list()).events).toHaveLength(1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 it('NOR-258 AC-22: direct remote creation and confirmed deletion are idempotent after restart', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'inbound-calendar-'));
