@@ -6,6 +6,7 @@ import { GoogleCalendarHttp } from './googleCalendarHttp.js';
 import { UnifiedScheduleStore } from './unifiedScheduleStore.js';
 import { createScheduleRoutes } from '../routes/schedule.js';
 import { syncGoogleInbound } from './googleCalendarInbound.js';
+import { sendGoogleEvent } from './googleCalendarOutbound.js';
 
 const ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 const ID2 = '01ARZ3NDEKTSV4RRFFQ69G5FAW';
@@ -297,3 +298,74 @@ it('NOR-258 AC-22: pending local changes do not block an unrelated update after 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it.each(['PATCH', 'DELETE'] as const)(
+  'NOR-258 AC-22: in-flight %s receipt cannot erase a missing event intent',
+  async (method) => {
+    const root = await mkdtemp(path.join(tmpdir(), 'google-missing-race-'));
+    try {
+      const store = new UnifiedScheduleStore(root);
+      await store.migrate();
+      const one = event('remote-one', 'one');
+      let missing = false;
+      let release: () => void = () => {
+        throw new Error('not waiting');
+      };
+      let started: () => void = () => {
+        throw new Error('not started');
+      };
+      const startedPromise = new Promise<void>((resolve) => {
+        started = resolve;
+      });
+      const releasePromise = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const fetch = async (address: string, init?: RequestInit) => {
+        const url = new URL(address);
+        if (init?.method === method) {
+          started();
+          await releasePromise;
+          return method === 'PATCH'
+            ? Response.json({ ...one, etag: '"opaque-b"', summary: 'local' })
+            : new Response(null, { status: 204 });
+        }
+        if (url.pathname.endsWith('/remote-one'))
+          return missing ? new Response('', { status: 404 }) : Response.json(one);
+        if (missing && url.searchParams.has('syncToken')) return new Response('', { status: 410 });
+        return Response.json(
+          missing
+            ? { items: [], nextSyncToken: 'second' }
+            : { items: [one], nextSyncToken: 'first' },
+        );
+      };
+      const provider = new GoogleCalendarHttp({
+        calendarId: 'dedicated-test',
+        accessToken: async () => 'synthetic',
+        timeZone: 'UTC',
+        fetch,
+      });
+      expect(await syncGoogleInbound(store, provider, () => ID)).toBe('synced');
+      await store.runExclusive(async (tx) => {
+        const local = await tx.read(ID);
+        if (!local) throw new Error('missing fixture');
+        if (method === 'DELETE') await tx.remove(ID);
+        else await tx.write({ ...local, title: 'local' });
+      });
+      const outbound = sendGoogleEvent(store, provider, ID);
+      await startedPromise;
+      missing = true;
+      expect(
+        await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid'),
+      ).toBe('synced');
+      release();
+      expect(await outbound).toBe('uncertain');
+      const restarted = new UnifiedScheduleStore(root);
+      const entry = await restarted.inspect(ID);
+      expect(entry?.pending).toBe(method === 'PATCH' ? 'update' : 'delete');
+      expect(method === 'PATCH' ? entry?.outbox : entry?.lifecycle).toBeTruthy();
+      expect((await restarted.listGoogleBindings('dedicated-test'))[0]?.missing).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
