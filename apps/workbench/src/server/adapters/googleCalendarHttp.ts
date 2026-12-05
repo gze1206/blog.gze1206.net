@@ -176,6 +176,9 @@ function sameOwned(left: ScheduleEventInput, right: ScheduleEventInput): boolean
 }
 export class GoogleCalendarHttp {
   private readonly base: string;
+  get calendarId(): string {
+    return this.options.calendarId;
+  }
   constructor(private readonly options: GoogleCalendarOptions) {
     if (
       !/^[A-Za-z0-9._@-]{1,320}$/u.test(options.calendarId) ||

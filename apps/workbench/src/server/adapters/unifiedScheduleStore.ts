@@ -81,6 +81,15 @@ const bindingSchema = z
     deleted: z.boolean(),
   })
   .strict();
+const googleBindingSchema = z
+  .object({
+    calendarId: z.string().min(1),
+    remoteId: z.string().min(1),
+    localId: z.string(),
+    revision: z.number().int().nonnegative(),
+    deleted: z.boolean(),
+  })
+  .strict();
 const stateSchema = z
   .object({
     format: z.literal(2),
@@ -88,12 +97,22 @@ const stateSchema = z
     entries: z.record(z.string(), entrySchema),
     conflicts: z.record(z.string(), conflictSchema).default({}),
     bindings: z.record(z.string(), bindingSchema).default({}),
+    googleBindings: z.record(z.string(), googleBindingSchema).default({}),
+    googleCursors: z.record(z.string(), z.string().min(1)).default({}),
   })
   .strict();
 type State = z.infer<typeof stateSchema>;
 type Entry = z.infer<typeof entrySchema>;
 
 export interface UnifiedTransaction {
+  getGoogleCursor(calendarId: string): Promise<string | null>;
+  setGoogleCursor(calendarId: string, cursor: string): Promise<void>;
+  getGoogleBinding(
+    calendarId: string,
+    remoteId: string,
+  ): Promise<z.infer<typeof googleBindingSchema> | null>;
+  listGoogleBindings(calendarId: string): Promise<z.infer<typeof googleBindingSchema>[]>;
+  setGoogleBinding(binding: z.infer<typeof googleBindingSchema>): Promise<void>;
   getBinding(calendarId: string, remoteId: string): Promise<z.infer<typeof bindingSchema> | null>;
   setBinding(binding: z.infer<typeof bindingSchema>): Promise<void>;
   findLinked(remoteId: string): Promise<string[]>;
@@ -164,6 +183,14 @@ export class UnifiedScheduleStore {
       )
         throw new Error('invalid remote binding');
     }
+    for (const [key, binding] of Object.entries(state.googleBindings)) {
+      assertScheduleId(binding.localId);
+      if (
+        key !== JSON.stringify([binding.calendarId, binding.remoteId]) ||
+        !Object.hasOwn(state.entries, binding.localId)
+      )
+        throw new Error('invalid Google binding');
+    }
     return state;
   }
 
@@ -207,6 +234,18 @@ export class UnifiedScheduleStore {
   async getBinding(calendarId: string, remoteId: string) {
     const paths = await this.paths();
     return (await this.load(paths.state)).bindings[JSON.stringify([calendarId, remoteId])] ?? null;
+  }
+
+  async getGoogleCursor(calendarId: string): Promise<string | null> {
+    const paths = await this.paths();
+    return (await this.load(paths.state)).googleCursors[JSON.stringify(calendarId)] ?? null;
+  }
+
+  async listGoogleBindings(calendarId: string) {
+    const paths = await this.paths();
+    return Object.values((await this.load(paths.state)).googleBindings)
+      .filter((value) => value.calendarId === calendarId)
+      .sort((left, right) => left.remoteId.localeCompare(right.remoteId));
   }
 
   async readConflict(conflictId: string) {
@@ -265,6 +304,35 @@ export class UnifiedScheduleStore {
     try {
       const state = await this.load(paths.state);
       const transaction: UnifiedTransaction = {
+        getGoogleCursor: async (calendarId) =>
+          state.googleCursors[JSON.stringify(calendarId)] ?? null,
+        setGoogleCursor: async (calendarId, cursor) => {
+          if (!calendarId || !cursor) throw new Error('invalid calendar cursor');
+          state.googleCursors[JSON.stringify(calendarId)] = cursor;
+        },
+        getGoogleBinding: async (calendarId, remoteId) =>
+          state.googleBindings[JSON.stringify([calendarId, remoteId])] ?? null,
+        listGoogleBindings: async (calendarId) =>
+          Object.values(state.googleBindings)
+            .filter((value) => value.calendarId === calendarId)
+            .sort((left, right) => left.remoteId.localeCompare(right.remoteId)),
+        setGoogleBinding: async (binding) => {
+          const valid = googleBindingSchema.parse(binding);
+          assertScheduleId(valid.localId);
+          if (!Object.hasOwn(state.entries, valid.localId))
+            throw new Error('missing bound schedule');
+          const key = JSON.stringify([valid.calendarId, valid.remoteId]);
+          const existing = state.googleBindings[key];
+          if (existing && existing.localId !== valid.localId)
+            throw new Error('Google binding already exists');
+          if (
+            Object.entries(state.googleBindings).some(
+              ([other, value]) => other !== key && value.localId === valid.localId,
+            )
+          )
+            throw new Error('schedule already bound');
+          state.googleBindings[key] = valid;
+        },
         getBinding: async (calendarId, remoteId) =>
           state.bindings[JSON.stringify([calendarId, remoteId])] ?? null,
         findLinked: async (remoteId) =>

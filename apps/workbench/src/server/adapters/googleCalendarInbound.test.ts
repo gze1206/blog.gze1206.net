@@ -17,6 +17,103 @@ const event = (id: string, title: string) => ({
   end: { date: '2026-12-02' },
 });
 
+it('NOR-258 AC-22: a stale cancellation contradicted by a fresh GET cannot delete or advance the cursor', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-inbound-stale-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const live = event('remote-one', 'one');
+    let cancelled = false;
+    const fetch = async (address: string) => {
+      const url = new URL(address);
+      if (url.pathname.endsWith('/remote-one')) return Response.json(live);
+      return Response.json(
+        cancelled
+          ? { items: [{ id: 'remote-one', status: 'cancelled' }], nextSyncToken: 'second' }
+          : { items: [live], nextSyncToken: 'first' },
+      );
+    };
+    const provider = new GoogleCalendarHttp({
+      calendarId: 'dedicated-test',
+      accessToken: async () => 'synthetic',
+      timeZone: 'UTC',
+      fetch,
+    });
+    expect(await syncGoogleInbound(store, provider, () => ID)).toBe('synced');
+    cancelled = true;
+    expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => ID2)).toBe(
+      'deferred',
+    );
+    expect(await store.getGoogleCursor('dedicated-test')).toBe('first');
+    expect(await store.read(ID)).toMatchObject({ title: 'one' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('NOR-258 AC-22: a local edit blocks a whole fetched batch and leaves its cursor unchanged', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-inbound-conflict-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const one = event('remote-one', 'one');
+    const two = event('remote-two', 'two');
+    const cancelled = { id: 'remote-one', status: 'cancelled' };
+    let changed = false;
+    const pageQueries: string[] = [];
+    const fetch = async (address: string) => {
+      const url = new URL(address);
+      const suffix = url.pathname.split('/').at(-1);
+      if (suffix === 'remote-one') return Response.json(changed ? cancelled : one);
+      if (suffix === 'remote-two') return Response.json(two);
+      pageQueries.push(url.searchParams.toString());
+      return Response.json(
+        changed
+          ? url.searchParams.get('pageToken') === 'p2'
+            ? { items: [cancelled], nextSyncToken: 'next' }
+            : { items: [two], nextPageToken: 'p2' }
+          : { items: [one], nextSyncToken: 'first' },
+      );
+    };
+    const provider = new GoogleCalendarHttp({
+      calendarId: 'dedicated-test',
+      accessToken: async () => 'synthetic',
+      timeZone: 'UTC',
+      fetch,
+    });
+    expect(await syncGoogleInbound(store, provider, () => ID)).toBe('synced');
+    const app = createScheduleRoutes(store, { createId: () => ID2 });
+    expect(
+      (
+        await app.request(`/api/schedule/events/${ID}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            scope: 'all',
+            occurrenceDate: '2026-12-01',
+            event: { title: 'local edit', date: '2026-12-01' },
+          }),
+        })
+      ).status,
+    ).toBe(200);
+    changed = true;
+    expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => ID2)).toBe(
+      'deferred',
+    );
+    expect(await store.getGoogleCursor('dedicated-test')).toBe('first');
+    expect(await store.read(ID)).toMatchObject({ title: 'local edit' });
+    expect(await store.read(ID2)).toBeNull();
+    expect((await store.list()).events).toHaveLength(1);
+    expect(
+      pageQueries.some(
+        (query) => query.includes('syncToken=first') && query.includes('pageToken=p2'),
+      ),
+    ).toBe(true);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('NOR-258 AC-22: HTTP pages commit only together and 410 refetch preserves explicit deletions', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'google-inbound-'));
   try {
@@ -26,17 +123,19 @@ it('NOR-258 AC-22: HTTP pages commit only together and 410 refetch preserves exp
     const two = event('remote-two', 'two');
     const cancelled = { id: 'remote-one', status: 'cancelled' };
     let mode: 'fail' | 'initial' | 'expired' = 'fail';
+    let missing = false;
     const requests: string[] = [];
     const fetch = async (address: string) => {
       const url = new URL(address);
       requests.push(`${url.pathname}?${url.searchParams.toString()}`);
       const suffix = url.pathname.split('/').at(-1);
       if (suffix === 'remote-one') return Response.json(mode === 'expired' ? cancelled : one);
-      if (suffix === 'remote-two') return Response.json(two);
+      if (suffix === 'remote-two')
+        return missing ? new Response('', { status: 404 }) : Response.json(two);
       if (mode === 'expired' && url.searchParams.has('syncToken'))
         return new Response('', { status: 410 });
       if (mode === 'expired')
-        return Response.json({ items: [cancelled, two], nextSyncToken: 'cursor-2' });
+        return Response.json({ items: [cancelled], nextSyncToken: 'cursor-2' });
       if (url.searchParams.get('pageToken') === 'p2') {
         if (mode === 'fail') return new Response('', { status: 503 });
         return Response.json({ items: [one, two], nextSyncToken: 'cursor-1' });
@@ -65,6 +164,13 @@ it('NOR-258 AC-22: HTTP pages commit only together and 410 refetch preserves exp
     expect((await store.list()).events.map((value) => value.title).sort()).toEqual(['one', 'two']);
     expect(await store.getGoogleCursor('dedicated-test')).toBe('cursor-1');
     mode = 'expired';
+    missing = true;
+    expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid')).toBe(
+      'deferred',
+    );
+    expect(await store.getGoogleCursor('dedicated-test')).toBe('cursor-1');
+    expect((await store.list()).events).toHaveLength(2);
+    missing = false;
     expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => 'invalid')).toBe(
       'synced',
     );

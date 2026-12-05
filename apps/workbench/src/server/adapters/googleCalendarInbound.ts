@@ -1,0 +1,196 @@
+import { stableRemoteId } from '../../core/calendarSync/model.js';
+import { CursorExpiredError } from '../../core/calendarSync/remote.js';
+import { validateEventInput, type ScheduleEventInput } from '../../core/schedule/event.js';
+import { GoogleCalendarError, type GoogleCalendarHttp } from './googleCalendarHttp.js';
+import type { UnifiedScheduleStore } from './unifiedScheduleStore.js';
+
+type Item = Awaited<ReturnType<GoogleCalendarHttp['get']>>;
+class Deferred extends Error {}
+
+function base(event: ScheduleEventInput): string {
+  return JSON.stringify({
+    title: event.title,
+    date: event.date,
+    ...(event.endDate === undefined ? {} : { endDate: event.endDate }),
+    ...(event.time === undefined ? {} : { time: event.time }),
+    ...(event.endTime === undefined ? {} : { endTime: event.endTime }),
+    ...(event.location === undefined ? {} : { location: event.location }),
+    notes: event.notes,
+  });
+}
+
+/** Isolated test composition; caller must prove calendar ownership before enabling any real connection. */
+export async function syncGoogleInbound(
+  store: UnifiedScheduleStore,
+  provider: GoogleCalendarHttp,
+  createId: () => string,
+): Promise<'synced' | 'deferred'> {
+  const calendarId = provider.calendarId;
+  const previous = await store.getGoogleCursor(calendarId);
+  async function collect(token: string | null) {
+    const items = new Map<string, Item>();
+    const seen = new Set<string>();
+    let page: string | null = null;
+    for (;;) {
+      const response = await provider.list(token, page);
+      for (const item of response.items) {
+        const prior = items.get(item.id);
+        if (prior && JSON.stringify(prior) !== JSON.stringify(item)) throw new Deferred();
+        items.set(item.id, item);
+        if (items.size > 10000) throw new Deferred();
+      }
+      if (response.nextPageToken === undefined) {
+        if (!response.nextSyncToken) throw new Deferred();
+        return { items: [...items.values()], cursor: response.nextSyncToken };
+      }
+      if (seen.has(response.nextPageToken) || seen.size >= 1000) throw new Deferred();
+      seen.add(response.nextPageToken);
+      page = response.nextPageToken;
+    }
+  }
+  try {
+    let result;
+    let full = previous === null;
+    try {
+      result = await collect(previous);
+    } catch (error) {
+      if (!(error instanceof CursorExpiredError) || previous === null) throw error;
+      full = true;
+      result = await collect(null);
+    }
+    const bindingsBefore = full ? await store.listGoogleBindings(calendarId) : null;
+    const verified: Item[] = [];
+    for (const item of result.items) {
+      if (item.kind === 'unsupported') throw new Deferred();
+      let latest: Item;
+      try {
+        latest = await provider.get(item.id);
+      } catch (error) {
+        if (
+          error instanceof GoogleCalendarError &&
+          (error.kind === 'not_found' || error.kind === 'gone')
+        )
+          throw new Deferred();
+        throw error;
+      }
+      if (JSON.stringify(item) !== JSON.stringify(latest)) throw new Deferred();
+      verified.push(latest);
+    }
+    if (bindingsBefore) {
+      const included = new Set(verified.map((item) => item.id));
+      for (const binding of bindingsBefore) {
+        if (binding.deleted || included.has(binding.remoteId)) continue;
+        try {
+          const latest = await provider.get(binding.remoteId);
+          if (latest.kind === 'unsupported') throw new Deferred();
+          verified.push(latest);
+        } catch (error) {
+          if (
+            error instanceof GoogleCalendarError &&
+            (error.kind === 'not_found' || error.kind === 'gone')
+          )
+            throw new Deferred();
+          throw error;
+        }
+      }
+    }
+    await store.runExclusive(async (tx) => {
+      if ((await tx.getGoogleCursor(calendarId)) !== previous) throw new Deferred();
+      if (
+        bindingsBefore &&
+        JSON.stringify(await tx.listGoogleBindings(calendarId)) !== JSON.stringify(bindingsBefore)
+      )
+        throw new Deferred();
+      for (const item of verified) {
+        const binding = await tx.getGoogleBinding(calendarId, item.id);
+        if (binding) {
+          const existing = await tx.inspect(binding.localId);
+          if (
+            !existing ||
+            existing.revision !== binding.revision ||
+            existing.pending !== null ||
+            existing.outbox ||
+            existing.lifecycle ||
+            existing.sync?.id !== item.id
+          )
+            throw new Deferred();
+          if (item.kind === 'cancelled') {
+            if (binding.deleted && existing.deleted) continue;
+            if (binding.deleted || existing.deleted) throw new Deferred();
+            await tx.remove(binding.localId);
+            await tx.setRemoteDeleted(binding.localId, true);
+            const deleted = await tx.inspect(binding.localId);
+            if (!deleted) throw new Deferred();
+            await tx.setGoogleBinding({ ...binding, revision: deleted.revision, deleted: true });
+          } else if (item.kind === 'event') {
+            if (binding.deleted || existing.deleted) throw new Deferred();
+            if (existing.sync.etag === item.etag) {
+              if (existing.sync.base !== base(item.event)) throw new Deferred();
+              continue;
+            }
+            const local = await tx.read(binding.localId);
+            if (!local || local.repeat || local.exceptions.length) throw new Deferred();
+            const next = validateEventInput({ ...item.event, completed: local.completed });
+            await tx.write({ id: binding.localId, ...next });
+            await tx.setSync(binding.localId, {
+              id: item.id,
+              etag: item.etag,
+              base: base(item.event),
+            });
+            const updated = await tx.inspect(binding.localId);
+            if (!updated) throw new Deferred();
+            await tx.setGoogleBinding({ ...binding, revision: updated.revision });
+          }
+          continue;
+        }
+        const linked = await tx.findLinked(item.id);
+        if (item.kind === 'cancelled') {
+          if (linked.length) throw new Deferred();
+          continue;
+        }
+        if (item.kind !== 'event') throw new Deferred();
+        let localId: string;
+        if (linked.length) {
+          if (
+            linked.length !== 1 ||
+            !item.owner ||
+            linked[0] !== item.owner ||
+            stableRemoteId(item.owner) !== item.id
+          )
+            throw new Deferred();
+          localId = item.owner;
+          const existing = await tx.inspect(localId);
+          if (
+            !existing ||
+            existing.deleted ||
+            existing.pending !== null ||
+            existing.outbox ||
+            existing.lifecycle ||
+            existing.sync?.etag !== item.etag ||
+            existing.sync.base !== base(item.event)
+          )
+            throw new Deferred();
+        } else {
+          localId = createId();
+          if (await tx.inspect(localId)) throw new Deferred();
+          await tx.write({ id: localId, ...item.event });
+          await tx.setSync(localId, { id: item.id, etag: item.etag, base: base(item.event) });
+        }
+        const entry = await tx.inspect(localId);
+        if (!entry) throw new Deferred();
+        await tx.setGoogleBinding({
+          calendarId,
+          remoteId: item.id,
+          localId,
+          revision: entry.revision,
+          deleted: false,
+        });
+      }
+      await tx.setGoogleCursor(calendarId, result.cursor);
+    });
+    return 'synced';
+  } catch (error) {
+    if (error instanceof Deferred) return 'deferred';
+    throw error;
+  }
+}
