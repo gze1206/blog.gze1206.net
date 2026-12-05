@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
@@ -7,10 +7,42 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 import { serializeEvent, validateEventInput } from '../../core/schedule/event.js';
 import { UnifiedScheduleStore } from './unifiedScheduleStore.js';
+import { ServerScheduleStore } from './scheduleStore.js';
 
 const ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 const fixture = fileURLToPath(new URL('./scheduleFence.fixture.mjs', import.meta.url));
 const event = { id: ID, ...validateEventInput({ title: 'original', date: '2026-12-01' }) };
+
+it('NOR-258 AC-22: active and stale workspace locks fail closed until exclusive recovery', async () => {
+  const root = await rootFixture();
+  let writer: ReturnType<typeof launch> | undefined;
+  try {
+    writer = launch(root, 'writer');
+    await writer.waitFor('LOCKED');
+    const lock = path.join(root, '.workbench.lock');
+    const original = await readFile(lock, 'utf8');
+    const retry = new ServerScheduleStore(root);
+    await expect(
+      retry.runExclusive((tx) => tx.write({ ...event, title: 'forbidden' })),
+    ).rejects.toThrow();
+    expect(await readFile(lock, 'utf8')).toBe(original);
+    expect(writer.child.exitCode).toBeNull();
+    const stopped = once(writer.child, 'exit');
+    writer.child.kill('SIGKILL');
+    await stopped;
+    await expect(
+      retry.runExclusive((tx) => tx.write({ ...event, title: 'still forbidden' })),
+    ).rejects.toThrow();
+    expect(await readFile(lock, 'utf8')).toBe(original);
+    // This synthetic fixture is the only owner, the child exit was observed, and no other writer runs.
+    await unlink(lock);
+    await retry.runExclusive((tx) => tx.write({ ...event, title: 'recovered' }));
+    expect(await retry.read(ID)).toMatchObject({ title: 'recovered' });
+  } finally {
+    kill(writer?.child);
+    await rm(root, { recursive: true, force: true });
+  }
+}, 15000);
 
 function launch(root: string, mode: string) {
   const child = spawn(process.execPath, ['--import', 'tsx', fixture, root, mode]);
