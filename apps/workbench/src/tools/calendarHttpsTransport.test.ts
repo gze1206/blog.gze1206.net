@@ -6,17 +6,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fake = vi.hoisted(() => ({
   request: vi.fn(),
   response: { status: 200, body: '{}', hang: false },
+  bodies: [] as Array<{ url: string; body: string }>,
 }));
 vi.mock('node:https', () => ({ default: { request: fake.request } }));
 import { createTestGoogleHttpsTransport } from './calendarHttpsTransport.js';
 
 beforeEach(() => {
   fake.request.mockReset();
+  fake.bodies = [];
   fake.response = { status: 200, body: '{}', hang: false };
-  fake.request.mockImplementation((_url, _options, callback) => {
-    const request = new EventEmitter() as EventEmitter & { end: () => void; destroy: () => void };
+  fake.request.mockImplementation((url, _options, callback) => {
+    const request = new EventEmitter() as EventEmitter & {
+      end: (body?: string) => void;
+      destroy: () => void;
+    };
     request.destroy = () => {};
-    request.end = () => {
+    request.end = (body) => {
+      fake.bodies.push({ url: String(url), body: body ?? '' });
       if (fake.response.hang) return;
       const response = (
         fake.response.body === 'stall-stream'
@@ -95,15 +101,21 @@ describe('NOR-258 AC-29 test-only HTTPS transport', () => {
     expect(fake.request).toHaveBeenCalledTimes(1);
     fake.response.body = JSON.stringify({ keys: [jwk] });
     await transport.verify('fixture-subject', 'fixture-nonce');
-    fake.response.body = JSON.stringify({ id: 'dedicated-id' });
-    await expect(transport.insert()).resolves.toBe('dedicated-id');
+    fake.response.body = JSON.stringify({
+      kind: 'calendar#calendar',
+      id: 'fixture@group.calendar.google.com',
+      summary: 'Isolated test',
+      timeZone: 'Asia/Seoul',
+    });
+    await expect(transport.insert()).resolves.toBe('fixture@group.calendar.google.com');
+    expect(JSON.parse(fake.bodies[2]?.body ?? '')).toEqual({ summary: 'Isolated test' });
     fake.response.body = '{}';
     await transport.list();
     expect(fake.request.mock.calls.map(([url]) => String(url))).toEqual([
       'https://oauth2.googleapis.com/token',
       'https://www.googleapis.com/oauth2/v3/certs',
       'https://www.googleapis.com/calendar/v3/calendars',
-      'https://www.googleapis.com/calendar/v3/calendars/dedicated-id/events',
+      'https://www.googleapis.com/calendar/v3/calendars/fixture%40group.calendar.google.com/events',
     ]);
   });
 });
