@@ -9,7 +9,7 @@ type Options = {
   clientId: string;
   timeoutMs: number;
   openBrowser: (url: string) => Promise<void>;
-  exchange: (endpoint: string, body: URLSearchParams) => Promise<unknown>;
+  exchange: (endpoint: string, body: URLSearchParams, signal: AbortSignal) => Promise<unknown>;
 };
 
 /** Offline experiment: callers must supply both effects; no network transport is provided. */
@@ -28,6 +28,8 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const server = createServer();
+  server.on('upgrade', (_request, socket) => socket.destroy());
+  server.on('connect', (_request, socket) => socket.destroy());
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await new Promise<void>((resolve, reject) => {
@@ -62,7 +64,20 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
           response.writeHead(400).end();
           return;
         }
-        const url = new URL(request.url ?? '/', redirect);
+        const target = request.url ?? '';
+        if (!/^\/callback(?:\?|$)/u.test(target) || /%(?![\da-fA-F]{2})/u.test(target)) {
+          response.writeHead(400).end('Authorization failed.');
+          fail();
+          return;
+        }
+        let url: URL;
+        try {
+          url = new URL(target, redirect);
+        } catch {
+          response.writeHead(400).end('Authorization failed.');
+          fail();
+          return;
+        }
         if (
           request.method !== 'GET' ||
           url.pathname !== '/callback' ||
@@ -80,7 +95,7 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
         response
           .writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' })
           .end('You may close this window.');
-        resolve(url.searchParams.get('code') ?? '');
+        response.on('finish', () => resolve(url.searchParams.get('code') ?? ''));
       });
       void Promise.resolve()
         .then(() => options.openBrowser(authorization.toString()))
@@ -95,10 +110,22 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
       redirect_uri: redirect,
     });
     let result: unknown;
+    const controller = new AbortController();
     try {
-      result = await options.exchange(TOKEN_ENDPOINT, body);
+      result = await Promise.race([
+        Promise.resolve().then(() => options.exchange(TOKEN_ENDPOINT, body, controller.signal)),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            controller.abort();
+            reject(new Error('OAuth exchange failed'));
+          }, options.timeoutMs);
+        }),
+      ]);
     } catch {
       throw new Error('OAuth exchange failed');
+    } finally {
+      if (timer) clearTimeout(timer);
+      controller.abort();
     }
     if (
       !result ||
@@ -114,5 +141,6 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
   } finally {
     if (timer) clearTimeout(timer);
     server.close();
+    server.closeAllConnections();
   }
 }
