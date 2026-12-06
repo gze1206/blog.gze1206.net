@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { stableRemoteId } from '../../core/calendarSync/model.js';
 import { CursorExpiredError } from '../../core/calendarSync/remote.js';
 import { validateEventInput, type ScheduleEventInput } from '../../core/schedule/event.js';
@@ -39,6 +40,7 @@ export async function syncGoogleInbound(
   provider: GoogleCalendarHttp,
   createId: () => string,
   onDeferred?: (reason: InboundDeferral) => void,
+  options?: { recordConcurrent?: boolean; confirmMissingTombstones?: boolean },
 ): Promise<'synced' | 'deferred'> {
   const calendarId = provider.calendarId;
   const previous = await store.getGoogleCursor(calendarId);
@@ -87,8 +89,13 @@ export async function syncGoogleInbound(
         if (
           error instanceof GoogleCalendarError &&
           (error.kind === 'not_found' || error.kind === 'gone')
-        )
+        ) {
+          if (options?.confirmMissingTombstones && item.kind === 'cancelled') {
+            verified.push(item);
+            continue;
+          }
           throw new Deferred('REMOTE_UNCONFIRMED');
+        }
         throw error;
       }
       if (latest.kind === 'unsupported') throw new Deferred(`SHAPE_GET_${latest.reason}`);
@@ -130,6 +137,8 @@ export async function syncGoogleInbound(
         const binding = await tx.getGoogleBinding(calendarId, item.id);
         if (binding) {
           const existing = await tx.inspect(binding.localId);
+          if (binding.deleted && item.kind === 'cancelled' && existing?.sync?.id !== item.id)
+            continue;
           if (binding.missing && existing) {
             const conflict = await tx.hasUnresolvedConflict(binding.localId);
             if (
@@ -152,6 +161,93 @@ export async function syncGoogleInbound(
               }
               continue;
             }
+          }
+          if (
+            options?.recordConcurrent === true &&
+            existing &&
+            existing.sync?.id === item.id &&
+            item.kind === 'cancelled' &&
+            !existing.deleted &&
+            !binding.deleted &&
+            !binding.missing &&
+            !existing.outbox &&
+            !existing.lifecycle &&
+            (existing.revision !== binding.revision || existing.pending === 'update')
+          ) {
+            const conflictId = createHash('sha256')
+              .update(
+                JSON.stringify([
+                  calendarId,
+                  item.id,
+                  existing.revision,
+                  existing.sync.etag,
+                  existing.sync.base,
+                  'deleted',
+                ]),
+              )
+              .digest('hex');
+            const recorded = await tx.recordGoogleConflict(conflictId, binding.localId, null, {
+              calendarId,
+              remoteId: item.id,
+              etag: existing.sync.etag,
+              base: existing.sync.base,
+              previousEtag: existing.sync.etag,
+              previousBase: existing.sync.base,
+              operation: 'inbound-delete',
+            });
+            if (recorded !== 'recorded') throw new Deferred();
+            continue;
+          }
+          if (
+            options?.recordConcurrent === true &&
+            existing &&
+            existing.sync?.id === item.id &&
+            (existing.revision !== binding.revision ||
+              existing.pending === 'update' ||
+              existing.pending === 'delete') &&
+            !binding.deleted &&
+            !binding.missing &&
+            !existing.outbox &&
+            !existing.lifecycle &&
+            item.kind === 'event'
+          ) {
+            const remoteBase = base(item.event);
+            if (existing.sync.etag === item.etag) {
+              if (existing.sync.base !== remoteBase) throw new Deferred();
+              continue;
+            }
+            const local = await tx.read(binding.localId);
+            if (local && (local.repeat || local.exceptions.length)) throw new Deferred();
+            if (!local && !existing.deleted) throw new Deferred();
+            const next = validateEventInput({ ...item.event, completed: local?.completed ?? [] });
+            const conflictId = createHash('sha256')
+              .update(
+                JSON.stringify([
+                  calendarId,
+                  item.id,
+                  existing.revision,
+                  existing.sync.etag,
+                  item.etag,
+                  remoteBase,
+                ]),
+              )
+              .digest('hex');
+            const recorded = await tx.recordGoogleConflict(
+              conflictId,
+              binding.localId,
+              { id: binding.localId, ...next },
+              {
+                calendarId,
+                remoteId: item.id,
+                etag: item.etag,
+                base: remoteBase,
+                previousEtag: existing.sync.etag,
+                previousBase: existing.sync.base,
+                operation: 'inbound',
+              },
+            );
+            if (recorded !== 'recorded') throw new Deferred();
+            continue;
           }
           if (
             !existing ||
@@ -183,8 +279,9 @@ export async function syncGoogleInbound(
               continue;
             }
             const local = await tx.read(binding.localId);
-            if (!local || local.repeat || local.exceptions.length) throw new Deferred();
-            const next = validateEventInput({ ...item.event, completed: local.completed });
+            if (local && (local.repeat || local.exceptions.length)) throw new Deferred();
+            if (!local && !existing.deleted) throw new Deferred();
+            const next = validateEventInput({ ...item.event, completed: local?.completed ?? [] });
             await tx.write({ id: binding.localId, ...next });
             await tx.setSync(binding.localId, {
               id: item.id,

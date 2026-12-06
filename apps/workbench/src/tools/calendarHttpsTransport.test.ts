@@ -9,7 +9,10 @@ const fake = vi.hoisted(() => ({
   bodies: [] as Array<{ url: string; body: string }>,
 }));
 vi.mock('node:https', () => ({ default: { request: fake.request } }));
-import { createTestGoogleHttpsTransport } from './calendarHttpsTransport.js';
+import {
+  createTestGoogleHttpsTransport,
+  createProductionGoogleHttpsTransport,
+} from './calendarHttpsTransport.js';
 
 beforeEach(() => {
   fake.request.mockReset();
@@ -118,4 +121,35 @@ describe('NOR-258 AC-29 test-only HTTPS transport', () => {
       'https://www.googleapis.com/calendar/v3/calendars/fixture%40group.calendar.google.com/events',
     ]);
   });
+});
+
+it('GH-208 AC-2 creates a named Workbench calendar only after account verification', async () => {
+  const pair = await generateKeyPair('RS256', { extractable: true });
+  const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'fixture', alg: 'RS256' };
+  const idToken = await new SignJWT({ nonce: 'fixture-nonce' })
+    .setProtectedHeader({ alg: 'RS256', kid: 'fixture' })
+    .setIssuer('https://accounts.google.com')
+    .setAudience('fixture-client')
+    .setSubject('fixture-subject')
+    .setIssuedAt()
+    .setExpirationTime('2m')
+    .sign(pair.privateKey);
+  const transport = createProductionGoogleHttpsTransport({
+    clientId: 'fixture-client',
+    allowedSubjects: ['fixture-subject'],
+    timeoutMs: 1000,
+    maxBytes: 10000,
+  });
+  fake.response.body = JSON.stringify({
+    id_token: idToken,
+    access_token: 'fixture-token',
+    token_type: 'Bearer',
+    scope: 'openid https://www.googleapis.com/auth/calendar.app.created',
+  });
+  await transport.token('fixture-code');
+  fake.response.body = JSON.stringify({ keys: [jwk] });
+  await transport.verify('fixture-subject', 'fixture-nonce');
+  fake.response.body = JSON.stringify({ id: 'fixture@group.calendar.google.com' });
+  await transport.insert();
+  expect(JSON.parse(fake.bodies[2]?.body ?? '')).toEqual({ summary: 'Workbench' });
 });

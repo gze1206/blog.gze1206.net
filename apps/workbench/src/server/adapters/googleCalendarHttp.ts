@@ -48,6 +48,7 @@ export interface GoogleCalendarOptions {
   readonly accessToken: () => Promise<string>;
   readonly fetch: Fetch;
   readonly timeZone: string;
+  readonly allowMinimalTombstones?: boolean;
 }
 const benign = new Set([
   'id',
@@ -270,7 +271,22 @@ export class GoogleCalendarHttp {
     tokenValue(nextPageToken ?? null);
     tokenValue(nextSyncToken ?? null);
     return {
-      items: body.items.map((item) => classify(item, this.options.timeZone)),
+      items: body.items.map((item) => {
+        const value = object(item);
+        if (
+          this.options.allowMinimalTombstones &&
+          value &&
+          Object.keys(value).length === 1 &&
+          typeof value.id === 'string'
+        ) {
+          try {
+            return { kind: 'cancelled' as const, id: id(value.id), recurring: 'unknown' as const };
+          } catch {
+            throw new GoogleCalendarError('invalid_response');
+          }
+        }
+        return classify(item, this.options.timeZone);
+      }),
       ...(nextPageToken === undefined ? {} : { nextPageToken }),
       ...(nextSyncToken === undefined ? {} : { nextSyncToken }),
     };
@@ -281,8 +297,12 @@ export class GoogleCalendarHttp {
     if (result.id !== eventId) throw new GoogleCalendarError('invalid_response');
     return result;
   }
-  async insert(localId: string, event: ScheduleEventInput): Promise<Item> {
-    const eventId = stableRemoteId(localId);
+  async insert(
+    localId: string,
+    event: ScheduleEventInput,
+    requestedId = stableRemoteId(localId),
+  ): Promise<Item> {
+    const eventId = id(requestedId);
     const { location, ...fields } = toGoogle(event, this.options.timeZone);
     const body = {
       ...fields,
@@ -301,8 +321,12 @@ export class GoogleCalendarHttp {
       throw new GoogleCalendarError('invalid_response');
     return result;
   }
-  async confirmInsert(localId: string, event: ScheduleEventInput): Promise<Item> {
-    const eventId = stableRemoteId(localId);
+  async confirmInsert(
+    localId: string,
+    event: ScheduleEventInput,
+    requestedId = stableRemoteId(localId),
+  ): Promise<Item> {
+    const eventId = id(requestedId);
     toGoogle(event, this.options.timeZone);
     const result = await this.get(eventId);
     if (

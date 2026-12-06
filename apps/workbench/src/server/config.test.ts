@@ -36,6 +36,21 @@ async function environment(overrides: Record<string, string | undefined> = {}) {
 }
 
 describe('loadConfig', () => {
+  it('GH-208 AC-5 validates enabled calendar configuration and disables it by default', async () => {
+    const { env } = await environment();
+    expect(loadConfig(env).googleCalendar).toBeNull();
+    expect(() => loadConfig({ ...env, CALENDAR_SYNC_ENABLED: 'true' })).toThrow();
+    expect(
+      loadConfig({
+        ...env,
+        CALENDAR_SYNC_ENABLED: 'true',
+        CALENDAR_HOME: '/private/calendar',
+        CALENDAR_SUBJECT_FILE: '/private/subject',
+        CALENDAR_CLIENT_ID: '123-abc.apps.googleusercontent.com',
+        CALENDAR_PROJECT: 'test-project',
+      }).googleCalendar,
+    ).toMatchObject({ intervalMs: 300000 });
+  });
   it('공개 블로그의 상시 clone 경로를 더 이상 요구하지 않는다', async () => {
     const { env } = await environment();
 
@@ -165,6 +180,7 @@ describe('loadConfig', () => {
     const { env, workspace, workBase } = await environment();
 
     expect(loadConfig(env)).toEqual({
+      googleCalendar: null,
       workspaceRoot: await realpath(workspace),
       appTimeZone: 'Asia/Seoul',
       publicBlogRemote: 'https://github.com/gze1206/blog.gze1206.net',

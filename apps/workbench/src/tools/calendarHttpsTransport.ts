@@ -13,8 +13,8 @@ type Options = {
   maxBytes: number;
 };
 
-/** Test-only. No alternate origin or TLS override is accepted. */
-export function createTestGoogleHttpsTransport(options: Options) {
+/** Fixed Google origins and mandatory TLS verification. */
+function createGoogleHttpsTransport(options: Options, summary: string) {
   const { clientId, timeoutMs, maxBytes } = options;
   const allowed = new Set(options.allowedSubjects);
   if (
@@ -124,12 +124,7 @@ export function createTestGoogleHttpsTransport(options: Options) {
     async insert(): Promise<string> {
       if (!verifiedToken || insertStarted) throw new Error('calendar request rejected');
       insertStarted = true;
-      const result = await request(
-        CALENDARS,
-        'POST',
-        JSON.stringify({ summary: 'Isolated test' }),
-        verifiedToken,
-      );
+      const result = await request(CALENDARS, 'POST', JSON.stringify({ summary }), verifiedToken);
       if (
         !result ||
         typeof result !== 'object' ||
@@ -152,4 +147,12 @@ export function createTestGoogleHttpsTransport(options: Options) {
       );
     },
   };
+}
+
+export function createTestGoogleHttpsTransport(options: Options) {
+  return createGoogleHttpsTransport(options, 'Isolated test');
+}
+
+export function createProductionGoogleHttpsTransport(options: Options) {
+  return createGoogleHttpsTransport(options, 'Workbench');
 }

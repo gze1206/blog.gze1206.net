@@ -4,12 +4,15 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BLOG_LAYOUT } from '@gze1206/content-contract';
 
 import { PublicBlogAdapter } from './publicBlog.js';
 import { startHttpsGitServer } from '../../../test/fixtures/httpsGitServer.js';
 import { LoopbackTestRemotePolicy } from '../../../test/fixtures/loopbackRemotePolicy.js';
+
+// These cases create repositories and invoke git subprocesses.
+vi.setConfig({ testTimeout: 90_000 });
 
 const run = promisify(execFile);
 const documentId = 'A'.repeat(43);

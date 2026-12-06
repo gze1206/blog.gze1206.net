@@ -6,6 +6,9 @@ import {
   createScheduleEvent,
   deleteScheduleEvent,
   listSchedule,
+  listCalendarConflicts,
+  resolveCalendarConflict,
+  type CalendarConflict,
   readScheduleEvent,
   setScheduleCompletion,
   updateScheduleEvent,
@@ -60,6 +63,10 @@ export function SchedulePage({
   const [month, setMonth] = useState(() => monthOf(initialDate));
   const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [conflicts, setConflicts] = useState<CalendarConflict[]>([]);
+  const [calendarStatus, setCalendarStatus] = useState<
+    'disabled' | 'waiting' | 'complete' | 'deferred' | 'failed'
+  >('disabled');
   const grid = useMemo(() => monthGrid(month.year, month.month), [month]);
   const first = grid[0] ?? today;
   const last = grid[41] ?? today;
@@ -68,6 +75,20 @@ export function SchedulePage({
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let active = true;
+    const refreshCalendar = () => {
+      void listCalendarConflicts()
+        .then((result) => {
+          if (active) {
+            setConflicts(result.conflicts);
+            setCalendarStatus(result.status);
+          }
+        })
+        .catch(() => {
+          if (active) onError('동기화 충돌을 불러오지 못했습니다.');
+        });
+    };
+    refreshCalendar();
+    const calendarTimer = setInterval(refreshCalendar, 30000);
     listSchedule(first, last)
       .then((result) => {
         if (active) setOccurrences(result.occurrences);
@@ -77,6 +98,7 @@ export function SchedulePage({
       );
     return () => {
       active = false;
+      clearInterval(calendarTimer);
     };
   }, [first, last, onError, version]);
 
@@ -154,6 +176,68 @@ export function SchedulePage({
           </button>
         </div>
       </header>
+      {calendarStatus !== 'disabled' && (
+        <p className="mb-3 text-sm text-muted" role="status">
+          Google Calendar:{' '}
+          {calendarStatus === 'complete'
+            ? '동기화됨'
+            : calendarStatus === 'waiting'
+              ? '동기화 대기 중'
+              : calendarStatus === 'deferred'
+                ? '확인이 필요한 변경이 있습니다'
+                : '동기화 실패'}
+        </p>
+      )}
+      {conflicts.length > 0 && (
+        <section
+          aria-label="일정 동기화 충돌"
+          className="mb-5 rounded-xl border border-border bg-surface p-4"
+        >
+          <h2 className="font-semibold">일정 동기화 충돌</h2>
+          <p className="mb-3 text-sm text-muted">
+            양쪽의 변경을 확인하고 유지할 내용을 선택하세요.
+          </p>
+          {conflicts.map((conflict) => (
+            <div
+              key={conflict.id}
+              className="mb-4 grid gap-3 border-t border-border pt-3 sm:grid-cols-2"
+            >
+              {(['local', 'remote'] as const).map((choice) => {
+                const event = conflict[choice];
+                return (
+                  <div key={choice} className="min-w-0">
+                    <h3 className="font-medium">
+                      {choice === 'local' ? '워크벤치' : 'Google Calendar'}
+                    </h3>
+                    {event ? (
+                      <div className="whitespace-pre-wrap break-words text-sm">
+                        <p>{event.title}</p>
+                        <p>
+                          {event.date}
+                          {event.time ? ` ${event.time}` : ' 종일'}
+                          {event.endDate ? ` ~ ${event.endDate}` : ''}
+                          {event.endTime ? ` ${event.endTime}` : ''}
+                        </p>
+                        {event.location && <p>{event.location}</p>}
+                        {event.notes && <p>{event.notes}</p>}
+                      </div>
+                    ) : (
+                      <p className="text-sm">삭제됨</p>
+                    )}
+                    <button
+                      className="mt-2 min-h-10 rounded-md border border-border px-3 text-sm"
+                      type="button"
+                      onClick={() => void done(() => resolveCalendarConflict(conflict.id, choice))}
+                    >
+                      이 내용 유지
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </section>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <section className="min-w-0 rounded-xl border border-border bg-surface p-2 sm:p-3">
           <div aria-hidden="true" className="grid grid-cols-7 text-center text-[11px] text-muted">

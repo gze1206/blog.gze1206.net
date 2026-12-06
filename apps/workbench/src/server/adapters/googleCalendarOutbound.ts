@@ -21,10 +21,12 @@ export async function sendGoogleEvent(
   store: UnifiedScheduleStore,
   provider: GoogleCalendarHttp,
   id: string,
+  options: { recoveryOnly?: boolean; confirmMissingDeletes?: boolean } = {},
 ): Promise<'sent' | 'unchanged' | 'conflict' | 'uncertain' | 'stale' | 'unsupported'> {
   const prepared = await store.runExclusive(async (tx) => {
     const entry = await tx.inspect(id);
     if (!entry) return { kind: 'unsupported' as const };
+    if (await tx.hasUnresolvedConflict(id)) return { kind: 'conflict' as const };
     if (entry.sync) {
       const binding = await tx.getGoogleBinding(provider.calendarId, entry.sync.id);
       if (binding?.missing) return { kind: 'uncertain' as const };
@@ -49,6 +51,7 @@ export async function sendGoogleEvent(
         return { kind: 'unsupported' as const };
       return { kind: 'update' as const, intent: entry.outbox, fresh: false };
     }
+    if (options.recoveryOnly) return { kind: 'unchanged' as const };
     if (entry.remoteDeleted) return { kind: 'unchanged' as const };
     if (entry.sync) {
       const binding = await tx.getGoogleBinding(provider.calendarId, entry.sync.id);
@@ -98,7 +101,7 @@ export async function sendGoogleEvent(
       kind: 'create' as const,
       key: randomUUID(),
       revision: entry.revision,
-      remoteId: stableRemoteId(id),
+      remoteId: entry.recreateRemoteId ?? stableRemoteId(id),
       value: JSON.stringify(snapshot(local)),
       transport: 'google' as const,
       attempted: true,
@@ -110,18 +113,23 @@ export async function sendGoogleEvent(
   });
   if (
     prepared.kind === 'unsupported' ||
+    prepared.kind === 'conflict' ||
     prepared.kind === 'unchanged' ||
     prepared.kind === 'uncertain'
   )
     return prepared.kind;
   const { intent } = prepared;
-  if (!prepared.fresh && prepared.kind !== 'create') return 'uncertain';
+  if (
+    !prepared.fresh &&
+    (prepared.kind === 'update' || (prepared.kind === 'delete' && !options.confirmMissingDeletes))
+  )
+    return 'uncertain';
   try {
     if (prepared.kind === 'create') {
       const value = validateEventInput(JSON.parse(prepared.intent.value));
       const result = prepared.fresh
-        ? await provider.insert(id, value)
-        : await provider.confirmInsert(id, value);
+        ? await provider.insert(id, value, intent.remoteId)
+        : await provider.confirmInsert(id, value, intent.remoteId);
       if (result.kind !== 'event') return 'uncertain';
       return store.runExclusive(async (tx) => {
         const current = await tx.inspect(id);
@@ -182,7 +190,20 @@ export async function sendGoogleEvent(
         return 'sent';
       });
     }
-    await provider.delete(intent.remoteId, prepared.intent.etag);
+    if (prepared.fresh) {
+      await provider.delete(intent.remoteId, prepared.intent.etag);
+    } else {
+      try {
+        const observed = await provider.get(intent.remoteId);
+        if (observed.kind !== 'cancelled') return 'uncertain';
+      } catch (error) {
+        if (!(
+          error instanceof GoogleCalendarError &&
+          (error.kind === 'not_found' || error.kind === 'gone')
+        ))
+          throw error;
+      }
+    }
     return store.runExclusive(async (tx) => {
       const current = await tx.inspect(id);
       const binding = await tx.getGoogleBinding(provider.calendarId, intent.remoteId);

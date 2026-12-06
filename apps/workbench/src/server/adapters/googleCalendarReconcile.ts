@@ -127,6 +127,24 @@ export async function resolveGoogleEvent(
     (value) => value.remoteId === google.remoteId && value.localId === conflict.id,
   );
   if (!binding) return 'stale';
+  if (google.operation === 'inbound-delete') {
+    const isDeleted = async () => {
+      try {
+        return (await provider.get(google.remoteId)).kind === 'cancelled';
+      } catch (error) {
+        if (
+          error instanceof GoogleCalendarError &&
+          (error.kind === 'not_found' || error.kind === 'gone')
+        )
+          return true;
+        throw error;
+      }
+    };
+    if (!(await isDeleted()) || !(await isDeleted())) return 'stale';
+    return store.runExclusive((tx) =>
+      tx.resolveGoogleConflict(conflictId, choice, google, binding),
+    );
+  }
   let remote;
   try {
     remote = await provider.get(google.remoteId);

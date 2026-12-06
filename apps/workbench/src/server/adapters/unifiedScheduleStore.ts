@@ -68,6 +68,10 @@ const entrySchema = z
     outbox: outboxSchema.nullable().optional(),
     lifecycle: lifecycleSchema.nullable().optional(),
     remoteDeleted: z.boolean().optional(),
+    recreateRemoteId: z
+      .string()
+      .regex(/^[a-f0-9]{65}$/u)
+      .optional(),
   })
   .strict();
 const googleConflictSchema = z
@@ -78,7 +82,7 @@ const googleConflictSchema = z
     base: z.string(),
     previousEtag: z.string().min(1),
     previousBase: z.string(),
-    operation: z.enum(['update', 'delete', 'reappearance']),
+    operation: z.enum(['update', 'delete', 'reappearance', 'inbound', 'inbound-delete']),
     intentKey: z.string().uuid().optional(),
   })
   .strict();
@@ -131,7 +135,7 @@ export interface UnifiedTransaction {
   recordGoogleConflict(
     conflictId: string,
     id: string,
-    event: ScheduleEvent,
+    event: ScheduleEvent | null,
     evidence: z.infer<typeof googleConflictSchema>,
   ): Promise<'recorded' | 'stale'>;
   resolveGoogleConflict(
@@ -181,6 +185,8 @@ export class UnifiedScheduleStore {
   constructor(
     private readonly root: string,
     private readonly onWriteStep?: (step: AtomicWriteStep) => void,
+    private readonly allowRestoreReconciliation = false,
+    private readonly lockUnresolvedConflicts = false,
   ) {}
 
   private async paths() {
@@ -236,37 +242,58 @@ export class UnifiedScheduleStore {
   }
 
   async migrate(): Promise<number> {
+    return this.withMigrationLock((migrate) => migrate());
+  }
+
+  /** Hold the schedule lock for a complete offline transition. */
+  async withMigrationLock<T>(task: (migrate: () => Promise<number>) => Promise<T>): Promise<T> {
     const paths = await this.paths();
     const release = await acquireScheduleLockWhenAvailable(paths.lock);
-    try {
-      try {
-        return Object.keys((await this.load(paths.state)).entries).length;
-      } catch (error) {
-        if (!isMissing(error)) throw error;
-      }
-      const entries: Record<string, Entry> = {};
-      for (const name of (await readdir(paths.directory))
-        .filter((value) => value.endsWith('.md'))
-        .sort()) {
-        const id = name.slice(0, -3);
-        assertScheduleId(id);
-        const filename = await resolveWorkspacePath(this.root, `schedule/${name}`);
-        if (!(await lstat(path.join(paths.directory, name))).isFile())
-          throw new Error('legacy schedule must be a regular file');
-        const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-          await readFile(filename),
+    let active = true;
+    let called = false;
+    let inProgress: Promise<number> | undefined;
+    const migrate = (): Promise<number> => {
+      if (!active || called) return Promise.reject(new Error('migration guard rejected'));
+      called = true;
+      inProgress = (async () => {
+        try {
+          return Object.keys((await this.load(paths.state)).entries).length;
+        } catch (error) {
+          if (!isMissing(error)) throw error;
+        }
+        const entries: Record<string, Entry> = {};
+        for (const name of (await readdir(paths.directory))
+          .filter((value) => value.endsWith('.md'))
+          .sort()) {
+          const id = name.slice(0, -3);
+          assertScheduleId(id);
+          const filename = await resolveWorkspacePath(this.root, `schedule/${name}`);
+          if (!(await lstat(path.join(paths.directory, name))).isFile())
+            throw new Error('legacy schedule must be a regular file');
+          const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+            await readFile(filename),
+          );
+          parseEvent(id, source);
+          entries[id] = { source, revision: 0, pending: null, deleted: false, sync: null };
+        }
+        await atomicWriteFile(
+          paths.state,
+          JSON.stringify({ format: 2, generation: 0, entries }),
+          this.onWriteStep,
         );
-        parseEvent(id, source);
-        entries[id] = { source, revision: 0, pending: null, deleted: false, sync: null };
-      }
-      await atomicWriteFile(
-        paths.state,
-        JSON.stringify({ format: 2, generation: 0, entries }),
-        this.onWriteStep,
-      );
-      return Object.keys(entries).length;
+        return Object.keys(entries).length;
+      })();
+      return inProgress;
+    };
+    try {
+      return await task(migrate);
     } finally {
-      release();
+      active = false;
+      try {
+        await inProgress;
+      } finally {
+        release();
+      }
     }
   }
 
@@ -325,6 +352,17 @@ export class UnifiedScheduleStore {
       .sort((left, right) => left.remoteId.localeCompare(right.remoteId));
   }
 
+  async listGoogleConflictIds(calendarId: string): Promise<string[]> {
+    const paths = await this.paths();
+    const state = await this.load(paths.state);
+    return Object.entries(state.conflicts)
+      .filter(
+        ([, conflict]) =>
+          conflict.resolution === null && conflict.google?.calendarId === calendarId,
+      )
+      .map(([id]) => id)
+      .sort();
+  }
   async readConflict(conflictId: string) {
     assertConflictId(conflictId);
     const paths = await this.paths();
@@ -366,6 +404,61 @@ export class UnifiedScheduleStore {
     };
   }
 
+  /** Pending operations are recovered before importing remote changes. */
+  async listGooglePendingIds(): Promise<string[]> {
+    const paths = await this.paths();
+    const state = await this.load(paths.state);
+    return Object.entries(state.entries)
+      .filter(([, entry]) => entry.lifecycle != null || entry.outbox != null)
+      .map(([id]) => id)
+      .sort();
+  }
+  /** Includes durable linked tombstones and uncertain outbound operations. */
+  async listGoogleCandidates(): Promise<string[]> {
+    const paths = await this.paths();
+    const state = await this.load(paths.state);
+    return Object.entries(state.entries)
+      .filter(
+        ([, entry]) =>
+          !entry.remoteDeleted &&
+          (!entry.deleted ||
+            entry.sync !== null ||
+            entry.lifecycle != null ||
+            entry.outbox != null),
+      )
+      .map(([id]) => id)
+      .sort();
+  }
+  /** Refuse automatic post-restore sync if the backup contains unproven local writes. */
+  async isGoogleRestoreClean(calendarId: string): Promise<boolean> {
+    const paths = await this.paths();
+    const state = await this.load(paths.state);
+    if (Object.values(state.conflicts).some((conflict) => conflict.resolution === null))
+      return false;
+    if (
+      Object.values(state.googleBindings).some(
+        (binding) => binding.calendarId !== calendarId || binding.missing,
+      )
+    )
+      return false;
+    for (const [id, entry] of Object.entries(state.entries)) {
+      if (entry.pending || entry.outbox || entry.lifecycle) return false;
+      if (!entry.sync) {
+        if (!entry.deleted) return false;
+        continue;
+      }
+      const binding = state.googleBindings[JSON.stringify([calendarId, entry.sync.id])];
+      if (
+        !binding ||
+        binding.localId !== id ||
+        binding.revision !== entry.revision ||
+        binding.deleted !== entry.deleted
+      )
+        return false;
+      if (entry.deleted !== (entry.remoteDeleted === true)) return false;
+    }
+    return true;
+  }
   async exportMarkdown(): Promise<Record<string, string>> {
     const paths = await this.paths();
     const state = await this.load(paths.state);
@@ -380,6 +473,15 @@ export class UnifiedScheduleStore {
     const paths = await this.paths();
     const release = acquireCalendarSyncLock(paths.lock);
     try {
+      if (!this.allowRestoreReconciliation) {
+        const marker = await resolveWorkspacePath(this.root, '.workbench/schedule-restored.json');
+        try {
+          await lstat(marker);
+          throw new Error('schedule reconciliation required');
+        } catch (error) {
+          if (!isMissing(error)) throw error;
+        }
+      }
       const state = await this.load(paths.state);
       function resolveStoredConflict(
         conflictId: string,
@@ -439,16 +541,48 @@ export class UnifiedScheduleStore {
             JSON.stringify(binding) !== JSON.stringify(expectedBinding) ||
             (google.operation === 'reappearance'
               ? !binding.missing || !!current.outbox || !!current.lifecycle
-              : !intent ||
-                intent.key !== (google.intentKey ?? conflictId) ||
-                intent.transport !== 'google' ||
-                intent.calendarId !== google.calendarId ||
-                !('etag' in intent) ||
-                intent.etag !== google.previousEtag ||
-                intent.base !== google.previousBase ||
-                (google.operation === 'delete' && current.lifecycle?.kind !== 'delete'))
+              : google.operation === 'inbound' || google.operation === 'inbound-delete'
+                ? !!binding.missing || binding.deleted || !!current.outbox || !!current.lifecycle
+                : !intent ||
+                  intent.key !== (google.intentKey ?? conflictId) ||
+                  intent.transport !== 'google' ||
+                  intent.calendarId !== google.calendarId ||
+                  !('etag' in intent) ||
+                  intent.etag !== google.previousEtag ||
+                  intent.base !== google.previousBase ||
+                  (google.operation === 'delete' && current.lifecycle?.kind !== 'delete'))
           )
             return 'stale';
+          if (google.operation === 'inbound-delete') {
+            if (choice === 'local' && current.deleted) return 'stale';
+            if (resolveStoredConflict(conflictId, choice) !== 'resolved') return 'stale';
+            const resolved = state.entries[conflict.id];
+            if (!resolved) throw new Error('missing resolved event');
+            if (choice === 'local') {
+              state.entries[conflict.id] = {
+                ...resolved,
+                sync: null,
+                remoteDeleted: false,
+                pending: 'create',
+                recreateRemoteId: `a${conflictId}`,
+              };
+              state.googleBindings[bindingKey] = {
+                ...binding,
+                missing: false,
+                revision: resolved.revision,
+                deleted: true,
+              };
+            } else {
+              state.entries[conflict.id] = { ...resolved, remoteDeleted: true, pending: null };
+              state.googleBindings[bindingKey] = {
+                ...binding,
+                missing: false,
+                revision: resolved.revision,
+                deleted: true,
+              };
+            }
+            return 'resolved';
+          }
           if (resolveStoredConflict(conflictId, choice) !== 'resolved') return 'stale';
           const resolved = state.entries[conflict.id];
           if (!resolved) throw new Error('missing resolved event');
@@ -475,7 +609,11 @@ export class UnifiedScheduleStore {
           assertConflictId(conflictId);
           assertScheduleId(id);
           const google = googleConflictSchema.parse(evidence);
-          if (event.id !== id) throw new Error('schedule id mismatch');
+          if (
+            (event === null) !== (google.operation === 'inbound-delete') ||
+            (event && event.id !== id)
+          )
+            throw new Error('schedule id mismatch');
           const entry = state.entries[id];
           if (
             !entry ||
@@ -493,6 +631,8 @@ export class UnifiedScheduleStore {
           if (google.operation === 'delete' && entry.lifecycle?.kind !== 'delete') return 'stale';
           if (
             google.operation !== 'reappearance' &&
+            google.operation !== 'inbound' &&
+            google.operation !== 'inbound-delete' &&
             (!intent ||
               intent.key !== (google.intentKey ?? conflictId) ||
               intent.transport !== 'google' ||
@@ -506,12 +646,21 @@ export class UnifiedScheduleStore {
             state.googleBindings[JSON.stringify([google.calendarId, google.remoteId])];
           if (!binding || binding.localId !== id) return 'stale';
           if (
+            (google.operation === 'inbound' || google.operation === 'inbound-delete') &&
+            (binding.missing ||
+              binding.deleted ||
+              entry.outbox ||
+              entry.lifecycle ||
+              (entry.revision === binding.revision && entry.pending !== 'update'))
+          )
+            return 'stale';
+          if (
             google.operation === 'reappearance' &&
             (!binding.missing || entry.outbox || entry.lifecycle)
           )
             return 'stale';
-          const remoteSource = serializeEvent(event);
-          parseEvent(id, remoteSource);
+          const remoteSource = event === null ? null : serializeEvent(event);
+          if (remoteSource !== null) parseEvent(id, remoteSource);
           const existing = Object.hasOwn(state.conflicts, conflictId)
             ? state.conflicts[conflictId]
             : undefined;
@@ -575,7 +724,8 @@ export class UnifiedScheduleStore {
             throw new Error('Google binding already exists');
           if (
             Object.entries(state.googleBindings).some(
-              ([other, value]) => other !== key && value.localId === valid.localId,
+              ([other, value]) =>
+                other !== key && value.localId === valid.localId && !value.deleted,
             )
           )
             throw new Error('schedule already bound');
@@ -617,6 +767,13 @@ export class UnifiedScheduleStore {
           return source == null ? null : parseEvent(id, source);
         },
         write: async (event) => {
+          if (
+            this.lockUnresolvedConflicts &&
+            Object.values(state.conflicts).some(
+              (conflict) => conflict.id === event.id && conflict.resolution === null,
+            )
+          )
+            throw new Error('resolve schedule conflict first');
           const source = serializeEvent(event);
           parseEvent(event.id, source);
           const previous = state.entries[event.id];
@@ -630,10 +787,18 @@ export class UnifiedScheduleStore {
             outbox: previous?.outbox ?? null,
             lifecycle: previous?.lifecycle ?? null,
             remoteDeleted: previous?.remoteDeleted ?? false,
+            ...(previous?.recreateRemoteId ? { recreateRemoteId: previous.recreateRemoteId } : {}),
           };
         },
         remove: async (id) => {
           assertScheduleId(id);
+          if (
+            this.lockUnresolvedConflicts &&
+            Object.values(state.conflicts).some(
+              (conflict) => conflict.id === id && conflict.resolution === null,
+            )
+          )
+            throw new Error('resolve schedule conflict first');
           const previous = state.entries[id];
           if (!previous || previous.deleted) throw new Error('schedule not found');
           state.entries[id] = {

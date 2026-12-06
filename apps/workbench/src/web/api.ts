@@ -708,3 +708,24 @@ export async function scheduleBullet(date: string, id: string): Promise<Schedule
     method: 'POST',
   });
 }
+
+export type CalendarConflict = {
+  readonly id: string;
+  readonly local: ScheduleEvent | null;
+  readonly remote: ScheduleEvent | null;
+};
+export async function listCalendarConflicts(): Promise<{
+  readonly conflicts: CalendarConflict[];
+  readonly status: 'disabled' | 'waiting' | 'complete' | 'deferred' | 'failed';
+}> {
+  return request('/api/calendar/conflicts');
+}
+export async function resolveCalendarConflict(
+  id: string,
+  choice: 'local' | 'remote',
+): Promise<unknown> {
+  return request(`/api/calendar/conflicts/${encodeURIComponent(id)}`, {
+    method: 'POST',
+    body: JSON.stringify({ choice }),
+  });
+}

@@ -9,7 +9,10 @@ import { calendarDateInTimeZone } from '../core/reviews/calendar.js';
 import { BookAssetStore } from './adapters/bookAssets.js';
 import { HttpBookMetadataProvider } from './adapters/bookMetadata.js';
 import { ServerFileStore } from './adapters/fileStore.js';
-import { ServerScheduleStore } from './adapters/scheduleStore.js';
+import { createScheduleStoreForStartup } from './adapters/scheduleStartup.js';
+import { createProductionCalendarRuntime } from './adapters/googleProductionRuntime.js';
+import { startGoogleSyncService } from './adapters/googleSyncService.js';
+import { readPinnedSubject } from '../tools/calendarSubjectFile.js';
 import { ServerJournalStore } from './adapters/journalStore.js';
 import { PublicBlogAdapter } from './adapters/publicBlog.js';
 import { ProductionRemotePolicy } from './adapters/remotePolicy.js';
@@ -18,6 +21,7 @@ import { createGitHubPullLookup } from './adapters/githubPulls.js';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { seedWorkspaceTemplates } from './seedTemplates.js';
+import { createWorkbenchId } from './workbenchId.js';
 
 // 설정 검증은 전부 `loadConfig` 안에 있다(NOR-148). 여기서 env 를 다시 읽지 않는다 —
 // 두 곳에서 읽으면 한쪽만 검증된 값이 흘러 들어간다.
@@ -30,6 +34,27 @@ const seeded = await seedWorkspaceTemplates({
   seedRoot: fileURLToPath(new URL('../../workspace-seed/templates', import.meta.url)),
 });
 if (seeded.length > 0) console.log(`기본 템플릿을 깔았습니다: ${seeded.join(', ')}`);
+
+const scheduleStore = await createScheduleStoreForStartup(
+  config.workspaceRoot,
+  config.googleCalendar !== null,
+);
+const calendar = config.googleCalendar
+  ? await createProductionCalendarRuntime(
+      {
+        ...config.googleCalendar,
+        subject: await readPinnedSubject(config.googleCalendar.subjectFile, config.workspaceRoot),
+        repo: config.workspaceRoot,
+        workspace: config.workspaceRoot,
+        timeZone: config.appTimeZone,
+      },
+      { fetch: globalThis.fetch, now: Date.now, createId: createWorkbenchId },
+    )
+  : null;
+
+let calendarStatus: 'disabled' | 'waiting' | 'complete' | 'deferred' | 'failed' = calendar
+  ? 'waiting'
+  : 'disabled';
 
 const app = createApp(
   new ServerFileStore(config.workspaceRoot),
@@ -51,7 +76,7 @@ const app = createApp(
   }),
   {
     clock: () => new Date(),
-    createId: () => crypto.randomUUID(),
+    createId: createWorkbenchId,
     timeZone: config.appTimeZone,
   },
   {
@@ -70,14 +95,36 @@ const app = createApp(
       repo: new URL(config.publicBlogRemote).pathname.replace(/^\/|\.git$/gu, ''),
     }),
   },
-  new ServerScheduleStore(config.workspaceRoot),
+  scheduleStore,
+  {
+    list: calendar?.list ?? (async () => []),
+    resolve: calendar?.resolve ?? (async () => 'unsupported'),
+    status: () => calendarStatus,
+  },
 );
 
 app.use('*', serveStatic({ root: './dist/web' }));
 app.get('*', serveStatic({ path: './dist/web/index.html' }));
 
-serve({
+const server = serve({
   fetch: app.fetch,
   hostname: '127.0.0.1',
   port: Number(process.env.PORT ?? '3000'),
 });
+
+if (calendar && config.googleCalendar) {
+  const stopSync = startGoogleSyncService(
+    calendar.sync,
+    config.googleCalendar.intervalMs,
+    (status) => {
+      calendarStatus = status;
+      if (status !== 'complete') console.error(`Google calendar synchronization ${status}`);
+    },
+  );
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(signal, () => {
+      server.close();
+      void stopSync().finally(() => process.exit(0));
+    });
+  }
+}
