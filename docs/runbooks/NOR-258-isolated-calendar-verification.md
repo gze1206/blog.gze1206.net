@@ -42,4 +42,4 @@ pnpm --filter @gze1206/workbench exec tsx src/tools/calendarIdentityCli.ts --con
 
 ## 합성 일정 전송 smoke
 
-저장소 루트에서 `pnpm --filter @gze1206/workbench exec tsx src/tools/calendarSyntheticSmokeCli.ts --synthetic`을 실행한다. 임시 작업공간과 메모리 제공처만 사용해 종일·시간 지정 일정의 로컬 생성, 수정, 삭제를 합성 원격에 전송하고 결과와 정리를 확인한다. 인수를 빼거나 다른 인수를 추가하면 실행하지 않는다. 이 명령은 실계정 인증이나 원격에서 로컬로의 수신을 검증하지 않는다.
+저장소 루트에서 `pnpm --filter @gze1206/workbench exec tsx src/tools/calendarSyntheticSmokeCli.ts --synthetic`을 실행한다. 임시 작업공간과 메모리 제공처만 사용해 종일·시간 지정 일정의 로컬 생성, 수정, 삭제를 합성 원격에 전송하고 결과와 정리를 확인한다. 인수를 빼거나 다른 인수를 추가하면 실행하지 않는다. 이어지는 별도 임시 작업공간에서 원격의 종일·시간 지정 일정 생성·수정·삭제 수신, 초기·증분 cursor, 저장소 재열기, 오프라인 편집과 양쪽 변경 충돌을 확인한다. 충돌 시 양쪽을 보존한 뒤 로컬 선택으로 해소해 합성 원격에 반영한다. 이 명령은 실계정 인증이나 실제 Google 연동을 검증하지 않는다.
