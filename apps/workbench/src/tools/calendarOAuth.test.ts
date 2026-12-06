@@ -6,6 +6,14 @@ import { authorizeTestCalendar } from './calendarOAuth.js';
 
 const clientId = '123-example.apps.googleusercontent.com';
 const scope = 'https://www.googleapis.com/auth/calendar.app.created';
+
+it.each([
+  ['BROWSER_OPEN_FAILED', async () => { throw new Error('private detail'); }],
+  ['CALLBACK_TIMEOUT', async () => {}],
+])('NOR-258 AC-39 reports sanitized %s', async (expected, openBrowser) => {
+  await expect(authorizeTestCalendar({ clientId, timeoutMs: 50, openBrowser, exchange: vi.fn() }))
+    .rejects.toThrow(expected);
+});
 function callback(uri: string): Promise<number> {
   return new Promise((resolve, reject) => {
     get(uri, (response) => {

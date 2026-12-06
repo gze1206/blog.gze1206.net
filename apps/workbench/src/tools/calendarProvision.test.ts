@@ -112,6 +112,18 @@ async function setup(mode: 'valid' | 'mismatch' | 'uncertain', block?: Promise<v
 }
 
 describe('NOR-258 AC-39 composed provision boundary', () => {
+  it('uses a ten minute consent window and a separate two minute exchange window', async () => {
+    const fixture = await setup('valid');
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      await fixture.run();
+      expect(timers.mock.calls.some((call) => call[1] === 600000)).toBe(true);
+      expect(timers.mock.calls.some((call) => call[1] === 120000)).toBe(true);
+    } finally {
+      timers.mockRestore();
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
   it.each([
     ['valid', 'created', 1],
     ['mismatch', 'prepared', 0],
