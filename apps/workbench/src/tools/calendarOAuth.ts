@@ -9,6 +9,7 @@ type Options = {
   clientId: string;
   timeoutMs: number;
   openBrowser: (url: string) => Promise<void>;
+  identityOnly?: boolean;
   verifyExchange?: (result: unknown, nonce: string) => Promise<string>;
   exchange: (endpoint: string, body: URLSearchParams, signal: AbortSignal) => Promise<unknown>;
 };
@@ -21,7 +22,8 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
     options.timeoutMs < 1 ||
     options.timeoutMs > 300_000 ||
     typeof options.openBrowser !== 'function' ||
-    typeof options.exchange !== 'function'
+    typeof options.exchange !== 'function' ||
+    (options.identityOnly === true && typeof options.verifyExchange !== 'function')
   ) {
     throw new Error('invalid OAuth configuration');
   }
@@ -46,7 +48,11 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
       client_id: options.clientId,
       redirect_uri: redirect,
       response_type: 'code',
-      scope: options.verifyExchange ? `openid ${GOOGLE_CALENDAR_SCOPE}` : GOOGLE_CALENDAR_SCOPE,
+      scope: options.identityOnly
+        ? 'openid email'
+        : options.verifyExchange
+          ? `openid ${GOOGLE_CALENDAR_SCOPE}`
+          : GOOGLE_CALENDAR_SCOPE,
       ...(options.verifyExchange ? { nonce } : {}),
       state,
       code_challenge: challenge,

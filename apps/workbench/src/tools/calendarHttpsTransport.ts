@@ -1,6 +1,7 @@
 import https from 'node:https';
 import type { JSONWebKeySet } from 'jose';
 import { verifyIsolatedExchange } from './calendarOidc.js';
+import { verifyTestIdentity } from './calendarIdentity.js';
 
 const TOKEN = 'https://oauth2.googleapis.com/token';
 const KEYS = 'https://www.googleapis.com/oauth2/v3/certs';
@@ -102,6 +103,11 @@ export function createTestGoogleHttpsTransport(options: Options) {
       tokenStarted = true;
       responseGrant = await request(TOKEN, 'POST', body);
       return structuredClone(responseGrant);
+    },
+    async identify(expectedEmail: string, nonce: string): Promise<string> {
+      if (!responseGrant || verifiedToken) throw new Error('grant rejected');
+      const keys = (await request(KEYS, 'GET')) as JSONWebKeySet;
+      return verifyTestIdentity({ keys, clientId, nonce, expectedEmail, response: responseGrant });
     },
     async verify(subject: string, nonce: string): Promise<void> {
       if (!allowed.has(subject) || !responseGrant || verifiedToken)

@@ -174,4 +174,28 @@ describe('NOR-258 AC-25 bounded OAuth cleanup', () => {
     ).rejects.toThrow();
     expect(exchange).not.toHaveBeenCalled();
   });
+  it('NOR-258 AC-32 identity mode sends only identity scope and the per-run nonce', async () => {
+    let nonce = '';
+    const token = await authorizeTestCalendar({
+      clientId,
+      timeoutMs: 1000,
+      identityOnly: true,
+      exchange: async () => ({ fixture: true }),
+      verifyExchange: async (_result, receivedNonce) => {
+        expect(receivedNonce).toBe(nonce);
+        return 'fixture-subject';
+      },
+      openBrowser: async (value) => {
+        const url = new URL(value);
+        nonce = url.searchParams.get('nonce') ?? '';
+        expect(nonce).not.toBe('');
+        expect(url.searchParams.get('scope')).toBe('openid email');
+        const redirect = new URL(url.searchParams.get('redirect_uri') ?? '');
+        redirect.searchParams.set('state', url.searchParams.get('state') ?? '');
+        redirect.searchParams.set('code', 'fixture-code');
+        await callback(redirect.toString());
+      },
+    });
+    expect(token).toBe('fixture-subject');
+  });
 });
