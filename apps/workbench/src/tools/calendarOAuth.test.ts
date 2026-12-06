@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { get } from 'node:http';
+import { get, request } from 'node:http';
+import { connect } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
 import { authorizeTestCalendar } from './calendarOAuth.js';
 
@@ -87,6 +88,89 @@ describe('NOR-258 AC-23 AC-24 isolated desktop OAuth', () => {
     const exchange = vi.fn();
     await expect(
       authorizeTestCalendar({ clientId, timeoutMs: 30, exchange, openBrowser: async () => {} }),
+    ).rejects.toThrow();
+    expect(exchange).not.toHaveBeenCalled();
+  });
+});
+
+describe('NOR-258 AC-25 bounded OAuth cleanup', () => {
+  it('aborts a stalled exchange and settles within the timeout', async () => {
+    let signal: AbortSignal | undefined;
+    const pending = authorizeTestCalendar({
+      clientId,
+      timeoutMs: 80,
+      exchange: async (...args: unknown[]) => {
+        signal = args[2] as AbortSignal;
+        return new Promise(() => {});
+      },
+      openBrowser: async (value) => {
+        const url = new URL(value);
+        const redirect = new URL(url.searchParams.get('redirect_uri') ?? '');
+        redirect.searchParams.set('state', url.searchParams.get('state') ?? '');
+        redirect.searchParams.set('code', 'synthetic');
+        await callback(redirect.toString());
+      },
+    });
+    const outcome = await Promise.race([
+      pending.then(
+        () => 'resolved',
+        () => 'rejected',
+      ),
+      new Promise<string>((r) => setTimeout(() => r('hung'), 400)),
+    ]);
+    expect(outcome).toBe('rejected');
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('closes an idle loopback connection on timeout', async () => {
+    let closed = false;
+    await expect(
+      authorizeTestCalendar({
+        clientId,
+        timeoutMs: 100,
+        exchange: vi.fn(),
+        openBrowser: async (value) => {
+          const url = new URL(value);
+          const redirect = new URL(url.searchParams.get('redirect_uri') ?? '');
+          const socket = connect(Number(redirect.port), '127.0.0.1');
+          socket.on('close', () => {
+            closed = true;
+          });
+          await new Promise<void>((resolve) => socket.once('connect', resolve));
+        },
+      }),
+    ).rejects.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(closed).toBe(true);
+  });
+
+  it('rejects an absolute-form callback target', async () => {
+    const exchange = vi.fn();
+    await expect(
+      authorizeTestCalendar({
+        clientId,
+        timeoutMs: 1000,
+        exchange,
+        openBrowser: async (value) => {
+          const url = new URL(value);
+          const redirect = new URL(url.searchParams.get('redirect_uri') ?? '');
+          const path =
+            'http://example.invalid/callback?state=' +
+            encodeURIComponent(url.searchParams.get('state') ?? '') +
+            '&code=synthetic';
+          await new Promise<void>((resolve, reject) => {
+            const req = request(
+              { host: '127.0.0.1', port: Number(redirect.port), path },
+              (response) => {
+                response.resume();
+                response.on('end', resolve);
+              },
+            );
+            req.on('error', reject);
+            req.end();
+          });
+        },
+      }),
     ).rejects.toThrow();
     expect(exchange).not.toHaveBeenCalled();
   });
