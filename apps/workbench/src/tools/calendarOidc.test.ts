@@ -22,11 +22,11 @@ async function response(
     ...claims,
   })
     .setProtectedHeader({ alg: 'RS256', kid: 'synthetic' })
-    .setIssuer('https://accounts.google.com')
-    .setAudience(clientId)
+    .setIssuer(typeof claims.iss === 'string' ? claims.iss : 'https://accounts.google.com')
+    .setAudience(typeof claims.aud === 'string' ? claims.aud : clientId)
     .setSubject('isolated-subject')
-    .setIssuedAt()
-    .setExpirationTime('2m')
+    .setIssuedAt(typeof claims.iat === 'number' ? claims.iat : Math.floor(Date.now() / 1000))
+    .setExpirationTime(typeof claims.exp === 'number' ? claims.exp : '2m')
     .sign(privateKey);
   return {
     id_token: jwt,
@@ -54,6 +54,10 @@ describe('NOR-258 AC-27 signed isolated OIDC exchange', () => {
   });
   it.each([
     ['nonce', { nonce: 'wrong' }, {}],
+    ['issuer', { iss: 'https://example.invalid' }, {}],
+    ['audience', { aud: 'other-client' }, {}],
+    ['expired', { exp: 1 }, {}],
+    ['future issued at', { iat: 4102444800 }, {}],
     ['at_hash', { at_hash: 'wrong' }, {}],
     ['scope', {}, { scope: scope + ' https://www.googleapis.com/auth/calendar' }],
     ['access token', {}, { access_token: 'different' }],
