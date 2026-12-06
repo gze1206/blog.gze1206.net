@@ -39,3 +39,7 @@ pnpm --filter @gze1206/workbench exec tsx src/tools/calendarIdentityCli.ts --con
 이 명령은 `openid email`만 요청하고 시스템 브라우저를 연다. 운영자는 지정한 전용 계정과 동의 화면의 앱·범위를 직접 확인한다. 결과의 `Verified subject`는 검증된 Google 계정의 안정적인 `sub`이며 이후 별도 Calendar 검증 CLI의 명시적인 계정 allowlist 입력으로 전달한다. 이 계정 확인 모드는 Calendar를 생성하거나 조회하지 않고 토큰을 저장하지 않는다. 브라우저 동의, 실제 제공처의 scope 표현과 실계정 성공은 아직 검증하지 않았다.
 
 후속 Calendar 검증에서는 별도의 새 인증 grant에서 앞서 확인한 `sub`와 정확히 일치해야 한다. 전용 캘린더를 이 앱에서 생성한 뒤 합성 시간 지정·종일 CRUD, 재동기화·재시작·충돌과 생성한 항목만의 정리를 검증하는 별도 CLI는 아직 구현되지 않았다.
+
+## 합성 일정 전송 smoke
+
+저장소 루트에서 `pnpm --filter @gze1206/workbench exec tsx src/tools/calendarSyntheticSmokeCli.ts --synthetic`을 실행한다. 임시 작업공간과 메모리 제공처만 사용해 종일·시간 지정 일정의 로컬 생성, 수정, 삭제를 합성 원격에 전송하고 결과와 정리를 확인한다. 인수를 빼거나 다른 인수를 추가하면 실행하지 않는다. 이 명령은 실계정 인증이나 원격에서 로컬로의 수신을 검증하지 않는다.
