@@ -87,3 +87,39 @@ test('NOR-243 AC-2, NOR-243 AC-3, NOR-243 AC-4: 반복 일정을 만들고 회�
   await today.getByRole('button', { name: '일정 열기' }).click();
   await expect(dayList(page, '2026-08-12')).toContainText('주간 회의');
 });
+
+test('GH-208 AC-5: 동기화 충돌의 양쪽 내용을 보고 Google 내용을 선택한다', async ({ page }) => {
+  const id = 'a'.repeat(64);
+  let resolved = false;
+  await page.route('**/api/calendar/conflicts**', async (route) => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({ choice: 'remote' });
+      resolved = true;
+      await route.fulfill({ json: { result: 'resolved' } });
+      return;
+    }
+    const local = {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+      title: '워크벤치 제목',
+      date: '2026-08-12',
+      notes: '',
+      completed: [],
+      exceptions: [],
+    };
+    const remote = { ...local, title: 'Google 제목', notes: 'Google 메모' };
+    await route.fulfill({
+      json: {
+        conflicts: resolved ? [] : [{ id, local, remote }],
+        status: resolved ? 'complete' : 'deferred',
+      },
+    });
+  });
+  await openSchedule(page);
+  const panel = page.getByRole('region', { name: '일정 동기화 충돌' });
+  await expect(panel).toContainText('워크벤치 제목');
+  await expect(panel).toContainText('Google 제목');
+  await expect(panel).toContainText('Google 메모');
+  await panel.getByRole('button', { name: '이 내용 유지' }).nth(1).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole('status')).toContainText('동기화됨');
+});

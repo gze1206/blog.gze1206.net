@@ -14,6 +14,10 @@ import { z } from 'zod';
 import { BLOG_LAYOUT } from '@gze1206/content-contract';
 
 import { isValidTimeZone } from '../core/reviews/calendar.js';
+import {
+  parseGoogleCalendarEnvironment,
+  type GoogleCalendarConfig,
+} from './googleCalendarConfig.js';
 
 /**
  * 서버 설정과 그 검증 (NOR-143, NOR-148).
@@ -51,6 +55,7 @@ const environmentSchema = z.object({
 });
 
 export interface ServerConfig {
+  readonly googleCalendar: GoogleCalendarConfig | null;
   readonly workspaceRoot: string;
   readonly appTimeZone: string;
   /** 공개 블로그 remote. 발행 세션마다 여기서 임시로 clone 한다. */
@@ -82,6 +87,7 @@ export function loadConfig(
   );
 
   return {
+    googleCalendar: parseGoogleCalendarEnvironment(environment),
     workspaceRoot,
     appTimeZone: parsed.APP_TIME_ZONE,
     publicBlogRemote: assertRemote(parsed.PUBLIC_BLOG_REMOTE),

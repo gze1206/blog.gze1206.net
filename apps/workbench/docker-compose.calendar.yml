@@ -1,0 +1,17 @@
+# Optional overlay: supply a private host directory owned by WORKBENCH_UID.
+services:
+  workbench:
+    environment:
+      CALENDAR_SYNC_ENABLED: 'true'
+      CALENDAR_HOME: /run/calendar
+      CALENDAR_SUBJECT_FILE: /run/calendar/subject.txt
+      CALENDAR_CLIENT_ID: '${CALENDAR_CLIENT_ID:?CALENDAR_CLIENT_ID is required}'
+      CALENDAR_PROJECT: '${CALENDAR_PROJECT:?CALENDAR_PROJECT is required}'
+      CALENDAR_INTERVAL_MS: '${CALENDAR_INTERVAL_MS:-300000}'
+    volumes:
+      - type: bind
+        source: '${CALENDAR_PRIVATE_DIR:?CALENDAR_PRIVATE_DIR is required}'
+        target: /run/calendar
+        read_only: true
+        bind:
+          create_host_path: false
