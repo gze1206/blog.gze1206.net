@@ -16,6 +16,8 @@ type Options = {
   timeoutMs: number;
   openBrowser: (url: string) => Promise<void>;
   fetch: typeof fetch;
+  beforeInsert?: () => Promise<void>;
+  afterInsert?: (calendarId: string) => Promise<void>;
 };
 
 /** Offline only: transport authenticity and keys are supplied by the test. */
@@ -126,6 +128,7 @@ export async function createTestSession(options: Options): Promise<GoogleCalenda
     expectedSubject: options.expectedSubject,
     verify: async () => ({ subject: options.expectedSubject, nonce: proofNonce }),
     insert: async (accessToken) => {
+      if (options.beforeInsert) await options.beforeInsert();
       const response = await call(INSERT, {
         method: 'POST',
         headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
@@ -144,6 +147,7 @@ export async function createTestSession(options: Options): Promise<GoogleCalenda
     },
     event: async () => undefined,
   });
+  if (options.afterInsert) await options.afterInsert(calendarId);
   return new GoogleCalendarHttp({
     calendarId,
     timeZone: 'Asia/Seoul',

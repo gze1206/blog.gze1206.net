@@ -43,3 +43,7 @@ pnpm --filter @gze1206/workbench exec tsx src/tools/calendarIdentityCli.ts --con
 ## 합성 일정 전송 smoke
 
 저장소 루트에서 `pnpm --filter @gze1206/workbench exec tsx src/tools/calendarSyntheticSmokeCli.ts --synthetic`을 실행한다. 임시 작업공간과 메모리 제공처만 사용해 종일·시간 지정 일정의 로컬 생성, 수정, 삭제를 합성 원격에 전송하고 결과와 정리를 확인한다. 인수를 빼거나 다른 인수를 추가하면 실행하지 않는다. 이어지는 별도 임시 작업공간에서 원격의 종일·시간 지정 일정 생성·수정·삭제 수신, 초기·증분 cursor, 저장소 재열기, 오프라인 편집과 양쪽 변경 충돌을 확인한다. 충돌 시 양쪽을 보존한 뒤 로컬 선택으로 해소해 합성 원격에 반영한다. 이 명령은 실계정 인증이나 실제 Google 연동을 검증하지 않는다.
+
+## 합성 전용 캘린더 생성 준비 시험
+
+저장소 루트에서 `pnpm --filter @gze1206/workbench exec tsx src/tools/calendarSyntheticProvisionCli.ts --synthetic-provision`을 실행한다. 이 명령은 새 사용자 전용 임시 디렉터리에 합성 subject와 단독 복구 기록을 만들고, 합성 서명 grant를 검증한 뒤 합성 보조 캘린더 생성만 한 번 시도한다. 출력한 evidence 경로는 합성 기록이며, 생성 결과가 불확실하면 상태 `creating`을 남긴다. 이 명령은 실제 OAuth, Google Calendar, 일정 CRUD 또는 실계정용 준비 상태를 검증하지 않는다.

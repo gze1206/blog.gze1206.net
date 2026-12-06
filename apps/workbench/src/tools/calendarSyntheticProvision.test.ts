@@ -11,6 +11,7 @@ describe('NOR-258 AC-38 synthetic provision entry', () => {
   it.each([
     ['valid', 'created', 1],
     ['mismatch', 'prepared', 0],
+    ['scope', 'prepared', 0],
     ['uncertain', 'creating', 1],
   ] as const)('records %s outcome without network', async (mode, status, attempts) => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('unexpected network'));
