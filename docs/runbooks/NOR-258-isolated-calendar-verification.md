@@ -77,6 +77,8 @@ pnpm --filter @gze1206/workbench exec tsx src/tools/calendarProvisionCli.ts --pr
 
 명령은 새 `openid` 및 `calendar.app.created` grant의 서명된 subject가 파일과 같을 때만 생성한다. `$HOME/.workbench-calendar-isolated/` 아래 프로필별 0700 디렉터리와 0600 `evidence.json`을 남긴다. `prepared`는 생성 전 중단, `creating`은 결과가 불확실함, `created`는 응답으로 받은 전용 캘린더 ID가 기록됨을 뜻한다. 동일 프로필은 기록이 존재하는 한 자동 재실행하지 않는다. 불확실한 생성은 추측해 다시 만들거나 삭제하지 말고 기록을 보존해 별도 확인한다. 이 명령은 일정 CRUD 또는 자동 정리를 수행하지 않는다.
 
+브라우저가 열리고 루프백 수신기가 대기 중일 때 `BROWSER_READY`를 출력한다. 같은 Mac에서 동의하며 수신 시작부터 10분이 지나면 대기가 종료된다. 토큰 교환 제한은 별도 2분이다. 실패 시 인증 정보나 응답 내용을 제외한 고정 단계 코드만 출력하며, 시간 초과와 콜백 거부만으로 원인을 단정하지 않는다.
+
 ## 생성 API 계약 확인
 
 [calendars.insert](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/insert)는 `summary`를 필수로 받으며 성공 시 생성된 보조 캘린더 리소스를 반환한다. [Calendars 리소스](https://developers.google.com/workspace/calendar/api/v3/reference/calendars)의 `id`는 문자열이고 `timeZone`은 선택적인 IANA 시간대다. 현재 생성 요청은 `summary`만 보내므로 캘린더의 기본 시간대는 명시되지 않는다. 시간대가 중요한 후속 일정 smoke는 별도로 시간대를 지정하고 응답을 검증해야 한다. 현재 ID 검증은 전형적인 보조 캘린더 ID 형식을 허용하지만 공식 문서는 ID의 허용 문자 집합을 보장하지 않으므로, 다른 유효한 형식이 반환되면 기록은 불확실 상태로 보존하고 재생성하지 않는다.

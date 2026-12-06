@@ -5,6 +5,20 @@ import { GOOGLE_CALENDAR_SCOPE } from '../server/adapters/googleCalendarHttp.js'
 const AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 
+export class OAuthStageError extends Error {
+  constructor(
+    readonly code:
+      | 'BROWSER_OPEN_FAILED'
+      | 'CALLBACK_TIMEOUT'
+      | 'CALLBACK_REJECTED'
+      | 'EXCHANGE_FAILED'
+      | 'EXCHANGE_TIMEOUT'
+      | 'IDENTITY_VERIFICATION_FAILED',
+  ) {
+    super(code);
+  }
+}
+
 type Options = {
   clientId: string;
   timeoutMs: number;
@@ -66,14 +80,14 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
     }).toString();
     const code = await new Promise<string>((resolve, reject) => {
       let settled = false;
-      const fail = () => {
+      const fail = (code: OAuthStageError['code'] = 'CALLBACK_REJECTED') => {
         if (!settled) {
           settled = true;
-          reject(new Error('OAuth authorization failed'));
+          reject(new OAuthStageError(code));
         }
       };
-      timer = setTimeout(fail, options.timeoutMs);
-      server.on('error', fail);
+      timer = setTimeout(() => fail('CALLBACK_TIMEOUT'), options.timeoutMs);
+      server.on('error', () => fail());
       server.on('request', (request, response) => {
         if (settled) {
           response.writeHead(400).end();
@@ -117,7 +131,7 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
         .then(() => {
           if (!settled && server.listening) options.onReady?.();
         })
-        .catch(fail);
+        .catch(() => fail('BROWSER_OPEN_FAILED'));
     });
     if (timer) clearTimeout(timer);
     const body = new URLSearchParams({
@@ -129,12 +143,14 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
     });
     let result: unknown;
     const controller = new AbortController();
+    let timedOut = false;
     try {
       result = await Promise.race([
         Promise.resolve().then(() => options.exchange(TOKEN_ENDPOINT, body, controller.signal)),
         new Promise<never>((_, reject) => {
           timer = setTimeout(
             () => {
+              timedOut = true;
               controller.abort();
               reject(new Error('OAuth exchange failed'));
             },
@@ -143,12 +159,18 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
         }),
       ]);
     } catch {
-      throw new Error('OAuth exchange failed');
+      throw new OAuthStageError(timedOut ? 'EXCHANGE_TIMEOUT' : 'EXCHANGE_FAILED');
     } finally {
       if (timer) clearTimeout(timer);
       controller.abort();
     }
-    if (options.verifyExchange) return await options.verifyExchange(result, nonce);
+    if (options.verifyExchange) {
+      try {
+        return await options.verifyExchange(result, nonce);
+      } catch {
+        throw new OAuthStageError('IDENTITY_VERIFICATION_FAILED');
+      }
+    }
     if (
       !result ||
       typeof result !== 'object' ||
@@ -158,7 +180,7 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
       !('token_type' in result) ||
       result.token_type !== 'Bearer'
     )
-      throw new Error('OAuth exchange failed');
+      throw new OAuthStageError('EXCHANGE_FAILED');
     return result.access_token;
   } finally {
     if (timer) clearTimeout(timer);

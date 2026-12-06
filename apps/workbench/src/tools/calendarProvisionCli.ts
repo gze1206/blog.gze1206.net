@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createTestGoogleHttpsTransport } from './calendarHttpsTransport.js';
 import { runProvisionCommand } from './calendarProvisionCommand.js';
 import { performIsolatedProvision } from './calendarProvision.js';
+import { OAuthStageError } from './calendarOAuth.js';
 
 async function openSystemBrowser(url: string): Promise<void> {
   await new Promise<void>((done, reject) => {
@@ -23,6 +24,8 @@ try {
         repo: resolve(dirname(fileURLToPath(import.meta.url)), '../../../..'),
         home: homedir(),
         openBrowser: openSystemBrowser,
+        onReady: () =>
+          process.stderr.write('BROWSER_READY: complete consent on this Mac within 10 minutes.\n'),
         transport: (clientId, subject) =>
           createTestGoogleHttpsTransport({
             clientId,
@@ -34,7 +37,8 @@ try {
     },
   });
   process.stdout.write('Isolated calendar provision recorded.\n');
-} catch {
+} catch (error) {
+  process.stderr.write(`${error instanceof OAuthStageError ? error.code : 'PROVISION_FAILED'}\n`);
   process.stderr.write(
     'Isolated provision stopped; inspect the private profile record before retrying.\n',
   );

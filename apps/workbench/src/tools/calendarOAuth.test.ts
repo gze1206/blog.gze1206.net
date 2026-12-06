@@ -8,12 +8,45 @@ const clientId = '123-example.apps.googleusercontent.com';
 const scope = 'https://www.googleapis.com/auth/calendar.app.created';
 
 it.each([
-  ['BROWSER_OPEN_FAILED', async () => { throw new Error('private detail'); }],
+  [
+    'BROWSER_OPEN_FAILED',
+    async () => {
+      throw new Error('private detail');
+    },
+  ],
   ['CALLBACK_TIMEOUT', async () => {}],
 ])('NOR-258 AC-39 reports sanitized %s', async (expected, openBrowser) => {
-  await expect(authorizeTestCalendar({ clientId, timeoutMs: 50, openBrowser, exchange: vi.fn() }))
-    .rejects.toThrow(expected);
+  await expect(
+    authorizeTestCalendar({ clientId, timeoutMs: 50, openBrowser, exchange: vi.fn() }),
+  ).rejects.toThrow(expected);
 });
+
+it.each(['EXCHANGE_FAILED', 'EXCHANGE_TIMEOUT', 'IDENTITY_VERIFICATION_FAILED'] as const)(
+  'NOR-258 AC-39 sanitizes %s',
+  async (expected) => {
+    const run = authorizeTestCalendar({
+      clientId,
+      timeoutMs: 1000,
+      exchangeTimeoutMs: 30,
+      openBrowser: async (value) => {
+        const url = new URL(value);
+        const redirect = new URL(url.searchParams.get('redirect_uri') ?? '');
+        redirect.searchParams.set('state', url.searchParams.get('state') ?? '');
+        redirect.searchParams.set('code', 'synthetic');
+        await callback(redirect.toString());
+      },
+      exchange: async () => {
+        if (expected === 'EXCHANGE_TIMEOUT') return new Promise(() => {});
+        if (expected === 'EXCHANGE_FAILED') throw new Error('private detail');
+        return {};
+      },
+      verifyExchange: async () => {
+        throw new Error('private detail');
+      },
+    });
+    await expect(run).rejects.toThrow(expected);
+  },
+);
 function callback(uri: string): Promise<number> {
   return new Promise((resolve, reject) => {
     get(uri, (response) => {

@@ -16,6 +16,7 @@ type Deps = {
   repo: string;
   home: string;
   openBrowser: (url: string) => Promise<void>;
+  onReady?: () => void;
   transport: (clientId: string, subject: string) => Transport;
 };
 
@@ -77,7 +78,9 @@ export async function performIsolatedProvision(args: readonly string[], deps: De
   const transport = deps.transport(config.clientId, subject);
   await authorizeTestCalendar({
     clientId: config.clientId,
-    timeoutMs: 120000,
+    timeoutMs: 600000,
+    exchangeTimeoutMs: 120000,
+    ...(deps.onReady ? { onReady: deps.onReady } : {}),
     openBrowser: deps.openBrowser,
     exchange: async (_endpoint, body) => {
       body.set('client_secret', config.clientSecret);
