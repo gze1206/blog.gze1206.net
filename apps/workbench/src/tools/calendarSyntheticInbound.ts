@@ -7,6 +7,7 @@ import { createCalendarTestRuntime } from '../server/testing/calendarRuntime.js'
 
 export async function runSyntheticInboundSmoke(): Promise<{
   inbound: number;
+  incrementalItems: number;
   reopened: boolean;
   conflict: string;
   remaining: number;
@@ -14,6 +15,8 @@ export async function runSyntheticInboundSmoke(): Promise<{
   const root = await mkdtemp(join(tmpdir(), 'workbench-inbound-smoke-'));
   const events = new Map<string, Record<string, unknown>>();
   const tracked = new Set<string>();
+  const changes = new Map<string, number>();
+  const pageCounts: number[] = [];
   const seenTokens: Array<string | null> = [];
   let version = 0;
   let nextId = 0;
@@ -21,11 +24,13 @@ export async function runSyntheticInboundSmoke(): Promise<{
   const add = (id: string, event: Record<string, unknown>) => {
     tracked.add(id);
     events.set(id, { id, ...event, etag: tag() });
+    changes.set(id, version);
   };
   const change = (id: string, title: string) => {
     const value = events.get(id);
     if (!value || !tracked.has(id)) throw new Error('synthetic record missing');
     events.set(id, { ...value, summary: title, etag: tag() });
+    changes.set(id, version);
   };
   try {
     const options = {
@@ -49,8 +54,17 @@ export async function runSyntheticInboundSmoke(): Promise<{
           throw new Error('invalid synthetic request');
         const method = init?.method ?? 'GET';
         if (method === 'GET' && url.pathname === base) {
-          seenTokens.push(url.searchParams.get('syncToken'));
-          return Response.json({ items: [...events.values()], nextSyncToken: `cursor-${version}` });
+          const cursor = url.searchParams.get('syncToken');
+          seenTokens.push(cursor);
+          const match = cursor === null ? null : /^cursor-(\d+)$/u.exec(cursor);
+          if (cursor !== null && (!match || Number(match[1]) > version))
+            return new Response(null, { status: 410 });
+          const since = match ? Number(match[1]) : -1;
+          const items = [...events.entries()]
+            .filter(([id]) => (changes.get(id) ?? 0) > since)
+            .map(([, value]) => value);
+          pageCounts.push(items.length);
+          return Response.json({ items, nextSyncToken: `cursor-${version}` });
         }
         const id = url.pathname.slice(base.length + 1);
         const previous = events.get(id);
@@ -67,6 +81,7 @@ export async function runSyntheticInboundSmoke(): Promise<{
           if (body.location === null) delete body.location;
           const updated = { ...previous, ...body, etag: tag() };
           events.set(id, updated);
+          changes.set(id, version);
           return Response.json(updated);
         }
         return new Response(null, { status: 405 });
@@ -92,6 +107,12 @@ export async function runSyntheticInboundSmoke(): Promise<{
       throw new Error('synthetic import failed');
     runtime = await createCalendarTestRuntime(options);
     change('fixture-allday', 'Synthetic all-day updated');
+    if (
+      (await runtime.sync()) !== 'synced' ||
+      pageCounts[1] !== 1 ||
+      (await reopenedStore.read(timed.id))?.title !== 'Synthetic inbound timed'
+    )
+      throw new Error('synthetic delta failed');
     change('fixture-timed', 'Synthetic timed updated');
     if ((await runtime.sync()) !== 'synced') throw new Error('synthetic incremental sync failed');
     if (
@@ -143,7 +164,10 @@ export async function runSyntheticInboundSmoke(): Promise<{
       history.remote?.title !== 'Synthetic remote conflict'
     )
       throw new Error('synthetic conflict history missing');
-    for (const id of tracked) events.set(id, { id, status: 'cancelled' });
+    for (const id of tracked) {
+      events.set(id, { id, status: 'cancelled' });
+      changes.set(id, ++version);
+    }
     if ((await runtime.sync()) !== 'synced') throw new Error('synthetic deletion sync failed');
     if (
       (await reopenedStore.read(allDay.id)) !== null ||
@@ -151,7 +175,13 @@ export async function runSyntheticInboundSmoke(): Promise<{
     )
       throw new Error('synthetic deletion missing');
     for (const id of tracked) events.delete(id);
-    return { inbound: 2, reopened: true, conflict: 'local', remaining: events.size };
+    return {
+      inbound: 2,
+      incrementalItems: pageCounts[1] ?? 0,
+      reopened: true,
+      conflict: 'local',
+      remaining: events.size,
+    };
   } finally {
     for (const id of tracked) events.delete(id);
     await rm(root, { recursive: true, force: true });
