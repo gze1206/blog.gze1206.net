@@ -9,6 +9,7 @@ type Options = {
   clientId: string;
   timeoutMs: number;
   openBrowser: (url: string) => Promise<void>;
+  verifyExchange?: (result: unknown, nonce: string) => Promise<string>;
   exchange: (endpoint: string, body: URLSearchParams, signal: AbortSignal) => Promise<unknown>;
 };
 
@@ -25,6 +26,7 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
     throw new Error('invalid OAuth configuration');
   }
   const state = randomBytes(32).toString('base64url');
+  const nonce = randomBytes(32).toString('base64url');
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const server = createServer();
@@ -44,7 +46,8 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
       client_id: options.clientId,
       redirect_uri: redirect,
       response_type: 'code',
-      scope: GOOGLE_CALENDAR_SCOPE,
+      scope: options.verifyExchange ? `openid ${GOOGLE_CALENDAR_SCOPE}` : GOOGLE_CALENDAR_SCOPE,
+      ...(options.verifyExchange ? { nonce } : {}),
       state,
       code_challenge: challenge,
       code_challenge_method: 'S256',
@@ -127,6 +130,7 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
       if (timer) clearTimeout(timer);
       controller.abort();
     }
+    if (options.verifyExchange) return await options.verifyExchange(result, nonce);
     if (
       !result ||
       typeof result !== 'object' ||

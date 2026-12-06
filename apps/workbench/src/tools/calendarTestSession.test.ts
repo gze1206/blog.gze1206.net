@@ -40,6 +40,10 @@ describe('NOR-258 AC-28 synthetic connected session', () => {
         return Response.json({ keys: [jwk] });
       if (url === 'https://www.googleapis.com/calendar/v3/calendars')
         return Response.json({ id: 'dedicated-id' });
+      if (url.startsWith('https://www.googleapis.com/calendar/v3/calendars/dedicated-id/events?')) {
+        expect(new Headers(init?.headers).get('authorization')).toBe('Bearer fixture-token');
+        return Response.json({ items: [], nextSyncToken: 'fixture-cursor' });
+      }
       throw new Error('unexpected request');
     });
     const run = createTestSession({
@@ -64,8 +68,11 @@ describe('NOR-258 AC-28 synthetic connected session', () => {
         });
       },
     });
-    if (valid) await expect(run).resolves.toMatchObject({ calendarId: 'dedicated-id' });
-    else await expect(run).rejects.toThrow();
+    if (valid) {
+      const session = await run;
+      expect(session.calendarId).toBe('dedicated-id');
+      await expect(session.list(null, null)).resolves.toMatchObject({ items: [] });
+    } else await expect(run).rejects.toThrow();
     const calledInsert = transport.mock.calls.some(
       ([url]) => url === 'https://www.googleapis.com/calendar/v3/calendars',
     );
