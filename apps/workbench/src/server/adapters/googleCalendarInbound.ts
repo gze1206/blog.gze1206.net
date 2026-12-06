@@ -1,11 +1,25 @@
 import { stableRemoteId } from '../../core/calendarSync/model.js';
 import { CursorExpiredError } from '../../core/calendarSync/remote.js';
 import { validateEventInput, type ScheduleEventInput } from '../../core/schedule/event.js';
-import { GoogleCalendarError, type GoogleCalendarHttp } from './googleCalendarHttp.js';
+import {
+  GoogleCalendarError,
+  type GoogleCalendarHttp,
+  type ShapeReason,
+} from './googleCalendarHttp.js';
 import type { UnifiedScheduleStore } from './unifiedScheduleStore.js';
 
 type Item = Awaited<ReturnType<GoogleCalendarHttp['get']>>;
-class Deferred extends Error {}
+export type InboundDeferral =
+  | `SHAPE_LIST_${ShapeReason}`
+  | `SHAPE_GET_${ShapeReason}`
+  | 'REMOTE_UNCONFIRMED'
+  | 'INVALID_PAGES'
+  | 'STORE_CONFLICT';
+class Deferred extends Error {
+  constructor(readonly reason: InboundDeferral = 'STORE_CONFLICT') {
+    super();
+  }
+}
 
 function base(event: ScheduleEventInput): string {
   return JSON.stringify({
@@ -24,6 +38,7 @@ export async function syncGoogleInbound(
   store: UnifiedScheduleStore,
   provider: GoogleCalendarHttp,
   createId: () => string,
+  onDeferred?: (reason: InboundDeferral) => void,
 ): Promise<'synced' | 'deferred'> {
   const calendarId = provider.calendarId;
   const previous = await store.getGoogleCursor(calendarId);
@@ -35,15 +50,17 @@ export async function syncGoogleInbound(
       const response = await provider.list(token, page);
       for (const item of response.items) {
         const prior = items.get(item.id);
-        if (prior && JSON.stringify(prior) !== JSON.stringify(item)) throw new Deferred();
+        if (prior && JSON.stringify(prior) !== JSON.stringify(item))
+          throw new Deferred('INVALID_PAGES');
         items.set(item.id, item);
-        if (items.size > 10000) throw new Deferred();
+        if (items.size > 10000) throw new Deferred('INVALID_PAGES');
       }
       if (response.nextPageToken === undefined) {
-        if (!response.nextSyncToken) throw new Deferred();
+        if (!response.nextSyncToken) throw new Deferred('INVALID_PAGES');
         return { items: [...items.values()], cursor: response.nextSyncToken };
       }
-      if (seen.has(response.nextPageToken) || seen.size >= 1000) throw new Deferred();
+      if (seen.has(response.nextPageToken) || seen.size >= 1000)
+        throw new Deferred('INVALID_PAGES');
       seen.add(response.nextPageToken);
       page = response.nextPageToken;
     }
@@ -62,7 +79,7 @@ export async function syncGoogleInbound(
     const missing = new Set<string>();
     const verified: Item[] = [];
     for (const item of result.items) {
-      if (item.kind === 'unsupported') throw new Deferred();
+      if (item.kind === 'unsupported') throw new Deferred(`SHAPE_LIST_${item.reason}`);
       let latest: Item;
       try {
         latest = await provider.get(item.id);
@@ -71,10 +88,11 @@ export async function syncGoogleInbound(
           error instanceof GoogleCalendarError &&
           (error.kind === 'not_found' || error.kind === 'gone')
         )
-          throw new Deferred();
+          throw new Deferred('REMOTE_UNCONFIRMED');
         throw error;
       }
-      if (JSON.stringify(item) !== JSON.stringify(latest)) throw new Deferred();
+      if (latest.kind === 'unsupported') throw new Deferred(`SHAPE_GET_${latest.reason}`);
+      if (JSON.stringify(item) !== JSON.stringify(latest)) throw new Deferred('REMOTE_UNCONFIRMED');
       verified.push(latest);
     }
     if (bindingsBefore) {
@@ -84,7 +102,7 @@ export async function syncGoogleInbound(
           continue;
         try {
           const latest = await provider.get(binding.remoteId);
-          if (latest.kind === 'unsupported') throw new Deferred();
+          if (latest.kind === 'unsupported') throw new Deferred(`SHAPE_GET_${latest.reason}`);
           verified.push(latest);
         } catch (error) {
           if (
@@ -226,7 +244,10 @@ export async function syncGoogleInbound(
     });
     return 'synced';
   } catch (error) {
-    if (error instanceof Deferred) return 'deferred';
+    if (error instanceof Deferred) {
+      onDeferred?.(error.reason);
+      return 'deferred';
+    }
     throw error;
   }
 }

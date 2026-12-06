@@ -45,7 +45,111 @@ function callAt(fetch: ReturnType<typeof setup>['fetch'], index: number) {
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers });
 
+it('classifies rejection predicates with fixed reasons', async () => {
+  const variants = [
+    [{ ...item, recurrence: ['RRULE:FREQ=DAILY'] }, 'RECURRENCE'],
+    [{ ...item, status: 'tentative' }, 'STATUS'],
+    [{ ...item, transparency: 'transparent' }, 'SEMANTICS'],
+    [{ ...item, eventType: 'focusTime' }, 'EVENT_TYPE'],
+    [{ ...item, etag: 'invalid' }, 'VERSION'],
+    [
+      { ...item, start: { dateTime: '2026-12-01T00:00:00Z', timeZone: 'Invalid/Zone' } },
+      'TIME_ZONE',
+    ],
+    [{ ...item, start: { dateTime: '2026-12-01T00:00:00Z', extra: true } }, 'ENDPOINT'],
+    [{ ...item, start: { dateTime: '2026-12-01T00:00:01Z' } }, 'TIME_VALUE'],
+    [{ ...item, summary: undefined }, 'PROJECTION'],
+    [{ ...item, summary: ' meeting ' }, 'TEXT_NORMALIZATION'],
+    [{ ...item, start: { date: '2026-12-01' } }, 'TIME_FORM'],
+    [{ ...item, start: { date: '2026-12-01' }, end: { date: '2026-12-01' } }, 'DATE_RANGE'],
+    [{ ...item, summary: '' }, 'DOMAIN_VALIDATION'],
+  ] as const;
+  const test = setup([json({ items: variants.map(([value]) => value), nextSyncToken: 'cursor' })]);
+  expect(
+    (await test.adapter.list(null, null)).items.map(
+      (entry) => entry.kind === 'unsupported' && entry.reason,
+    ),
+  ).toEqual(variants.map(([, reason]) => reason));
+});
+
 describe('NOR-258 Google Calendar HTTP adapter', () => {
+  it('preserves date-only bounds across valid zones while rejecting invalid ranges and shapes', async () => {
+    const bounds = (startZone: string, endZone: string) => ({
+      ...item,
+      start: { date: '2026-12-01', timeZone: startZone },
+      end: { date: '2026-12-03', timeZone: endZone },
+    });
+    const values = [
+      bounds('Asia/Seoul', 'America/Los_Angeles'),
+      bounds('Europe/London', 'Asia/Tokyo'),
+      bounds('Invalid/Zone', 'Asia/Tokyo'),
+      {
+        ...bounds('Asia/Seoul', 'Asia/Tokyo'),
+        end: { date: '2026-12-01', timeZone: 'Asia/Tokyo' },
+      },
+      {
+        ...bounds('Asia/Seoul', 'Asia/Tokyo'),
+        end: { dateTime: '2026-12-03T00:00:00Z', timeZone: 'UTC' },
+      },
+      {
+        ...bounds('Asia/Seoul', 'Asia/Tokyo'),
+        start: { date: '2026-12-01', dateTime: '2026-12-01T00:00:00Z', timeZone: 'Asia/Seoul' },
+      },
+    ];
+    const adapter = new GoogleCalendarHttp({
+      calendarId: 'dedicated-test',
+      accessToken: async () => 'fixture',
+      timeZone: 'UTC',
+      fetch: async () => json({ items: values, nextSyncToken: 'cursor' }),
+    });
+    const result = (await adapter.list(null, null)).items;
+    for (const event of result.slice(0, 2))
+      expect(event).toMatchObject({
+        kind: 'event',
+        event: { date: '2026-12-01', endDate: '2026-12-02' },
+      });
+    expect(result.slice(2).map((entry) => entry.kind)).toEqual([
+      'unsupported',
+      'unsupported',
+      'unsupported',
+      'unsupported',
+    ]);
+  });
+  it('preserves timed instants and all-day dates with documented zone forms', async () => {
+    const adapter = new GoogleCalendarHttp({
+      calendarId: 'dedicated-test',
+      accessToken: async () => 'fixture',
+      timeZone: 'UTC',
+      fetch: async () =>
+        json({
+          items: [
+            {
+              ...item,
+              start: { dateTime: '2026-12-03T19:00:00+09:00', timeZone: 'Asia/Seoul' },
+              end: { dateTime: '2026-12-03T20:00:00+09:00', timeZone: 'Asia/Seoul' },
+            },
+            {
+              ...item,
+              start: { date: '2026-12-01', timeZone: 'Etc/UTC' },
+              end: { date: '2026-12-03', timeZone: 'Etc/UTC' },
+            },
+            { ...item, start: { dateTime: '2026-12-03T10:00:00', timeZone: 'Asia/Seoul' } },
+            { ...item, start: { dateTime: '2026-12-03T10:00:00Z', timeZone: 'Invalid/Zone' } },
+          ],
+          nextSyncToken: 'cursor',
+        }),
+    });
+    const values = (await adapter.list(null, null)).items;
+    expect(values[0]).toMatchObject({
+      kind: 'event',
+      event: { date: '2026-12-03', time: '10:00', endTime: '11:00' },
+    });
+    expect(values[1]).toMatchObject({
+      kind: 'event',
+      event: { date: '2026-12-01', endDate: '2026-12-02' },
+    });
+    expect(values.slice(2).map((value) => value.kind)).toEqual(['unsupported', 'unsupported']);
+  });
   it('NOR-258 AC-13: rejects unsafe calendar identities and never follows redirects', async () => {
     const fetch = vi.fn();
     for (const calendarId of ['primary', '../evil', '', 'x/y'])
@@ -234,7 +338,7 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
     ]);
     expect((await test.adapter.list(null, null)).items[0]).toMatchObject({ kind: 'unsupported' });
   });
-  it('NOR-258 AC-17: handles explicit matching Google time zones and quarantines different zones', async () => {
+  it('NOR-258 AC-17: handles explicit offsets with valid time zones', async () => {
     const endpoints = {
       start: { dateTime: '2026-12-01T09:00:00+09:00', timeZone: 'Asia/Seoul' },
       end: { dateTime: '2026-12-01T10:00:00+09:00', timeZone: 'Asia/Seoul' },
@@ -249,7 +353,7 @@ describe('NOR-258 Google Calendar HTTP adapter', () => {
       }),
     ]);
     const result = await test.adapter.list(null, null);
-    expect(result.items.map((entry) => entry.kind)).toEqual(['event', 'unsupported']);
+    expect(result.items.map((entry) => entry.kind)).toEqual(['event', 'event']);
   });
   it('NOR-258 AC-15: successful create checks its marker and owned fields', async () => {
     const eventId = '303141525a334e44454b54535634525246465136394735464156';

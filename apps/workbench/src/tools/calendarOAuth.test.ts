@@ -199,3 +199,62 @@ describe('NOR-258 AC-25 bounded OAuth cleanup', () => {
     expect(token).toBe('fixture-subject');
   });
 });
+
+it('does not signal ready after a delayed browser handoff outlives the callback', async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const ready = vi.fn();
+  const result = authorizeTestCalendar({
+    clientId,
+    timeoutMs: 1000,
+    onReady: ready,
+    exchange: async () => ({ access_token: 'synthetic-token', token_type: 'Bearer' }),
+    openBrowser: async (value) => {
+      const url = new URL(value);
+      const redirect = new URL(url.searchParams.get('redirect_uri') ?? '');
+      redirect.searchParams.set('state', url.searchParams.get('state') ?? '');
+      redirect.searchParams.set('code', 'synthetic-code');
+      await callback(redirect.toString());
+      await gate;
+    },
+  });
+  await expect(result).resolves.toBe('synthetic-token');
+  release();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect(ready).not.toHaveBeenCalled();
+});
+
+it('does not signal ready after a delayed browser handoff outlives timeout', async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const ready = vi.fn();
+  const result = authorizeTestCalendar({
+    clientId,
+    timeoutMs: 20,
+    onReady: ready,
+    openBrowser: async () => gate,
+    exchange: vi.fn(),
+  });
+  await expect(result).rejects.toThrow();
+  release();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect(ready).not.toHaveBeenCalled();
+});
+
+it('signals ready while the listener is active after handoff', async () => {
+  const ready = vi.fn();
+  await expect(
+    authorizeTestCalendar({
+      clientId,
+      timeoutMs: 20,
+      onReady: ready,
+      openBrowser: async () => {},
+      exchange: vi.fn(),
+    }),
+  ).rejects.toThrow();
+  expect(ready).toHaveBeenCalledTimes(1);
+});

@@ -1,6 +1,6 @@
 # NOR-258 격리 Google Calendar 검증 준비
 
-상태: 실제 통합 검증 미실행. 계정 확인 CLI는 명시적으로 실행할 때만 인증을 시작하며 Calendar를 호출하지 않는다. 일반 서버나 운영 동기화는 활성화하지 않는다.
+상태: 격리 캘린더에서 합성 일정 두 건의 실제 발신과 수신 smoke를 각각 한 번 확인했다. 일반 서버나 운영 동기화는 활성화하지 않는다.
 
 ## 준비 조건
 
@@ -80,3 +80,17 @@ pnpm --filter @gze1206/workbench exec tsx src/tools/calendarProvisionCli.ts --pr
 ## 생성 API 계약 확인
 
 [calendars.insert](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/insert)는 `summary`를 필수로 받으며 성공 시 생성된 보조 캘린더 리소스를 반환한다. [Calendars 리소스](https://developers.google.com/workspace/calendar/api/v3/reference/calendars)의 `id`는 문자열이고 `timeZone`은 선택적인 IANA 시간대다. 현재 생성 요청은 `summary`만 보내므로 캘린더의 기본 시간대는 명시되지 않는다. 시간대가 중요한 후속 일정 smoke는 별도로 시간대를 지정하고 응답을 검증해야 한다. 현재 ID 검증은 전형적인 보조 캘린더 ID 형식을 허용하지만 공식 문서는 ID의 허용 문자 집합을 보장하지 않으므로, 다른 유효한 형식이 반환되면 기록은 불확실 상태로 보존하고 재생성하지 않는다.
+
+## 격리 캘린더 읽기 전용 확인
+
+보조 캘린더 생성 기록이 `created`인 경우, 같은 로컬 변수와 subject 파일 경로를 사용한다. 이 명령은 새 `openid email calendar.app.created` grant에서 서명된 이메일과 subject를 모두 확인하고 기록된 캘린더의 목록 건수만 출력한다. 캘린더 ID나 일정 내용을 입력하거나 출력하지 않으며 Calendar 쓰기와 정리는 수행하지 않는다. 아래 실계정 명령은 독립 검수 전 실행하지 않는다.
+
+```zsh
+pnpm --filter @gze1206/workbench exec tsx src/tools/calendarReadOnlyCli.ts --read-only --credentials "$CALENDAR_TEST_FILE" --client-id "$CALENDAR_TEST_CLIENT" --project "$CALENDAR_TEST_PROJECT" --email "$CALENDAR_TEST_EMAIL" --subject-file "$CALENDAR_TEST_SUBJECT_FILE"
+```
+
+기본 실행과 다른 인수는 인증 전에 거부한다. 전체 목록 페이지의 제한 시간은 인증 완료 후 120초이며 제한을 넘기면 진행 중인 요청을 취소하고 부분 건수를 출력하지 않는다. 범위 불일치, 서명 오류, 계정 불일치, 미완료 생성 기록 또는 목록 조회 실패는 실패로 처리하며 토큰을 저장하지 않는다. 실제 제공처의 응답, 이벤트 수정 및 정리는 아직 이 명령의 검증 범위가 아니다.
+
+## 격리 실행 결과
+
+2026-12-06 격리 캘린더와 임시 작업공간에서 시간 지정 및 종일 합성 일정 두 건의 실제 발신을 확인했다. 별도 수신 실행에서도 두 건의 생성·수정·삭제 수신을 확인했고 최종 원장은 두 건 모두 `removed`였다. 오프라인 편집과 양쪽 변경 충돌은 메모리 합성 제공처에서만 검증했으며 실제 Google에서 검증하지 않았다. 인증 대기는 최대 10분이며 토큰 교환은 별도 제한을 적용한다. 수신 진단은 단계와 허용된 사유만 출력한다.

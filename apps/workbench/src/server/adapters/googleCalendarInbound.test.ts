@@ -43,9 +43,16 @@ it('NOR-258 AC-22: a stale cancellation contradicted by a fresh GET cannot delet
     });
     expect(await syncGoogleInbound(store, provider, () => ID)).toBe('synced');
     cancelled = true;
-    expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => ID2)).toBe(
-      'deferred',
-    );
+    const reasons: string[] = [];
+    expect(
+      await syncGoogleInbound(
+        new UnifiedScheduleStore(root),
+        provider,
+        () => ID2,
+        (reason) => reasons.push(reason),
+      ),
+    ).toBe('deferred');
+    expect(reasons).toEqual(['REMOTE_UNCONFIRMED']);
     expect(await store.getGoogleCursor('dedicated-test')).toBe('first');
     expect(await store.read(ID)).toMatchObject({ title: 'one' });
   } finally {
@@ -99,9 +106,16 @@ it('NOR-258 AC-22: a local edit blocks a whole fetched batch and leaves its curs
       ).status,
     ).toBe(200);
     changed = true;
-    expect(await syncGoogleInbound(new UnifiedScheduleStore(root), provider, () => ID2)).toBe(
-      'deferred',
-    );
+    const reasons: string[] = [];
+    expect(
+      await syncGoogleInbound(
+        new UnifiedScheduleStore(root),
+        provider,
+        () => ID2,
+        (reason) => reasons.push(reason),
+      ),
+    ).toBe('deferred');
+    expect(reasons).toEqual(['STORE_CONFLICT']);
     expect(await store.getGoogleCursor('dedicated-test')).toBe('first');
     expect(await store.read(ID)).toMatchObject({ title: 'local edit' });
     expect(await store.read(ID2)).toBeNull();
@@ -511,6 +525,88 @@ it('NOR-258 AC-22: staged missing status rolls back with a conflicting full sync
     expect(await restarted.getGoogleCursor('dedicated-test')).toBe('first');
     expect((await restarted.listGoogleBindings('dedicated-test'))[0]?.missing).toBeUndefined();
     expect(await restarted.read(ID2)).toMatchObject({ title: 'local edit' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('classifies documented normal metadata and reports unsupported shapes without exposing values', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'google-inbound-diagnostic-'));
+  try {
+    const store = new UnifiedScheduleStore(root);
+    await store.migrate();
+    const normal = {
+      id: 'synthetic',
+      etag: '"version"',
+      status: 'confirmed',
+      kind: 'calendar#event',
+      created: '2026-12-01T00:00:00Z',
+      updated: '2026-12-01T00:00:00Z',
+      htmlLink: 'https://example.invalid/',
+      creator: { self: true },
+      organizer: { self: true },
+      iCalUID: 'synthetic@example.invalid',
+      sequence: 0,
+      reminders: { useDefault: true },
+      eventType: 'default',
+      summary: 'Synthetic inbound timed',
+      start: { dateTime: '2026-12-03T19:00:00+09:00', timeZone: 'Asia/Seoul' },
+      end: { dateTime: '2026-12-03T20:00:00+09:00', timeZone: 'Asia/Seoul' },
+    };
+    let unsupported = true;
+    const provider = new GoogleCalendarHttp({
+      calendarId: 'dedicated-test',
+      accessToken: async () => 'synthetic',
+      timeZone: 'UTC',
+      fetch: async (address) => {
+        const value = unsupported ? { ...normal, transparency: 'transparent' } : normal;
+        return Response.json(
+          new URL(address).pathname.endsWith('/synthetic')
+            ? value
+            : { items: [value], nextSyncToken: 'cursor' },
+        );
+      },
+    });
+    const reasons: string[] = [];
+    expect(
+      await syncGoogleInbound(
+        store,
+        provider,
+        () => ID,
+        (reason) => reasons.push(reason),
+      ),
+    ).toBe('deferred');
+    expect(reasons).toEqual(['SHAPE_LIST_SEMANTICS']);
+    expect(await store.getGoogleCursor('dedicated-test')).toBeNull();
+    const getOnly = new GoogleCalendarHttp({
+      calendarId: 'dedicated-test',
+      accessToken: async () => 'synthetic',
+      timeZone: 'UTC',
+      fetch: async (address) =>
+        Response.json(
+          new URL(address).pathname.endsWith('/synthetic')
+            ? { ...normal, transparency: 'transparent' }
+            : { items: [normal], nextSyncToken: 'cursor' },
+        ),
+    });
+    const getReasons: string[] = [];
+    expect(
+      await syncGoogleInbound(
+        store,
+        getOnly,
+        () => ID,
+        (reason) => getReasons.push(reason),
+      ),
+    ).toBe('deferred');
+    expect(getReasons).toEqual(['SHAPE_GET_SEMANTICS']);
+    expect(await store.getGoogleCursor('dedicated-test')).toBeNull();
+    unsupported = false;
+    expect(await syncGoogleInbound(store, provider, () => ID)).toBe('synced');
+    expect(await store.read(ID)).toMatchObject({
+      title: 'Synthetic inbound timed',
+      time: '10:00',
+      endTime: '11:00',
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }

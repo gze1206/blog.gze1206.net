@@ -1,4 +1,8 @@
-import { fromGoogleEvent } from '../../core/calendarSync/googleConversion.js';
+import {
+  fromGoogleEvent,
+  GoogleConversionError,
+  type ConversionReason,
+} from '../../core/calendarSync/googleConversion.js';
 import { allDayToRemote, stableRemoteId, timedToRemote } from '../../core/calendarSync/model.js';
 import { CursorExpiredError } from '../../core/calendarSync/remote.js';
 import { validateEventInput, type ScheduleEventInput } from '../../core/schedule/event.js';
@@ -25,10 +29,20 @@ export class GoogleCalendarError extends Error {
   }
 }
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+export type ShapeReason =
+  | 'RECURRENCE'
+  | 'STATUS'
+  | 'SEMANTICS'
+  | 'EVENT_TYPE'
+  | 'VERSION'
+  | 'ENDPOINT'
+  | 'TIME_ZONE'
+  | 'CONVERSION'
+  | ConversionReason;
 type Item =
   | { kind: 'event'; id: string; etag: string; event: ScheduleEventInput; owner?: string }
   | { kind: 'cancelled'; id: string; recurring: 'unknown' }
-  | { kind: 'unsupported'; id: string };
+  | { kind: 'unsupported'; id: string; reason: ShapeReason };
 export interface GoogleCalendarOptions {
   readonly calendarId: string;
   readonly accessToken: () => Promise<string>;
@@ -75,12 +89,26 @@ function tokenValue(value: string | null): void {
 }
 function endpoint(value: unknown, zone: string): object {
   const fields = object(value);
-  if (
-    !fields ||
-    Object.keys(fields).some((key) => !['date', 'dateTime', 'timeZone'].includes(key)) ||
-    (fields.timeZone !== undefined && fields.timeZone !== zone)
-  )
-    throw new Error('unsupported event time zone');
+  if (!fields || Object.keys(fields).some((key) => !['date', 'dateTime', 'timeZone'].includes(key)))
+    throw new GoogleConversionError('PROJECTION');
+  if (fields.timeZone !== undefined) {
+    if (typeof fields.timeZone !== 'string' || /^[+-]/u.test(fields.timeZone))
+      throw new GoogleConversionError('TIME_VALUE');
+    let canonical: string;
+    try {
+      canonical = new Intl.DateTimeFormat('en', { timeZone: fields.timeZone }).resolvedOptions()
+        .timeZone;
+    } catch {
+      throw new GoogleConversionError('TIME_VALUE');
+    }
+    const target = new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone;
+    if (
+      canonical !== target &&
+      !(typeof fields.date === 'string' && fields.dateTime === undefined) &&
+      (typeof fields.dateTime !== 'string' || !/(?:Z|[+-]\d{2}:\d{2})$/u.test(fields.dateTime))
+    )
+      throw new GoogleConversionError('TIME_VALUE');
+  }
   return {
     ...(fields.date === undefined ? {} : { date: fields.date }),
     ...(fields.dateTime === undefined ? {} : { dateTime: fields.dateTime }),
@@ -100,24 +128,43 @@ function classify(value: unknown, zone: string): Item {
     item.recurringEventId !== undefined ||
     item.originalStartTime !== undefined
   )
-    return { kind: 'unsupported', id: itemId };
+    return { kind: 'unsupported', id: itemId, reason: 'RECURRENCE' };
   if (item.status === 'cancelled') return { kind: 'cancelled', id: itemId, recurring: 'unknown' };
   if (item.status !== undefined && item.status !== 'confirmed')
-    return { kind: 'unsupported', id: itemId };
-  if (
-    Object.keys(item).some((key) => !benign.has(key)) ||
-    (item.eventType !== undefined && item.eventType !== 'default')
-  )
-    return { kind: 'unsupported', id: itemId };
+    return { kind: 'unsupported', id: itemId, reason: 'STATUS' };
+  if (item.eventType !== undefined && item.eventType !== 'default')
+    return { kind: 'unsupported', id: itemId, reason: 'EVENT_TYPE' };
+  if (Object.keys(item).some((key) => !benign.has(key)))
+    return { kind: 'unsupported', id: itemId, reason: 'SEMANTICS' };
+  let version: string;
   try {
     if (typeof item.etag !== 'string') throw new Error('missing etag');
-    const version = etag(item.etag);
+    version = etag(item.etag);
+  } catch {
+    return { kind: 'unsupported', id: itemId, reason: 'VERSION' };
+  }
+  let start: object;
+  let end: object;
+  try {
+    start = endpoint(item.start, zone);
+    end = endpoint(item.end, zone);
+  } catch (error) {
+    return {
+      kind: 'unsupported',
+      id: itemId,
+      reason:
+        error instanceof GoogleConversionError && error.reason === 'TIME_VALUE'
+          ? 'TIME_ZONE'
+          : 'ENDPOINT',
+    };
+  }
+  try {
     const projected = {
       summary: item.summary,
       ...(item.location === undefined ? {} : { location: item.location }),
       ...(item.description === undefined ? {} : { description: item.description }),
-      start: endpoint(item.start, zone),
-      end: endpoint(item.end, zone),
+      start,
+      end,
     };
     const event = fromGoogleEvent(projected, zone);
     const marker = object(object(item.extendedProperties)?.private)?.workbenchId;
@@ -128,8 +175,12 @@ function classify(value: unknown, zone: string): Item {
       event,
       ...(typeof marker === 'string' ? { owner: marker } : {}),
     };
-  } catch {
-    return { kind: 'unsupported', id: itemId };
+  } catch (error) {
+    return {
+      kind: 'unsupported',
+      id: itemId,
+      reason: error instanceof GoogleConversionError ? error.reason : 'CONVERSION',
+    };
   }
 }
 function toGoogle(input: ScheduleEventInput, zone: string) {

@@ -8,7 +8,9 @@ const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 type Options = {
   clientId: string;
   timeoutMs: number;
+  exchangeTimeoutMs?: number;
   openBrowser: (url: string) => Promise<void>;
+  onReady?: () => void;
   identityOnly?: boolean;
   verifyExchange?: (result: unknown, nonce: string) => Promise<string>;
   exchange: (endpoint: string, body: URLSearchParams, signal: AbortSignal) => Promise<unknown>;
@@ -20,7 +22,11 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
     !/^[a-zA-Z0-9-]+\.apps\.googleusercontent\.com$/u.test(options.clientId) ||
     !Number.isInteger(options.timeoutMs) ||
     options.timeoutMs < 1 ||
-    options.timeoutMs > 300_000 ||
+    options.timeoutMs > 600_000 ||
+    (options.exchangeTimeoutMs !== undefined &&
+      (!Number.isInteger(options.exchangeTimeoutMs) ||
+        options.exchangeTimeoutMs < 1 ||
+        options.exchangeTimeoutMs > 300_000)) ||
     typeof options.openBrowser !== 'function' ||
     typeof options.exchange !== 'function' ||
     (options.identityOnly === true && typeof options.verifyExchange !== 'function')
@@ -108,6 +114,9 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
       });
       void Promise.resolve()
         .then(() => options.openBrowser(authorization.toString()))
+        .then(() => {
+          if (!settled && server.listening) options.onReady?.();
+        })
         .catch(fail);
     });
     if (timer) clearTimeout(timer);
@@ -124,10 +133,13 @@ export async function authorizeTestCalendar(options: Options): Promise<string> {
       result = await Promise.race([
         Promise.resolve().then(() => options.exchange(TOKEN_ENDPOINT, body, controller.signal)),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => {
-            controller.abort();
-            reject(new Error('OAuth exchange failed'));
-          }, options.timeoutMs);
+          timer = setTimeout(
+            () => {
+              controller.abort();
+              reject(new Error('OAuth exchange failed'));
+            },
+            options.exchangeTimeoutMs ?? Math.min(options.timeoutMs, 300_000),
+          );
         }),
       ]);
     } catch {

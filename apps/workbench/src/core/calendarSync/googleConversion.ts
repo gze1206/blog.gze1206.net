@@ -3,6 +3,28 @@ import { isCalendarDate } from '../bullets/date.js';
 import { validateEventInput } from '../schedule/event.js';
 import { allDayFromRemote, timedToRemote } from './model.js';
 
+export type ConversionReason =
+  | 'PROJECTION'
+  | 'TEXT_NORMALIZATION'
+  | 'RECURRENCE'
+  | 'TIME_FORM'
+  | 'TIME_VALUE'
+  | 'TIME_ROUNDTRIP'
+  | 'DATE_RANGE'
+  | 'DOMAIN_VALIDATION';
+export class GoogleConversionError extends Error {
+  constructor(readonly reason: ConversionReason) {
+    super(reason);
+  }
+}
+function checked<T>(reason: ConversionReason, fn: () => T): T {
+  try {
+    return fn();
+  } catch {
+    throw new GoogleConversionError(reason);
+  }
+}
+
 // A deliberately narrow projection: callers must reject unrepresented Google fields first.
 const endpoint = z
   .object({ date: z.string().optional(), dateTime: z.string().optional() })
@@ -50,19 +72,19 @@ function localMinute(value: string, timeZone: string): { date: string; time: str
 }
 
 export function fromGoogleEvent(input: unknown, timeZone: string) {
-  const event = googleEvent.parse(input);
+  const event = checked('PROJECTION', () => googleEvent.parse(input));
   if (
     event.summary !== event.summary.trim() ||
     (event.location !== undefined && event.location !== event.location.trim())
   )
-    throw new Error('lossy text normalization');
+    throw new GoogleConversionError('TEXT_NORMALIZATION');
   new Intl.DateTimeFormat('en', { timeZone });
   if (
     event.recurrence !== undefined ||
     event.recurringEventId !== undefined ||
     event.originalStartTime !== undefined
   )
-    throw new Error('recurring event unsupported');
+    throw new GoogleConversionError('RECURRENCE');
   const common = {
     title: event.summary,
     ...(event.location === undefined ? {} : { location: event.location }),
@@ -75,13 +97,17 @@ export function fromGoogleEvent(input: unknown, timeZone: string) {
     event.end.dateTime === undefined
   ) {
     if (event.start.date.slice(0, 4) < '0100' || event.end.date.slice(0, 4) < '0100')
-      throw new Error('unsupported date');
-    const range = allDayFromRemote(event.start.date, event.end.date);
-    return validateEventInput({
-      ...common,
-      date: range.start,
-      ...(range.end === range.start ? {} : { endDate: range.end }),
-    });
+      throw new GoogleConversionError('DATE_RANGE');
+    const startDate = event.start.date;
+    const endDate = event.end.date;
+    const range = checked('DATE_RANGE', () => allDayFromRemote(startDate, endDate));
+    return checked('DOMAIN_VALIDATION', () =>
+      validateEventInput({
+        ...common,
+        date: range.start,
+        ...(range.end === range.start ? {} : { endDate: range.end }),
+      }),
+    );
   }
   if (
     event.start.dateTime === undefined ||
@@ -89,17 +115,23 @@ export function fromGoogleEvent(input: unknown, timeZone: string) {
     event.start.date !== undefined ||
     event.end.date !== undefined
   )
-    throw new Error('invalid mixed event');
-  const start = localMinute(event.start.dateTime, timeZone);
-  const end = localMinute(event.end.dateTime, timeZone);
-  const roundTrip = timedToRemote(start.date, start.time, end.date, end.time, timeZone);
+    throw new GoogleConversionError('TIME_FORM');
+  const startDateTime = event.start.dateTime;
+  const endDateTime = event.end.dateTime;
+  const start = checked('TIME_VALUE', () => localMinute(startDateTime, timeZone));
+  const end = checked('TIME_VALUE', () => localMinute(endDateTime, timeZone));
+  const roundTrip = checked('TIME_ROUNDTRIP', () =>
+    timedToRemote(start.date, start.time, end.date, end.time, timeZone),
+  );
   if (roundTrip.start !== start.iso || roundTrip.end !== end.iso)
-    throw new Error('lossy time conversion');
-  return validateEventInput({
-    ...common,
-    date: start.date,
-    ...(end.date === start.date ? {} : { endDate: end.date }),
-    time: start.time,
-    endTime: end.time,
-  });
+    throw new GoogleConversionError('TIME_ROUNDTRIP');
+  return checked('DOMAIN_VALIDATION', () =>
+    validateEventInput({
+      ...common,
+      date: start.date,
+      ...(end.date === start.date ? {} : { endDate: end.date }),
+      time: start.time,
+      endTime: end.time,
+    }),
+  );
 }
