@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { runProvisionCommand } from './calendarProvisionCommand.js';
 
@@ -27,5 +29,18 @@ describe('NOR-258 AC-39 explicit provision command', () => {
     ];
     await expect(runProvisionCommand(args, { run })).resolves.toBeUndefined();
     expect(run).toHaveBeenCalledOnce();
+  });
+  it('actual entry point refuses default invocation without network', async () => {
+    const file = fileURLToPath(new URL('./calendarProvisionCli.ts', import.meta.url));
+    const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>(
+      (done) => {
+        execFile(process.execPath, ['--import', 'tsx', file], (error, stdout, stderr) => {
+          done({ code: typeof error?.code === 'number' ? error.code : null, stdout, stderr });
+        });
+      },
+    );
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('provision stopped');
   });
 });

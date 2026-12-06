@@ -47,3 +47,16 @@ pnpm --filter @gze1206/workbench exec tsx src/tools/calendarIdentityCli.ts --con
 ## 합성 전용 캘린더 생성 준비 시험
 
 저장소 루트에서 `pnpm --filter @gze1206/workbench exec tsx src/tools/calendarSyntheticProvisionCli.ts --synthetic-provision`을 실행한다. 이 명령은 새 사용자 전용 임시 디렉터리에 합성 subject와 단독 복구 기록을 만들고, 합성 서명 grant를 검증한 뒤 합성 보조 캘린더 생성만 한 번 시도한다. 출력한 evidence 경로는 합성 기록이며, 생성 결과가 불확실하면 상태 `creating`을 남긴다. 이 명령은 실제 OAuth, Google Calendar, 일정 CRUD 또는 실계정용 준비 상태를 검증하지 않는다.
+
+## 격리 보조 캘린더 생성 명령
+
+이 명령은 명시적 호출 시 실제 Google에 연결해 보조 캘린더를 생성한다. 독립 검수와 실행 승인 전에는 실행하지 않는다. 앞서 확인한 subject 파일과 같은 계정의 새 grant가 필요하며, 기본 실행과 `--dry-run`은 네트워크를 시작하지 않는다.
+
+운영자는 앞의 계정 확인 절차에서 사용한 로컬 변수와 subject 파일 절대 경로를 Mac 터미널에서 입력한다. Desktop JSON 내용이나 subject 값은 명령행에 넣지 않는다.
+
+```sh
+read -r "CALENDAR_TEST_SUBJECT_FILE?비공개 subject 파일 절대 경로: "
+pnpm --filter @gze1206/workbench exec tsx src/tools/calendarProvisionCli.ts --provision-isolated --credentials "$CALENDAR_TEST_FILE" --client-id "$CALENDAR_TEST_CLIENT" --project "$CALENDAR_TEST_PROJECT" --email "$CALENDAR_TEST_EMAIL" --subject-file "$CALENDAR_TEST_SUBJECT_FILE"
+```
+
+명령은 새 `openid` 및 `calendar.app.created` grant의 서명된 subject가 파일과 같을 때만 생성한다. `$HOME/.workbench-calendar-isolated/` 아래 프로필별 0700 디렉터리와 0600 `evidence.json`을 남긴다. `prepared`는 생성 전 중단, `creating`은 결과가 불확실함, `created`는 응답으로 받은 전용 캘린더 ID가 기록됨을 뜻한다. 동일 프로필은 기록이 존재하는 한 자동 재실행하지 않는다. 불확실한 생성은 추측해 다시 만들거나 삭제하지 말고 기록을 보존해 별도 확인한다. 이 명령은 일정 CRUD 또는 자동 정리를 수행하지 않는다.

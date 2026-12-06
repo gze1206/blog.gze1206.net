@@ -8,13 +8,17 @@ const identifier = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,320}$/u)
   .refine((value) => value.toLowerCase() !== 'primary');
+const calendarIdentifier = z
+  .string()
+  .regex(/^[A-Za-z0-9._@-]{1,320}$/u)
+  .refine((value) => !['primary', '.', '..'].includes(value.toLowerCase()));
 const schema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('prepared'), events: z.array(identifier).length(0) }).strict(),
   z.object({ status: z.literal('creating'), events: z.array(identifier).length(0) }).strict(),
   z
     .object({
       status: z.literal('created'),
-      calendarId: identifier,
+      calendarId: calendarIdentifier,
       events: z.array(identifier).max(100),
     })
     .strict(),
@@ -71,7 +75,7 @@ function handle(root: string, initial: State) {
       await update({ status: 'creating', events: [] });
     },
     async confirmCalendar(value: string) {
-      if (state.status !== 'creating' || !identifier.safeParse(value).success)
+      if (state.status !== 'creating' || !calendarIdentifier.safeParse(value).success)
         throw new Error('evidence transition rejected');
       await update({ status: 'created', calendarId: value, events: [] });
     },
