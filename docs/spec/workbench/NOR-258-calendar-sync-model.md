@@ -114,3 +114,9 @@ AC-22 후속: 조건부 적용이 실패하면 호출자가 제공한 불투명 
 브라우저 실행과 토큰 전송은 주입된 함수로만 제공한다. 이 실험은 계정 확인이나 앱 생성 캘린더 증명이 아니며 CLI와 운영 서버에 연결하지 않는다. 합성 전송만 테스트하고 실제 인증은 실행하지 않는다. [Desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app).
 
 - **AC-25** 루프백 응답 종료 시 열린 연결을 정리하고, 교환은 제한 시간에 취소하며 잘못된 콜백 대상은 거부한다. 취소를 무시하는 주입 함수가 나중에 반환한 값은 사용하지 않는다.
+
+## 격리 계정 및 캘린더 증명 모형
+
+- **AC-26** 합성 검증자가 같은 인증 응답의 식별 증거와 access token을 검증했다고 반환한 경우에만 지정된 계정 주체와 정확한 범위를 확인하고, 같은 세션에서 생성한 보조 캘린더에만 이벤트 요청을 보낸다.
+
+이 단계는 주입된 검증자와 전송에 의존하는 오프라인 모형이며 실제 OIDC 서명·nonce·토큰 결합 검증을 구현하지 않는다. 실제 연결에는 신뢰할 수 있는 OIDC 라이브러리로 서명·issuer·audience·만료·nonce 및 access token 결합을 확인해야 한다. Google의 안정적인 계정 식별자는 이메일이 아닌 `sub`다([OIDC](https://developers.google.com/identity/openid-connect/openid-connect)). 요청 범위는 신원 확인용 `openid`와 유일한 Calendar 범위인 `calendar.app.created`로 한정한다. [calendars.insert](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/insert)는 인증된 사용자가 소유하는 보조 캘린더를 생성한다. 실제 계정 확인, 범위 확인 및 캘린더 출처 검증이 연결되기 전 CLI는 dry-run만 지원한다.
