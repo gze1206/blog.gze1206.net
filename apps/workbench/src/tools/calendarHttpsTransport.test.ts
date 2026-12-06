@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { Readable } from 'node:stream';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,7 +18,11 @@ beforeEach(() => {
     request.destroy = () => {};
     request.end = () => {
       if (fake.response.hang) return;
-      const response = Readable.from([Buffer.from(fake.response.body)]) as Readable & {
+      const response = (
+        fake.response.body === 'stall-stream'
+          ? new Readable({ read() {} })
+          : Readable.from([Buffer.from(fake.response.body)])
+      ) as Readable & {
         statusCode: number;
         headers: object;
       };
@@ -57,5 +62,48 @@ describe('NOR-258 AC-29 test-only HTTPS transport', () => {
   it('times out a stalled request', async () => {
     fake.response.hang = true;
     await expect(create().token('fixture')).rejects.toThrow();
+  });
+  it('times out a stalled response body', async () => {
+    fake.response.body = 'stall-stream';
+    await expect(create().token('fixture')).rejects.toThrow();
+  });
+  it('verifies the allowlisted grant before issuing dedicated calendar requests', async () => {
+    const pair = await generateKeyPair('RS256', { extractable: true });
+    const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'fixture', alg: 'RS256' };
+    const idToken = await new SignJWT({ nonce: 'fixture-nonce' })
+      .setProtectedHeader({ alg: 'RS256', kid: 'fixture' })
+      .setIssuer('https://accounts.google.com')
+      .setAudience('fixture-client')
+      .setSubject('fixture-subject')
+      .setIssuedAt()
+      .setExpirationTime('2m')
+      .sign(pair.privateKey);
+    const transport = createTestGoogleHttpsTransport({
+      clientId: 'fixture-client',
+      allowedSubjects: ['fixture-subject'],
+      timeoutMs: 1000,
+      maxBytes: 10000,
+    });
+    fake.response.body = JSON.stringify({
+      id_token: idToken,
+      access_token: 'fixture-token',
+      token_type: 'Bearer',
+      scope: 'openid https://www.googleapis.com/auth/calendar.app.created',
+    });
+    await transport.token('fixture-code');
+    await expect(transport.verify('other-subject', 'fixture-nonce')).rejects.toThrow();
+    expect(fake.request).toHaveBeenCalledTimes(1);
+    fake.response.body = JSON.stringify({ keys: [jwk] });
+    await transport.verify('fixture-subject', 'fixture-nonce');
+    fake.response.body = JSON.stringify({ id: 'dedicated-id' });
+    await expect(transport.insert()).resolves.toBe('dedicated-id');
+    fake.response.body = '{}';
+    await transport.list();
+    expect(fake.request.mock.calls.map(([url]) => String(url))).toEqual([
+      'https://oauth2.googleapis.com/token',
+      'https://www.googleapis.com/oauth2/v3/certs',
+      'https://www.googleapis.com/calendar/v3/calendars',
+      'https://www.googleapis.com/calendar/v3/calendars/dedicated-id/events',
+    ]);
   });
 });
