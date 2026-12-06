@@ -120,3 +120,7 @@ AC-22 후속: 조건부 적용이 실패하면 호출자가 제공한 불투명 
 - **AC-26** 합성 검증자가 같은 인증 응답의 식별 증거와 access token을 검증했다고 반환한 경우에만 지정된 계정 주체와 정확한 범위를 확인하고, 같은 세션에서 생성한 보조 캘린더에만 이벤트 요청을 보낸다.
 
 이 단계는 주입된 검증자와 전송에 의존하는 오프라인 모형이며 실제 OIDC 서명·nonce·토큰 결합 검증을 구현하지 않는다. 실제 연결에는 신뢰할 수 있는 OIDC 라이브러리로 서명·issuer·audience·만료·nonce 및 access token 결합을 확인해야 한다. Google의 안정적인 계정 식별자는 이메일이 아닌 `sub`다([OIDC](https://developers.google.com/identity/openid-connect/openid-connect)). 요청 범위는 신원 확인용 `openid`와 유일한 Calendar 범위인 `calendar.app.created`로 한정한다. [calendars.insert](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/insert)는 인증된 사용자가 소유하는 보조 캘린더를 생성한다. 실제 계정 확인, 범위 확인 및 캘린더 출처 검증이 연결되기 전 CLI는 dry-run만 지원한다.
+
+- **AC-27** 신뢰된 교환 함수가 함께 반환한 합성 ID·access token을 로컬 공개 키로 서명·issuer·audience·만료·발급 시각·nonce·주체 및 선택적 at_hash를 검증하고 정확한 응답 범위가 아니면 거부한다.
+
+이 검증은 주입된 공개 키와 토큰 교환의 출처를 신뢰한다. 실제 연결에는 Google JWKS의 신뢰 가능한 획득·갱신, TLS 교환과 계정 allowlist 및 캘린더 생성의 결합이 따로 필요하다. 로컬 합성 키는 실제 Google 신원을 증명하지 않는다.
