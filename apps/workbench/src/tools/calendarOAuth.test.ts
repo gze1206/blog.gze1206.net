@@ -20,9 +20,11 @@ describe('NOR-258 AC-23 AC-24 isolated desktop OAuth', () => {
       expect(endpoint).toBe('https://oauth2.googleapis.com/token');
       expect(body.get('code')).toBe('synthetic-code');
       expect(body.get('grant_type')).toBe('authorization_code');
-      expect(createHash('sha256').update(body.get('code_verifier')!).digest('base64url')).toBe(
-        challenge,
-      );
+      expect(
+        createHash('sha256')
+          .update(body.get('code_verifier') ?? '')
+          .digest('base64url'),
+      ).toBe(challenge);
       return { access_token: 'synthetic-token', token_type: 'Bearer' };
     });
     let challenge = '';
@@ -35,10 +37,10 @@ describe('NOR-258 AC-23 AC-24 isolated desktop OAuth', () => {
         expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
         expect(url.searchParams.get('scope')).toBe(scope);
         expect(url.searchParams.get('code_challenge_method')).toBe('S256');
-        challenge = url.searchParams.get('code_challenge')!;
-        const redirect = new URL(url.searchParams.get('redirect_uri')!);
+        challenge = url.searchParams.get('code_challenge') ?? '';
+        const redirect = new URL(url.searchParams.get('redirect_uri') ?? '');
         expect(redirect.hostname).toBe('127.0.0.1');
-        redirect.searchParams.set('state', url.searchParams.get('state')!);
+        redirect.searchParams.set('state', url.searchParams.get('state') ?? '');
         redirect.searchParams.set('code', 'synthetic-code');
         expect(await callback(redirect.toString())).toBe(200);
       },
@@ -66,10 +68,10 @@ describe('NOR-258 AC-23 AC-24 isolated desktop OAuth', () => {
         exchange,
         openBrowser: async (value) => {
           const url = new URL(value);
-          const redirect = new URL(url.searchParams.get('redirect_uri')!);
+          const redirect = new URL(url.searchParams.get('redirect_uri') ?? '');
           redirect.searchParams.set(
             'state',
-            kind === 'wrong-state' ? 'wrong' : url.searchParams.get('state')!,
+            kind === 'wrong-state' ? 'wrong' : (url.searchParams.get('state') ?? ''),
           );
           if (kind === 'denied') redirect.searchParams.set('error', 'access_denied');
           else redirect.searchParams.append('code', 'synthetic');
@@ -81,7 +83,7 @@ describe('NOR-258 AC-23 AC-24 isolated desktop OAuth', () => {
     expect(exchange).not.toHaveBeenCalled();
   });
 
-  it('times out and does not exchange', async () => {
+  it('NOR-258 AC-24 times out and does not exchange', async () => {
     const exchange = vi.fn();
     await expect(
       authorizeTestCalendar({ clientId, timeoutMs: 30, exchange, openBrowser: async () => {} }),
