@@ -2,7 +2,6 @@ import {
   normalizeIsbn,
   parseGoogleBooks,
   parseOpenLibrary,
-  type BookLookupFailureReason,
   type BookLookupResult,
   type BookMetadata,
   type BookMetadataProvider,
@@ -94,14 +93,15 @@ function merge(results: readonly BookLookupResult[]): BookLookupResult {
   return { status: 'not_found' };
 }
 
-export type { BookLookupFailureReason };
-
 /** 운영 조합: 국립중앙도서관 → Open Library → Google Books. */
 export function createBookMetadataProvider(options: {
   readonly nlkSeojiCertKey: string | undefined;
+  /** 테스트가 갈아끼운다. */
+  readonly fetch?: typeof globalThis.fetch;
 }): BookMetadataProvider {
+  const http = options.fetch === undefined ? {} : { fetch: options.fetch };
   return new CompositeBookMetadataProvider([
-    new NlkSeojiProvider({ certKey: options.nlkSeojiCertKey }),
-    new HttpBookMetadataProvider(),
+    new NlkSeojiProvider({ certKey: options.nlkSeojiCertKey, ...http }),
+    new HttpBookMetadataProvider(http),
   ]);
 }

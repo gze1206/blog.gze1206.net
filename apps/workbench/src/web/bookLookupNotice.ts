@@ -27,7 +27,7 @@ export function bookLookupNotice(result: BookLookupResponse): BookLookupNotice {
     case 'found':
       return {
         tone: 'info',
-        text: `${result.metadata?.source ?? '서지 제공처'} 에서 채웠습니다. 틀린 곳은 고치세요.`,
+        text: `${result.metadata?.source ?? '서지 제공처'}에서 채웠습니다. 틀린 곳은 고치세요.`,
       };
     case 'not_found':
       return {

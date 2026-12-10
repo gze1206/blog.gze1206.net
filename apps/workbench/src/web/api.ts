@@ -5,6 +5,7 @@ export interface TemplateSummary {
   readonly publicEligible: boolean;
 }
 
+import type { BookLookupFailureReason } from '../core/books/metadata.js';
 import type { BookExcerpt, ReadingMemo } from '../core/document/document.js';
 import type { ScheduleEvent, ScheduleEventDraft } from '../core/schedule/event.js';
 import type { Occurrence } from '../core/schedule/recurrence.js';
@@ -342,9 +343,6 @@ export interface BookInput {
   readonly startedAt?: string;
   readonly notes?: string;
 }
-
-export type BookLookupFailureReason =
-  'network' | 'timeout' | 'http' | 'auth' | 'quota' | 'parse' | 'provider';
 
 /** 조회 응답 (GH-243). `found`·`metadata` 는 이전 화면과 호환되도록 남긴다. */
 export interface BookLookupResponse {

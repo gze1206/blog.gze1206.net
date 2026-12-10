@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { BookLookupResult, BookMetadataProvider } from '../../core/books/metadata.js';
-import { CompositeBookMetadataProvider, HttpBookMetadataProvider } from './bookMetadata.js';
+import {
+  CompositeBookMetadataProvider,
+  createBookMetadataProvider,
+  HttpBookMetadataProvider,
+} from './bookMetadata.js';
 
 function jsonResponse(body: unknown, ok = true): Response {
   return { ok, status: ok ? 200 : 500, json: async () => body } as unknown as Response;
@@ -128,5 +132,38 @@ describe('CompositeBookMetadataProvider', () => {
     await expect(merge(failed, { status: 'unconfigured' })).resolves.toMatchObject({
       status: 'failed',
     });
+  });
+});
+
+describe('createBookMetadataProvider', () => {
+  const isbn = '9788901234567';
+
+  it('GH-243 AC-6: 운영 조합은 국립중앙도서관을 먼저 부르고 키가 없으면 폴백으로 넘어간다', async () => {
+    const urls: string[] = [];
+    const fetchImpl = vi.fn(async (url: string) => {
+      urls.push(url);
+      return jsonResponse({});
+    });
+
+    const unconfigured = await createBookMetadataProvider({
+      nlkSeojiCertKey: undefined,
+      fetch: fetchImpl as never,
+    }).lookup(isbn);
+
+    expect(unconfigured).toEqual({ status: 'unconfigured' });
+    expect(urls.map((url) => new URL(url).hostname)).toEqual([
+      'openlibrary.org',
+      'www.googleapis.com',
+    ]);
+
+    urls.length = 0;
+    const withKey = await createBookMetadataProvider({
+      nlkSeojiCertKey: 'fake-key',
+      fetch: fetchImpl as never,
+    }).lookup(isbn);
+
+    expect(new URL(urls[0] ?? '').hostname).toBe('www.nl.go.kr');
+    expect(new URL(urls[0] ?? '').searchParams.get('cert_key')).toBe('fake-key');
+    expect(withKey.status).toBe('failed');
   });
 });

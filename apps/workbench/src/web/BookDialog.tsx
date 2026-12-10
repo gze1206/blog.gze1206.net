@@ -58,6 +58,8 @@ export function BookDialog({ onClose, onCreated }: Props) {
     setBusy(true);
     setError(null);
     setHint(null);
+    // 이전 조회로 채운 서지가 이번 결과(없음·장애)와 섞여 등록되지 않게 비운다.
+    setFound(null);
     try {
       const result = await lookupBook(isbn);
       setHint(bookLookupNotice(result));

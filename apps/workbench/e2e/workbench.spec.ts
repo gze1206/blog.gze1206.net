@@ -714,7 +714,7 @@ test('GH-243 AC-10: ISBN 조회가 없음·미설정·장애여도 문구가 다
 }) => {
   await page.goto('/');
   const cases = [
-    { isbn: '9788934972460', notice: '국립중앙도서관 에서 채웠습니다', manual: false },
+    { isbn: '9788934972460', notice: '국립중앙도서관에서 채웠습니다', manual: false },
     { isbn: '9788934972471', notice: '이 ISBN 이 없습니다', manual: true },
     { isbn: '9788934972482', notice: '인증키가 설정되어 있지 않습니다', manual: true },
     { isbn: '9788934972493', notice: '제때 응답하지 않았습니다', manual: true },

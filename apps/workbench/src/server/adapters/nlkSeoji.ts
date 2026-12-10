@@ -68,6 +68,10 @@ export class NlkSeojiProvider implements BookMetadataProvider {
 
   /** 제공처가 받은 키를 되돌려 주는 일은 없어야 하지만, 결과에 남는 일이 없게 마지막으로 거른다. */
   private scrub<T>(value: T): T {
-    return JSON.parse(maskCertKey(JSON.stringify(value), this.certKey)) as T;
+    const json = JSON.stringify(value);
+    // 키에 따옴표나 역슬래시가 있으면 JSON 안에서는 이스케이프된 모양이라 둘 다 가린다.
+    const escaped =
+      this.certKey === undefined ? undefined : JSON.stringify(this.certKey).slice(1, -1);
+    return JSON.parse(maskCertKey(maskCertKey(json, this.certKey), escaped)) as T;
   }
 }
