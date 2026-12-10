@@ -112,16 +112,13 @@ describe('CompositeBookMetadataProvider', () => {
     }
   });
 
-  it('GH-243 AC-6: 못 찾았을 때 합침 우선순위는 장애, 미설정, 없음이다', async () => {
+  it('GH-243 AC-6: 못 찾았을 때 주 제공처 장애, 미설정, 없음의 우선순위는 그대로다', async () => {
     const merge = async (...results: BookLookupResult[]) =>
       new CompositeBookMetadataProvider(results.map(stub)).lookup('9788901234567');
 
     await expect(merge(failed, { status: 'not_found' })).resolves.toMatchObject({
       status: 'failed',
       reason: 'timeout',
-    });
-    await expect(merge({ status: 'not_found' }, failed)).resolves.toMatchObject({
-      status: 'failed',
     });
     await expect(merge({ status: 'unconfigured' }, { status: 'not_found' })).resolves.toEqual({
       status: 'unconfigured',
@@ -165,5 +162,87 @@ describe('createBookMetadataProvider', () => {
     expect(new URL(urls[0] ?? '').hostname).toBe('www.nl.go.kr');
     expect(new URL(urls[0] ?? '').searchParams.get('cert_key')).toBe('fake-key');
     expect(withKey.status).toBe('failed');
+  });
+});
+
+describe('CompositeBookMetadataProvider 의 폴백 한정 실패 (GH-249)', () => {
+  const isbn = '9788901234567';
+  const notFound: BookLookupResult = { status: 'not_found' };
+  const quota: BookLookupResult = { status: 'failed', reason: 'quota', source: 'Google Books' };
+  const merge = async (...results: BookLookupResult[]) =>
+    new CompositeBookMetadataProvider(results.map(stub)).lookup(isbn);
+
+  it('GH-249 AC-1: 주 제공처가 없다고 답하고 폴백 일부를 못 물었으면 없음도 장애도 아니다', async () => {
+    await expect(merge(notFound, quota)).resolves.toEqual({
+      status: 'not_found_partial',
+      reason: 'quota',
+      source: 'Google Books',
+    });
+    await expect(merge(notFound, notFound, quota)).resolves.toMatchObject({
+      status: 'not_found_partial',
+    });
+  });
+
+  it('GH-249 AC-2: 주 제공처 장애는 폴백이 가리지 못하고, 미설정은 폴백 장애가 있을 때만 장애다', async () => {
+    await expect(merge(failed, notFound)).resolves.toMatchObject({ status: 'failed' });
+    await expect(merge(failed, quota)).resolves.toMatchObject({
+      status: 'failed',
+      reason: 'timeout',
+    });
+    await expect(merge({ status: 'unconfigured' }, quota)).resolves.toMatchObject({
+      status: 'failed',
+      reason: 'quota',
+    });
+    await expect(merge({ status: 'unconfigured' }, notFound)).resolves.toEqual({
+      status: 'unconfigured',
+    });
+  });
+
+  it('GH-249 AC-3: 모두 정상 응답으로 없을 때만 없음이고, 못 물은 곳이 있으면 어떤 조합도 없음이 아니다', async () => {
+    await expect(merge(notFound, notFound)).resolves.toEqual({ status: 'not_found' });
+
+    const states: BookLookupResult[] = [notFound, { status: 'unconfigured' }, failed, quota];
+    for (const first of states) {
+      for (const second of states) {
+        for (const third of states) {
+          const unasked = [first, second, third].some(
+            (result) => result.status === 'failed' || result.status === 'unconfigured',
+          );
+          const result = await merge(first, second, third);
+          if (unasked) expect(result.status).not.toBe('not_found');
+          else expect(result.status).toBe('not_found');
+        }
+      }
+    }
+  });
+
+  it('GH-249 AC-4: 폴백 묶음은 한쪽이 429 여도 다른 쪽이 찾으면 찾음이다', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({}, false)) // Open Library 장애
+      .mockResolvedValueOnce(jsonResponse({ items: [{ volumeInfo: { title: '구글에 있음' } }] }));
+    const provider = new HttpBookMetadataProvider({ fetch: fetchImpl as never });
+
+    await expect(provider.lookup(isbn)).resolves.toMatchObject({
+      status: 'found',
+      metadata: { source: 'Google Books' },
+    });
+  });
+
+  it('GH-249 AC-1: 운영 조합에서 국립중앙도서관이 0건이고 Google Books 가 429 면 없음이 아니다', async () => {
+    const fetchImpl = vi.fn(async (url: string) => {
+      const host = new URL(url).hostname;
+      if (host === 'www.nl.go.kr')
+        return jsonResponse({ TOTAL_COUNT: '0', PAGE_NO: '1', docs: [] });
+      if (host === 'openlibrary.org') return jsonResponse({});
+      return { ok: false, status: 429, json: async () => ({}) } as unknown as Response;
+    });
+
+    const result = await createBookMetadataProvider({
+      nlkSeojiCertKey: 'fake-key',
+      fetch: fetchImpl as never,
+    }).lookup(isbn);
+
+    expect(result).toMatchObject({ status: 'not_found_partial', reason: 'quota' });
   });
 });
