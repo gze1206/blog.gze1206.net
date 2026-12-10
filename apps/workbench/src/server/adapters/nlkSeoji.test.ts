@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { parseCredits } from '../../core/books/nlk.js';
 import { NlkSeojiProvider } from './nlkSeoji.js';
 
 /** 테스트 전용 가짜 키. 실제 발급 값이 아니다. */
@@ -93,9 +94,18 @@ describe('NlkSeojiProvider', () => {
       ['케블린 헤니', '트리샤 지'],
       ['장현희'],
     ],
+    ['GH-250 AC-6: 역자만 있음', '옮긴이: 김욱동', [], ['김욱동']],
+    ['GH-250 AC-6: 모르는 라벨은 이름을 버리지 않는다', 'Re:Zero 지음', ['Re:Zero'], undefined],
     ['GH-250 AC-4: 역할 없음', '로버트 마틴', ['로버트 마틴'], undefined],
     ['GH-250 AC-4: 저자 라벨만 있음', '저자 : 카네히로 카즈미', ['카네히로 카즈미'], undefined],
   ];
+  it('GH-250 AC-7: 긴 공백이 든 책임표시도 오래 걸리지 않는다', () => {
+    const started = Date.now();
+    const { authors } = parseCredits(`a${' '.repeat(100_000)}x`);
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(authors.length).toBeGreaterThan(0);
+  });
+
   it.each(credits)('%s', async (_name, author, authors, translators) => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse({ TOTAL_COUNT: '1', docs: [doc({ AUTHOR: author })] }),
