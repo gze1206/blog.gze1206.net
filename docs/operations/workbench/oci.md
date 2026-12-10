@@ -154,6 +154,8 @@ CI 가 `main` push(워크벤치·계약 패키지 변경 시)나 `workbench-v*` 
 git tag -a workbench-v<버전> -m "<요약>" origin/main && git push origin workbench-v<버전>
 ```
 
+digest 를 바꾸기 전에 호스트의 `$D/docker-compose.yml` 을 저장소 main 의 `apps/workbench/docker-compose.yml` 과 비교해, 다르면 `docker-compose.yml.bak-<작업>` 으로 백업한 뒤 main 본으로 갱신한다. 오래된 사본은 새 환경 변수를 컨테이너에 넘기지 않아 `.env` 에 값이 있어도 앱이 읽지 못한다(GH-243 의 `NLK_SEOJI_CERT_KEY`).
+
 호스트에서는 `.env` 의 `IMAGE_DIGEST` 를 바꾸고 다음을 실행한다. 롤백은 이전 digest 로 같은 일을 한다.
 
 ```sh
