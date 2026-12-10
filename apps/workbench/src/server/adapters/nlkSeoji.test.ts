@@ -173,7 +173,9 @@ describe('NlkSeojiProvider', () => {
   it('GH-243 AC-4: 인증키가 없으면 호출하지 않고 미설정이다', async () => {
     for (const certKey of [undefined, '', '   ']) {
       const fetchImpl = vi.fn();
-      await expect(provider(fetchImpl, certKey).lookup(ISBN)).resolves.toEqual({
+      await expect(
+        new NlkSeojiProvider({ certKey, fetch: fetchImpl as never }).lookup(ISBN),
+      ).resolves.toEqual({
         status: 'unconfigured',
       });
       expect(fetchImpl).not.toHaveBeenCalled();

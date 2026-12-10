@@ -343,10 +343,18 @@ export interface BookInput {
   readonly notes?: string;
 }
 
-export async function lookupBook(isbn: string): Promise<{
+export type BookLookupFailureReason =
+  'network' | 'timeout' | 'http' | 'auth' | 'quota' | 'parse' | 'provider';
+
+/** 조회 응답 (GH-243). `found`·`metadata` 는 이전 화면과 호환되도록 남긴다. */
+export interface BookLookupResponse {
+  readonly status: 'found' | 'not_found' | 'unconfigured' | 'failed';
+  readonly reason?: BookLookupFailureReason;
   readonly found: boolean;
   readonly metadata: BookMetadata | null;
-}> {
+}
+
+export async function lookupBook(isbn: string): Promise<BookLookupResponse> {
   return request(`/api/books/lookup?isbn=${encodeURIComponent(isbn)}`);
 }
 

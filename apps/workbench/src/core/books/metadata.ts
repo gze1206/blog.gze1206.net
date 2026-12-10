@@ -18,9 +18,34 @@ export interface BookMetadata {
   readonly source: string;
 }
 
+/**
+ * 조회가 실패한 이유. 제공처가 준 문장이나 요청 URL 은 싣지 않는다 — 인증키가 URL 에 들어갈 수
+ * 있어서, 사유는 이 닫힌 목록으로만 옮긴다.
+ */
+export type BookLookupFailureReason =
+  'network' | 'timeout' | 'http' | 'auth' | 'quota' | 'parse' | 'provider';
+
+/**
+ * 조회 결과. "없음"과 "못 물어봄"은 사용자가 할 일이 다르므로 값으로 구분한다.
+ *
+ * - `not_found`: 제공처가 정상 응답했고 그 ISBN 이 없다.
+ * - `unconfigured`: 인증키가 없어 묻지 않았다. 장애가 아니라 설정 상태다.
+ * - `failed`: 묻지 못했거나 답을 해석하지 못했다. 없다는 뜻이 아니다.
+ */
+export type BookLookupResult =
+  | { readonly status: 'found'; readonly metadata: BookMetadata }
+  | { readonly status: 'not_found' }
+  | { readonly status: 'unconfigured' }
+  | {
+      readonly status: 'failed';
+      readonly reason: BookLookupFailureReason;
+      /** 어느 제공처가 실패했는지. 화면에는 쓰지 않고 진단용이다. */
+      readonly source: string;
+    };
+
 /** 서지정보 제공처. 구현은 어댑터에 있다. */
 export interface BookMetadataProvider {
-  lookup(isbn13: string): Promise<BookMetadata | null>;
+  lookup(isbn13: string): Promise<BookLookupResult>;
 }
 
 /** ISBN13 은 숫자 13자리다. 하이픈은 흔히 섞여 오므로 걷어낸다. */

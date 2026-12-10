@@ -1,7 +1,7 @@
 ---
 issue: GH-243
 title: 워크벤치 ISBN 조회를 국립중앙도서관 서지정보로 복구
-status: in-progress
+status: done
 decisions: []
 ---
 
@@ -28,12 +28,12 @@ decisions: []
 
 `BookMetadataProvider.lookup(isbn13)` 은 결과 유니언을 돌려준다.
 
-| status         | 의미                                                            |
-| -------------- | --------------------------------------------------------------- |
-| `found`        | 제목과 저자 등을 찾았다                                         |
-| `not_found`    | 제공처가 정상 응답했으나 해당 ISBN 이 없다                      |
-| `unconfigured` | 인증키가 설정되지 않았다. 장애가 아니다                         |
-| `failed`       | 네트워크, 시간 초과, HTTP 오류, 인증, 쿼터, 응답 해석 실패 등   |
+| status         | 의미                                                          |
+| -------------- | ------------------------------------------------------------- |
+| `found`        | 제목과 저자 등을 찾았다                                       |
+| `not_found`    | 제공처가 정상 응답했으나 해당 ISBN 이 없다                    |
+| `unconfigured` | 인증키가 설정되지 않았다. 장애가 아니다                       |
+| `failed`       | 네트워크, 시간 초과, HTTP 오류, 인증, 쿼터, 응답 해석 실패 등 |
 
 `failed` 는 `reason`(`network`, `timeout`, `http`, `auth`, `quota`, `parse`, `provider`)만 싣는다. 제공처가 준 문장이나 URL 은 싣지 않는다.
 

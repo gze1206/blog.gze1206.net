@@ -707,3 +707,39 @@ test('NOR-252 AC-5: 한국어 공개 초안에서 영어판 초안을 만든다'
   await expect(page.getByLabel('Markdown 문서')).toContainText('lang: en');
   await expect(page.getByRole('button', { name: '영어판 만들기' })).toHaveCount(0);
 });
+
+// 픽스처 서버는 ISBN 끝자리로 조회 상태를 고른다(e2e/fixture-server.ts): 0 찾음, 1 없음, 2 미설정, 3 장애.
+test('GH-243 AC-10: ISBN 조회가 없음·미설정·장애여도 문구가 다르고 수기 등록이 막히지 않는다', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const cases = [
+    { isbn: '9788934972460', notice: '국립중앙도서관 에서 채웠습니다', manual: false },
+    { isbn: '9788934972471', notice: '이 ISBN 이 없습니다', manual: true },
+    { isbn: '9788934972482', notice: '인증키가 설정되어 있지 않습니다', manual: true },
+    { isbn: '9788934972493', notice: '제때 응답하지 않았습니다', manual: true },
+  ];
+
+  for (const [index, { isbn, notice, manual }] of cases.entries()) {
+    // 넓은 화면에는 메뉴 단추가 없고 책 등록이 바로 보인다.
+    const menu = page.getByRole('button', { name: '메뉴 열기' });
+    if (await menu.isVisible()) await menu.click();
+    await page.getByRole('button', { name: '책 등록' }).click();
+    await page.getByPlaceholder('978-89-…').fill(isbn);
+    await page.getByRole('button', { name: '조회', exact: true }).click();
+    await expect(page.getByText(notice)).toBeVisible();
+
+    if (manual) {
+      await page.getByLabel(/^제목/u).fill(`수기 책 ${index}`);
+      await page.getByLabel(/^저자/u).fill('직접 입력');
+    }
+    const register = page.getByRole('button', { name: '등록', exact: true });
+    await expect(register).toBeEnabled();
+    await register.click();
+    await expect(
+      page.getByRole('button', {
+        name: new RegExp(manual ? `수기 책 ${index}` : '조회로 채운 책', 'u'),
+      }),
+    ).toBeVisible();
+  }
+});

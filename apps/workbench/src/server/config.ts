@@ -42,6 +42,8 @@ const environmentSchema = z.object({
   PUBLIC_BLOG_BRANCH: z.string().trim().min(1).default(DEFAULT_BRANCH),
   PUBLISH_WORK_BASE: z.string().trim().min(1).default(DEFAULT_WORK_BASE),
   PUBLISH_OUTBOX_ROOT: z.string().trim().min(1).optional(),
+  /** 국립중앙도서관 ISBN 서지정보 인증키(GH-243). 없으면 조회만 '미설정'이고 부팅은 한다. */
+  NLK_SEOJI_CERT_KEY: z.string().trim().optional(),
   PUBLISH_GIT_AUTHOR_NAME: z.string().trim().min(1, 'PUBLISH_GIT_AUTHOR_NAME must be configured'),
   PUBLISH_GIT_AUTHOR_EMAIL: z
     .string()
@@ -62,6 +64,8 @@ export interface ServerConfig {
   readonly publishOutboxRoot: string;
   readonly publishAuthorName: string;
   readonly publishAuthorEmail: string;
+  /** 비밀이다. 로그, 오류, 응답에 싣지 않는다. 비어 있으면 `undefined`. */
+  readonly nlkSeojiCertKey: string | undefined;
 }
 
 export function loadConfig(
@@ -90,6 +94,10 @@ export function loadConfig(
     publishOutboxRoot,
     publishAuthorName: parsed.PUBLISH_GIT_AUTHOR_NAME,
     publishAuthorEmail: parsed.PUBLISH_GIT_AUTHOR_EMAIL,
+    nlkSeojiCertKey:
+      parsed.NLK_SEOJI_CERT_KEY === undefined || parsed.NLK_SEOJI_CERT_KEY === ''
+        ? undefined
+        : parsed.NLK_SEOJI_CERT_KEY,
   };
 }
 

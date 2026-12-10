@@ -196,9 +196,15 @@ export function createBookRoutes(
         400,
       );
     }
-    const metadata = await provider.lookup(isbn);
-    // 못 찾는 것은 오류가 아니다. 국내서는 자주 비어 있고, 그때는 사람이 적는다.
-    return context.json({ found: metadata !== null, metadata });
+    const result = await provider.lookup(isbn);
+    // 못 찾는 것도, 제공처가 안 되는 것도 오류가 아니다. 그때는 사람이 적는다. 다만 둘은 구분해서
+    // 알린다. 제공처 문장과 출처는 내보내지 않고 닫힌 사유만 싣는다.
+    return context.json({
+      status: result.status,
+      found: result.status === 'found',
+      metadata: result.status === 'found' ? result.metadata : null,
+      ...(result.status === 'failed' ? { reason: result.reason } : {}),
+    });
   });
 
   /**

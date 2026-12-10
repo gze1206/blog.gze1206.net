@@ -27,6 +27,9 @@ services:
       # 발행 커밋 identity. 없으면 부팅하지 않는다.
       PUBLISH_GIT_AUTHOR_NAME: '${PUBLISH_GIT_AUTHOR_NAME:?PUBLISH_GIT_AUTHOR_NAME is required}'
       PUBLISH_GIT_AUTHOR_EMAIL: '${PUBLISH_GIT_AUTHOR_EMAIL:?PUBLISH_GIT_AUTHOR_EMAIL is required}'
+      # 국립중앙도서관 ISBN 서지정보 인증키(GH-243). 값은 호스트 .env 에만 둔다(0600). 비우면 조회가
+      # '미설정'이 되고 수기 등록만 된다. 저장소와 이미지에는 값이 없다.
+      NLK_SEOJI_CERT_KEY: '${NLK_SEOJI_CERT_KEY:-}'
       PORT: '3000'
     volumes:
       - type: bind
