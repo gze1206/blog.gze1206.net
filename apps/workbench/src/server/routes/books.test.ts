@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import type { BookMetadata } from '../../core/books/metadata.js';
+import type { BookLookupResult, BookMetadata } from '../../core/books/metadata.js';
 import { parseDocument } from '../../core/document/document.js';
 import { BookAssetStore } from '../adapters/bookAssets.js';
 import { encodeDocumentId } from '../documentIds.js';
@@ -20,8 +20,14 @@ async function workspace(): Promise<string> {
   return mkdtemp(path.join(tmpdir(), 'workbench-books-'));
 }
 
-function provider(metadata: BookMetadata | null) {
-  return { lookup: async () => metadata };
+function provider(value: BookMetadata | BookLookupResult | null) {
+  const result: BookLookupResult =
+    value === null
+      ? { status: 'not_found' }
+      : 'status' in value
+        ? value
+        : { status: 'found', metadata: value };
+  return { lookup: async () => result };
 }
 
 function coverResponse(bytes: Uint8Array, contentType = 'image/jpeg'): Response {
@@ -163,6 +169,77 @@ describe('/api/books', () => {
     expect(hit).toMatchObject({ found: true, metadata: { title: '찾은 책' } });
     expect(miss.status).toBe(200);
     expect(await miss.json()).toMatchObject({ found: false });
+  });
+
+  it('GH-243 AC-7: 조회 응답은 상태와 장애 사유를 구분해 돌려준다', async () => {
+    const root = await workspace();
+    const ask = async (value: BookLookupResult) => {
+      const routes = createBookRoutes(
+        new ServerFileStore(root),
+        provider(value),
+        new BookAssetStore({ workspaceRoot: root }),
+        options,
+      );
+      const response = await routes.request('/api/books/lookup?isbn=9788901234567');
+      return { status: response.status, body: await response.json() };
+    };
+
+    expect(
+      await ask({
+        status: 'found',
+        metadata: { title: '책', authors: [], source: '국립중앙도서관' },
+      }),
+    ).toMatchObject({
+      status: 200,
+      body: { status: 'found', found: true, metadata: { title: '책' } },
+    });
+    expect(await ask({ status: 'not_found' })).toMatchObject({
+      status: 200,
+      body: { status: 'not_found', found: false, metadata: null },
+    });
+    expect(await ask({ status: 'unconfigured' })).toMatchObject({
+      status: 200,
+      body: { status: 'unconfigured', found: false, metadata: null },
+    });
+    const failure = await ask({ status: 'failed', reason: 'timeout', source: '국립중앙도서관' });
+    expect(failure).toMatchObject({
+      status: 200,
+      body: { status: 'failed', reason: 'timeout', found: false, metadata: null },
+    });
+    expect(failure.body).not.toHaveProperty('source');
+  });
+
+  it('GH-243 AC-8: 조회가 없음·미설정·장애로 끝나도 제목과 저자만으로 등록된다', async () => {
+    for (const result of [
+      { status: 'not_found' },
+      { status: 'unconfigured' },
+      { status: 'failed', reason: 'network', source: '국립중앙도서관' },
+    ] as BookLookupResult[]) {
+      const root = await workspace();
+      const routes = createBookRoutes(
+        new ServerFileStore(root),
+        provider(result),
+        new BookAssetStore({ workspaceRoot: root }),
+        options,
+      );
+
+      const lookup = await routes.request('/api/books/lookup?isbn=9788901234567');
+      expect((await lookup.json()).metadata).toBeNull();
+      const created = await routes.request('/api/books', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          title: '손으로 적은 책',
+          authors: ['직접 입력'],
+          status: 'want',
+          format: 'paper',
+          source: 'purchase',
+        }),
+      });
+
+      expect(created.status).toBe(201);
+      expect(await readdir(path.join(root, 'books'))).toHaveLength(1);
+    }
   });
 
   it('ISBN 모양이 아니면 조회하지 않는다', async () => {

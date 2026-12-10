@@ -166,3 +166,25 @@ curl --fail --silent http://127.0.0.1:3000/api/health
 
 GHCR 패키지가 private 이면 호스트 Docker daemon 에 `read:packages` 자격이 있어야 한다. 소스가 공개
 저장소에 있고 이미지에 비밀값이 없으므로, 패키지를 public 으로 두면 호스트에 자격을 두지 않아도 된다.
+
+## 서지 조회 인증키 (GH-243)
+
+책 등록의 ISBN 조회는 국립중앙도서관 ISBN 서지정보 OpenAPI 를 먼저 쓴다. 인증키는 호스트의
+`$D/.env` 의 `NLK_SEOJI_CERT_KEY` 에만 둔다. 저장소, 이미지, 클라이언트 번들, 로그에는 값이 없고,
+compose 가 이 변수를 컨테이너 환경으로 넘긴다. `.env` 는 `workbench` 계정만 읽도록 0600 으로 둔다.
+
+```sh
+D=/srv/workbench/deploy
+read -rs -p 'NLK_SEOJI_CERT_KEY: ' KEY; echo           # 입력이 화면과 셸 기록에 남지 않는다
+sudo -u workbench sed -i '/^NLK_SEOJI_CERT_KEY=/d' "$D/.env"      # 이미 있으면 먼저 지운다
+sudo -u workbench sh -c 'printf "\nNLK_SEOJI_CERT_KEY=%s\n" "$0" >> "$1"' "$KEY" "$D/.env"
+unset KEY
+sudo chmod 600 "$D/.env"
+sudo docker compose --project-directory "$D" --env-file "$D/.env" up -d
+```
+
+- 값을 명령줄 인자나 셸 기록에 직접 적지 않는다. 위 `sh -c` 의 인자는 프로세스 목록에 잠깐 보일 수 있으므로 공용 호스트라면 편집기로 `.env` 를 열어 적는다.
+- 컨테이너 환경 변수로 들어가므로 `docker inspect` 와 `docker compose config` 출력에는 평문으로 나온다. docker 그룹과 root 에게는 보이는 값이다.
+- 키가 없거나 비어 있어도 워크벤치는 뜬다. 조회가 "인증키 미설정"으로 보이고 수기 등록만 된다.
+- 키가 틀리면 조회는 "인증키를 받아들이지 않았습니다"로 보인다. 키를 바꾼 뒤에는 `up -d` 로 컨테이너를 다시 만든다.
+- Open Library 와 Google Books 는 키 없이 폴백으로 남아 있다.

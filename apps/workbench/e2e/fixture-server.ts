@@ -10,7 +10,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { BLOG_LAYOUT } from '@gze1206/content-contract';
 
 import { BookAssetStore } from '../src/server/adapters/bookAssets.js';
-import { bookSlug } from '../src/core/books/metadata.js';
+import { bookSlug, type BookLookupResult } from '../src/core/books/metadata.js';
 import { ServerFileStore } from '../src/server/adapters/fileStore.js';
 import { ServerScheduleStore } from '../src/server/adapters/scheduleStore.js';
 import { ServerJournalStore } from '../src/server/adapters/journalStore.js';
@@ -240,7 +240,28 @@ const app = createApp(
     timeZone: 'Asia/Seoul',
   },
   {
-    provider: { lookup: async () => null },
+    // ISBN 끝자리로 조회 상태를 고른다(GH-243): 0 찾음, 1 없음, 2 미설정, 그 밖에는 장애.
+    provider: {
+      lookup: async (isbn: string): Promise<BookLookupResult> => {
+        switch (isbn.slice(-1)) {
+          case '0':
+            return {
+              status: 'found',
+              metadata: {
+                title: '조회로 채운 책',
+                authors: ['조회 저자'],
+                source: '국립중앙도서관',
+              },
+            };
+          case '1':
+            return { status: 'not_found' };
+          case '2':
+            return { status: 'unconfigured' };
+          default:
+            return { status: 'failed', reason: 'timeout', source: '국립중앙도서관' };
+        }
+      },
+    },
     assets: new BookAssetStore({ workspaceRoot }),
     options: { today: () => '2026-08-12', slugify: bookSlug },
   },

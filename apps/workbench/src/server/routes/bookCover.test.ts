@@ -24,7 +24,7 @@ async function seeded(fetchImpl?: unknown) {
   const root = await mkdtemp(path.join(tmpdir(), 'workbench-cover-'));
   const routes = createBookRoutes(
     new ServerFileStore(root),
-    { lookup: async () => null },
+    { lookup: async () => ({ status: 'not_found' as const }) },
     new BookAssetStore({
       workspaceRoot: root,
       ...(fetchImpl ? { fetch: fetchImpl as never } : {}),

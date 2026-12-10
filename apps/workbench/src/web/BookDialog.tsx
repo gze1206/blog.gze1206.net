@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { bookLookupNotice, type BookLookupNotice } from './bookLookupNotice.js';
 import {
   createBook,
   lookupBook,
@@ -34,8 +35,8 @@ const SOURCES = [
 /**
  * 책 등록 (NOR-189).
  *
- * **수기 입력이 기본이고 ISBN 조회는 보조다.** 키 없이 쓸 수 있는 제공처는 국내서를 자주
- * 모르기 때문에, 조회가 비어도 그대로 적어 넣을 수 있어야 한다. 표지도 마찬가지다 — 제공처가
+ * **수기 입력이 기본이고 ISBN 조회는 보조다.** 제공처가 모르거나 응답하지 않거나 인증키가
+ * 없어도 그대로 적어 넣을 수 있어야 한다. 조회 상태는 등록 버튼을 막지 않는다. 표지도 마찬가지다 — 제공처가
  * 모르는 표지는 사람이 파일로 올린다. 올린 것이 조회로 받은 것보다 앞선다.
  */
 export function BookDialog({ onClose, onCreated }: Props) {
@@ -49,7 +50,7 @@ export function BookDialog({ onClose, onCreated }: Props) {
   const [notes, setNotes] = useState('');
   const [found, setFound] = useState<BookMetadata | null>(null);
   const [cover, setCover] = useState<{ path: string; preview: string } | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
+  const [hint, setHint] = useState<BookLookupNotice | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,16 +58,15 @@ export function BookDialog({ onClose, onCreated }: Props) {
     setBusy(true);
     setError(null);
     setHint(null);
+    // 이전 조회로 채운 서지가 이번 결과(없음·장애)와 섞여 등록되지 않게 비운다.
+    setFound(null);
     try {
       const result = await lookupBook(isbn);
-      if (result.metadata === null) {
-        setHint('찾지 못했습니다. 직접 적어 넣으세요.');
-        return;
-      }
+      setHint(bookLookupNotice(result));
+      if (result.metadata === null) return;
       setFound(result.metadata);
       setTitle(result.metadata.title);
       setAuthors(result.metadata.authors.join(', '));
-      setHint(`${result.metadata.source} 에서 채웠습니다. 틀린 곳은 고치세요.`);
     } catch (caught) {
       setError(toMessage(caught));
     } finally {
@@ -158,7 +158,14 @@ export function BookDialog({ onClose, onCreated }: Props) {
               </button>
             </span>
           </label>
-          {hint ? <p className="text-[11px] text-muted">{hint}</p> : null}
+          {hint ? (
+            <p
+              className={`text-[11px] ${hint.tone === 'warning' ? 'text-danger' : 'text-muted'}`}
+              role={hint.tone === 'warning' ? 'alert' : 'status'}
+            >
+              {hint.text}
+            </p>
+          ) : null}
 
           <label className="block">
             <span className="text-xs text-muted">제목</span>

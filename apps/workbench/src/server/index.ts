@@ -7,7 +7,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { bookSlug } from '../core/books/metadata.js';
 import { calendarDateInTimeZone } from '../core/reviews/calendar.js';
 import { BookAssetStore } from './adapters/bookAssets.js';
-import { HttpBookMetadataProvider } from './adapters/bookMetadata.js';
+import { createBookMetadataProvider } from './adapters/bookMetadata.js';
 import { ServerFileStore } from './adapters/fileStore.js';
 import { ServerScheduleStore } from './adapters/scheduleStore.js';
 import { ServerJournalStore } from './adapters/journalStore.js';
@@ -55,7 +55,7 @@ const app = createApp(
     timeZone: config.appTimeZone,
   },
   {
-    provider: new HttpBookMetadataProvider(),
+    provider: createBookMetadataProvider({ nlkSeojiCertKey: config.nlkSeojiCertKey }),
     assets: new BookAssetStore({ workspaceRoot: config.workspaceRoot }),
     options: {
       today: () => calendarDateInTimeZone(new Date(), config.appTimeZone),
