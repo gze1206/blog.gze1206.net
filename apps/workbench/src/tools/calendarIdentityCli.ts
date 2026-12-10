@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readIsolatedDesktopConfig } from './calendarCliConfig.js';
 import { createTestGoogleHttpsTransport } from './calendarHttpsTransport.js';
+import { IDENTITY_OAUTH_TIMEOUTS, identityConsentNotice } from './calendarIdentityConfig.js';
 import { authorizeTestCalendar } from './calendarOAuth.js';
 import { runIdentityCommand } from './calendarIdentityRunner.js';
 
@@ -35,8 +36,9 @@ async function run(args: readonly string[]): Promise<string> {
   });
   return authorizeTestCalendar({
     clientId: config.clientId,
-    timeoutMs: 120000,
+    ...IDENTITY_OAUTH_TIMEOUTS,
     identityOnly: true,
+    onReady: () => process.stderr.write(identityConsentNotice(IDENTITY_OAUTH_TIMEOUTS.timeoutMs)),
     openBrowser: openSystemBrowser,
     exchange: async (_endpoint, body) => {
       body.set('client_secret', config.clientSecret);
