@@ -9,6 +9,8 @@
 export interface BookMetadata {
   readonly title: string;
   readonly authors: readonly string[];
+  /** 옮긴이. 제공처가 역할을 구분해 줄 때만 채운다(국립중앙도서관). */
+  readonly translators?: readonly string[];
   readonly publisher?: string;
   readonly publishedYear?: number;
   readonly isbn13?: string;

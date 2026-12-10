@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { parseCredits } from '../../core/books/nlk.js';
 import { NlkSeojiProvider } from './nlkSeoji.js';
 
 /** 테스트 전용 가짜 키. 실제 발급 값이 아니다. */
@@ -70,6 +71,53 @@ describe('NlkSeojiProvider', () => {
       page_size: '5',
       isbn: ISBN,
     });
+  });
+
+  /** 운영 응답(2026-12-10)에서 따온 책임표시와 읽은 결과. */
+  const credits: ReadonlyArray<[string, string, string[], string[] | undefined]> = [
+    [
+      'GH-250 AC-1: 접두 역할',
+      '지은이: 마틴 파울러 ;옮긴이: 개앞맵시,남기혁',
+      ['마틴 파울러'],
+      ['개앞맵시', '남기혁'],
+    ],
+    ['GH-250 AC-2: 접미 역할', '조슈아 블로크 지음 ;이복연 옮김', ['조슈아 블로크'], ['이복연']],
+    [
+      'GH-250 AC-2: 접미 역할을 쉼표로 이은 형태',
+      '조슈아 블로크 지음, 이복연 옮김',
+      ['조슈아 블로크'],
+      ['이복연'],
+    ],
+    [
+      'GH-250 AC-3: 역할 라벨 반복',
+      '저자 : 케블린 헤니;저자 : 트리샤 지;역자 : 장현희;',
+      ['케블린 헤니', '트리샤 지'],
+      ['장현희'],
+    ],
+    ['GH-250 AC-6: 역자만 있음', '옮긴이: 김욱동', [], ['김욱동']],
+    ['GH-250 AC-6: 모르는 라벨은 이름을 버리지 않는다', 'Re:Zero 지음', ['Re:Zero'], undefined],
+    ['GH-250 AC-4: 역할 없음', '로버트 마틴', ['로버트 마틴'], undefined],
+    ['GH-250 AC-4: 저자 라벨만 있음', '저자 : 카네히로 카즈미', ['카네히로 카즈미'], undefined],
+  ];
+  it('GH-250 AC-7: 긴 공백이 든 책임표시도 오래 걸리지 않는다', () => {
+    const started = Date.now();
+    const { authors } = parseCredits(`a${' '.repeat(100_000)}x`);
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(authors.length).toBeGreaterThan(0);
+  });
+
+  it.each(credits)('%s', async (_name, author, authors, translators) => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({ TOTAL_COUNT: '1', docs: [doc({ AUTHOR: author })] }),
+    );
+
+    const result = await provider(fetchImpl).lookup(ISBN);
+
+    if (result.status !== 'found') throw new Error(`found 가 아니다: ${result.status}`);
+    const metadata: Record<string, unknown> = { ...result.metadata };
+    expect(metadata['authors']).toEqual(authors);
+    if (translators === undefined) expect('translators' in metadata).toBe(false);
+    else expect(metadata['translators']).toEqual(translators);
   });
 
   it('GH-243 AC-1: 접두 일치로 온 다른 책은 건너뛰고 ISBN 이 같은 문서를 고른다', async () => {
