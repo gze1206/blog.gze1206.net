@@ -36,6 +36,15 @@ async function environment(overrides: Record<string, string | undefined> = {}) {
 }
 
 describe('loadConfig', () => {
+  it('GH-243 AC-9: 국립중앙도서관 인증키는 선택 항목이며 앞뒤 공백을 걷는다', async () => {
+    const { env } = await environment();
+    expect(loadConfig(env).nlkSeojiCertKey).toBeUndefined();
+    expect(loadConfig({ ...env, NLK_SEOJI_CERT_KEY: '' }).nlkSeojiCertKey).toBeUndefined();
+    expect(loadConfig({ ...env, NLK_SEOJI_CERT_KEY: '  fake-key  ' }).nlkSeojiCertKey).toBe(
+      'fake-key',
+    );
+  });
+
   it('공개 블로그의 상시 clone 경로를 더 이상 요구하지 않는다', async () => {
     const { env } = await environment();
 

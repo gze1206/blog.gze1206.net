@@ -12,3 +12,8 @@ it('NOR-199 AC-3: 배포 형상의 발행 브랜치 기본값은 main 이다', (
   expect(fixture).toContain('BLOG_LAYOUT.publishBranch');
   expect(BLOG_LAYOUT.publishBranch).toBe('main');
 });
+
+it('GH-243 AC-9: 인증키는 변수 이름만 배포 파일에 있고 값은 없다', () => {
+  expect(read('docker-compose.yml')).toContain("NLK_SEOJI_CERT_KEY: '${NLK_SEOJI_CERT_KEY:-}'");
+  expect(read('.env.example')).toMatch(/^NLK_SEOJI_CERT_KEY=$/m);
+});
