@@ -76,8 +76,11 @@ const TRANSLATOR_ROLES = new Set(['옮긴이', '옮김', '역자', '번역', '�
 /** 책임표시 끝에 붙는 역할어. 긴 낱말이 먼저 맞도록 `옮긴이` 를 `옮김` 보다 앞에 둔다. */
 const SUFFIX_ROLE =
   /^(.+?)\s+(지은이|지음|옮긴이|옮김|역자|번역자|번역|엮은이|엮음|그림|글|감수|역)$/u;
-/** 앞에 붙는 `역할 :` 라벨. 이름에 콜론이 섞이는 일은 드물어 짧은 낱말만 라벨로 본다. */
-const PREFIX_ROLE = /^([^\s:：]{1,6})\s*[:：]\s*(.+)$/u;
+/** 앞에 붙는 `역할 :` 라벨. 알려진 낱말만 라벨로 본다(`Re:Zero` 같은 이름을 자르지 않으려는 것이다). */
+const PREFIX_ROLE =
+  /^(지은이|저자|글|그림|옮긴이|역자|번역자|번역|엮은이|엮음|감수|지음|옮김|역)\s*[:：]\s*(.+)$/u;
+/** 책임표시는 짧다. 외부 응답이 비정상적으로 길어도 해석 비용이 입력 길이에 선형이 되게 자른다. */
+const MAX_CREDITS_LENGTH = 500;
 
 export interface NlkCredits {
   readonly authors: string[];
@@ -98,13 +101,15 @@ export function parseCredits(value: string | undefined): NlkCredits {
   const authors: string[] = [];
   const translators: string[] = [];
   if (value === undefined) return { authors, translators };
+  // 연속 공백은 하나로 줄여, 꼬리 공백을 되풀이해 훑는 정규식 비용을 없앤다.
+  const input = value.slice(0, MAX_CREDITS_LENGTH).replace(/\s+/gu, ' ');
 
   const add = (role: string | undefined, names: readonly string[]) => {
     const target = role !== undefined && TRANSLATOR_ROLES.has(role) ? translators : authors;
     for (const name of names) if (name !== '') target.push(name);
   };
 
-  for (const segment of value.split(';').map((entry) => entry.trim())) {
+  for (const segment of input.split(';').map((entry) => entry.trim())) {
     if (segment === '') continue;
     const prefixed = PREFIX_ROLE.exec(segment);
     if (prefixed !== null) {
