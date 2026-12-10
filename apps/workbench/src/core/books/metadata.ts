@@ -33,11 +33,19 @@ export type BookLookupFailureReason =
  * - `not_found`: 제공처가 정상 응답했고 그 ISBN 이 없다.
  * - `unconfigured`: 인증키가 없어 묻지 않았다. 장애가 아니라 설정 상태다.
  * - `failed`: 묻지 못했거나 답을 해석하지 못했다. 없다는 뜻이 아니다.
+ * - `not_found_partial`: 주 제공처는 정상적으로 없다고 답했으나 폴백 일부를 묻지 못했다(GH-249).
+ *   전체 조회가 실패한 것은 아니지만, 묻지 못한 곳이 있어 없다고 단정하지도 않는다.
  */
 export type BookLookupResult =
   | { readonly status: 'found'; readonly metadata: BookMetadata }
   | { readonly status: 'not_found' }
   | { readonly status: 'unconfigured' }
+  | {
+      readonly status: 'not_found_partial';
+      readonly reason: BookLookupFailureReason;
+      /** 어느 폴백이 조회되지 않았는지. 화면에는 쓰지 않고 진단용이다. */
+      readonly source: string;
+    }
   | {
       readonly status: 'failed';
       readonly reason: BookLookupFailureReason;

@@ -708,8 +708,8 @@ test('NOR-252 AC-5: 한국어 공개 초안에서 영어판 초안을 만든다'
   await expect(page.getByRole('button', { name: '영어판 만들기' })).toHaveCount(0);
 });
 
-// 픽스처 서버는 ISBN 끝자리로 조회 상태를 고른다(e2e/fixture-server.ts): 0 찾음, 1 없음, 2 미설정, 3 장애.
-test('GH-243 AC-10: ISBN 조회가 없음·미설정·장애여도 문구가 다르고 수기 등록이 막히지 않는다', async ({
+// 픽스처 서버는 ISBN 끝자리로 조회 상태를 고른다(e2e/fixture-server.ts): 0 찾음, 1 없음, 2 미설정, 3 장애, 4 폴백 일부 미조회.
+test('GH-243 AC-10, GH-249 AC-7: ISBN 조회가 없음·미설정·장애·폴백 일부 미조회여도 문구가 다르고 수기 등록이 막히지 않는다', async ({
   page,
 }) => {
   await page.goto('/');
@@ -718,6 +718,8 @@ test('GH-243 AC-10: ISBN 조회가 없음·미설정·장애여도 문구가 다
     { isbn: '9788934972471', notice: '이 ISBN 이 없습니다', manual: true },
     { isbn: '9788934972482', notice: '인증키가 설정되어 있지 않습니다', manual: true },
     { isbn: '9788934972493', notice: '제때 응답하지 않았습니다', manual: true },
+    // GH-249 AC-7: 국립중앙도서관은 없다고 답했고 보조 제공처 일부를 못 물은 경우.
+    { isbn: '9788934972504', notice: '보조 제공처 일부는 조회하지 못했습니다', manual: true },
   ];
 
   for (const [index, { isbn, notice, manual }] of cases.entries()) {

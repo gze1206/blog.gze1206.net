@@ -41,6 +41,8 @@ decisions: []
 
 제공처 순서는 국립중앙도서관, Open Library, Google Books 다. 앞이 `found` 가 아니면 다음으로 넘어간다. 최종 결과는 다음 우선순위로 합친다: `found` > `failed`(하나라도) > `unconfigured`(국립중앙도서관 미설정) > `not_found`.
 
+> GH-249 가 이 규칙을 좁혔다. 국립중앙도서관이 정상적으로 없다고 답하고 폴백 일부만 조회하지 못한 경우는 `failed` 가 아니라 `not_found_partial` 이다. 주 제공처 장애는 그대로 `failed` 다. 자세한 규칙은 [GH-249](./GH-249-isbn-fallback-partial.md).
+
 폴백을 유지하는 이유: 국립중앙도서관 서지는 국내 출판물 중심이라 외서와 미납본 자료를 놓칠 수 있고, 폴백은 키와 비용이 없으며 실패해도 `failed` 로 구분되어 손해가 없다. 국립중앙도서관이 `not_found` 일 때만 폴백이 의미를 가진다.
 
 ## 성공 / 실패 조건

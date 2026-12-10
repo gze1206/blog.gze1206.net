@@ -240,7 +240,7 @@ const app = createApp(
     timeZone: 'Asia/Seoul',
   },
   {
-    // ISBN 끝자리로 조회 상태를 고른다(GH-243): 0 찾음, 1 없음, 2 미설정, 그 밖에는 장애.
+    // ISBN 끝자리로 조회 상태를 고른다(GH-243): 0 찾음, 1 없음, 2 미설정, 4 폴백 일부 미조회(GH-249), 그 밖에는 장애.
     provider: {
       lookup: async (isbn: string): Promise<BookLookupResult> => {
         switch (isbn.slice(-1)) {
@@ -257,6 +257,8 @@ const app = createApp(
             return { status: 'not_found' };
           case '2':
             return { status: 'unconfigured' };
+          case '4':
+            return { status: 'not_found_partial', reason: 'quota', source: 'Google Books' };
           default:
             return { status: 'failed', reason: 'timeout', source: '국립중앙도서관' };
         }

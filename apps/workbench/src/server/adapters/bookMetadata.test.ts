@@ -201,10 +201,12 @@ describe('CompositeBookMetadataProvider 의 폴백 한정 실패 (GH-249)', () =
   it('GH-249 AC-3: 모두 정상 응답으로 없을 때만 없음이고, 못 물은 곳이 있으면 어떤 조합도 없음이 아니다', async () => {
     await expect(merge(notFound, notFound)).resolves.toEqual({ status: 'not_found' });
 
-    const states: BookLookupResult[] = [notFound, { status: 'unconfigured' }, failed, quota];
-    for (const first of states) {
-      for (const second of states) {
-        for (const third of states) {
+    // 미설정은 키가 필요한 주 제공처만 낼 수 있다. 폴백은 notFound, 장애만 낸다.
+    const primaries: BookLookupResult[] = [notFound, { status: 'unconfigured' }, failed];
+    const fallbacks: BookLookupResult[] = [notFound, failed, quota];
+    for (const first of primaries) {
+      for (const second of fallbacks) {
+        for (const third of fallbacks) {
           const unasked = [first, second, third].some(
             (result) => result.status === 'failed' || result.status === 'unconfigured',
           );

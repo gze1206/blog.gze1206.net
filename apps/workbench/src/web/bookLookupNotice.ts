@@ -34,6 +34,11 @@ export function bookLookupNotice(result: BookLookupResponse): BookLookupNotice {
         tone: 'info',
         text: '서지 제공처에 이 ISBN 이 없습니다. 제목과 저자를 직접 적어 넣으세요.',
       };
+    case 'not_found_partial':
+      return {
+        tone: 'warning',
+        text: '국립중앙도서관에는 이 ISBN 이 없고, 보조 제공처 일부는 조회하지 못했습니다. 잠시 뒤 다시 조회하거나 직접 적어 등록하세요.',
+      };
     case 'unconfigured':
       return {
         tone: 'warning',
