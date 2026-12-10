@@ -320,6 +320,7 @@ export async function importPosts(selections: readonly ImportSelectionInput[]): 
 export interface BookMetadata {
   readonly title: string;
   readonly authors: readonly string[];
+  readonly translators?: readonly string[];
   readonly publisher?: string;
   readonly publishedYear?: number;
   readonly isbn13?: string;

@@ -103,8 +103,8 @@ describe('NlkSeojiProvider', () => {
 
     const result = await provider(fetchImpl).lookup(ISBN);
 
-    expect(result.status).toBe('found');
-    const metadata = (result as { metadata: Record<string, unknown> }).metadata;
+    if (result.status !== 'found') throw new Error(`found 가 아니다: ${result.status}`);
+    const metadata: Record<string, unknown> = { ...result.metadata };
     expect(metadata['authors']).toEqual(authors);
     if (translators === undefined) expect('translators' in metadata).toBe(false);
     else expect(metadata['translators']).toEqual(translators);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { bookLookupFill } from './bookLookupFill.js';
 import { bookLookupNotice, type BookLookupNotice } from './bookLookupNotice.js';
 import {
   createBook,
@@ -65,8 +66,10 @@ export function BookDialog({ onClose, onCreated }: Props) {
       setHint(bookLookupNotice(result));
       if (result.metadata === null) return;
       setFound(result.metadata);
-      setTitle(result.metadata.title);
-      setAuthors(result.metadata.authors.join(', '));
+      const fill = bookLookupFill(result.metadata);
+      setTitle(fill.title);
+      setAuthors(fill.authors);
+      setTranslators(fill.translators);
     } catch (caught) {
       setError(toMessage(caught));
     } finally {
