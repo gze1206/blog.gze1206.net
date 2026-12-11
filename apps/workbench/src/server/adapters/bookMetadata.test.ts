@@ -248,3 +248,98 @@ describe('CompositeBookMetadataProvider 의 폴백 한정 실패 (GH-249)', () =
     expect(result).toMatchObject({ status: 'not_found_partial', reason: 'quota' });
   });
 });
+
+describe('조회 순서와 필드 병합 (GH-249)', () => {
+  const isbn = '9788901234567';
+  const nlkDoc = {
+    TITLE: '이펙티브 자바',
+    VOL: '',
+    AUTHOR: '조슈아 블로크 지음, 이복연 옮김',
+    EA_ISBN: isbn,
+    PUBLISHER: '인사이트',
+    PUBLISH_PREDATE: '20181101',
+    TITLE_URL: '',
+  };
+  const openLibraryBody = {
+    [`ISBN:${isbn}`]: {
+      title: 'Effective Java',
+      authors: [{ name: 'Joshua Bloch' }],
+      publishers: [{ name: 'Addison-Wesley' }],
+    },
+  };
+
+  function hosts(fetchImpl: ReturnType<typeof vi.fn>): string[] {
+    return fetchImpl.mock.calls.map((call) => new URL(String(call[0])).hostname);
+  }
+
+  it('GH-249 AC-8: 국립중앙도서관이 찾으면 Open Library 와 Google Books 는 부르지 않는다', async () => {
+    const fetchImpl = vi.fn(async (url: string) =>
+      new URL(url).hostname === 'www.nl.go.kr'
+        ? jsonResponse({ TOTAL_COUNT: '1', docs: [nlkDoc] })
+        : jsonResponse(openLibraryBody),
+    );
+
+    const result = await createBookMetadataProvider({
+      nlkSeojiCertKey: 'fake-key',
+      fetch: fetchImpl as never,
+    }).lookup(isbn);
+
+    expect(result.status).toBe('found');
+    expect(hosts(fetchImpl)).toEqual(['www.nl.go.kr']);
+  });
+
+  it('GH-249 AC-8: 폴백은 Open Library 다음에 Google Books 순서로 가장 뒤에 부른다', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ TOTAL_COUNT: '0', docs: [] }));
+
+    await createBookMetadataProvider({
+      nlkSeojiCertKey: 'fake-key',
+      fetch: fetchImpl as never,
+    }).lookup(isbn);
+
+    expect(hosts(fetchImpl)).toEqual(['www.nl.go.kr', 'openlibrary.org', 'www.googleapis.com']);
+  });
+
+  it('GH-249 AC-9: 국립중앙도서관의 저자와 역자 분리를 뒤 제공처 응답이 덮지 않는다', async () => {
+    const fetchImpl = vi.fn(async (url: string) =>
+      new URL(url).hostname === 'www.nl.go.kr'
+        ? jsonResponse({ TOTAL_COUNT: '1', docs: [nlkDoc] })
+        : jsonResponse(openLibraryBody),
+    );
+
+    const result = await createBookMetadataProvider({
+      nlkSeojiCertKey: 'fake-key',
+      fetch: fetchImpl as never,
+    }).lookup(isbn);
+
+    if (result.status !== 'found') throw new Error(`found 가 아니다: ${result.status}`);
+    expect(result.metadata).toMatchObject({
+      authors: ['조슈아 블로크'],
+      translators: ['이복연'],
+      publisher: '인사이트',
+    });
+    expect(result.metadata.source).not.toBe('Open Library');
+  });
+
+  it('GH-249 AC-9: 앞 제공처가 비워 둔 필드를 뒤 제공처가 채우지 않는다', async () => {
+    const fetchImpl = vi.fn(async (url: string) =>
+      new URL(url).hostname === 'www.nl.go.kr'
+        ? jsonResponse({
+            TOTAL_COUNT: '1',
+            docs: [{ ...nlkDoc, AUTHOR: '로버트 마틴', PUBLISHER: '' }],
+          })
+        : jsonResponse(openLibraryBody),
+    );
+
+    const result = await createBookMetadataProvider({
+      nlkSeojiCertKey: 'fake-key',
+      fetch: fetchImpl as never,
+    }).lookup(isbn);
+
+    if (result.status !== 'found') throw new Error(`found 가 아니다: ${result.status}`);
+    const metadata: Record<string, unknown> = { ...result.metadata };
+    expect(metadata['authors']).toEqual(['로버트 마틴']);
+    expect('translators' in metadata).toBe(false);
+    expect(metadata['publisher']).toBeUndefined();
+    expect(hosts(fetchImpl)).toEqual(['www.nl.go.kr']);
+  });
+});
