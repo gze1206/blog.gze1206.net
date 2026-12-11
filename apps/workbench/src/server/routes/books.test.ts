@@ -209,6 +209,39 @@ describe('/api/books', () => {
     expect(failure.body).not.toHaveProperty('source');
   });
 
+  it('GH-249 AC-5: 폴백 일부를 못 물은 없음은 상태와 사유만 돌려주고 등록은 막히지 않는다', async () => {
+    const root = await workspace();
+    const routes = createBookRoutes(
+      new ServerFileStore(root),
+      provider({ status: 'not_found_partial', reason: 'quota', source: 'Google Books' }),
+      new BookAssetStore({ workspaceRoot: root }),
+      options,
+    );
+
+    const response = await routes.request('/api/books/lookup?isbn=9788901234567');
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toEqual({
+      status: 'not_found_partial',
+      found: false,
+      metadata: null,
+      reason: 'quota',
+    });
+    const created = await routes.request('/api/books', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        title: '손으로 적은 책',
+        authors: ['직접 입력'],
+        status: 'want',
+        format: 'paper',
+        source: 'purchase',
+      }),
+    });
+    expect(created.status).toBe(201);
+  });
+
   it('GH-243 AC-8: 조회가 없음·미설정·장애로 끝나도 제목과 저자만으로 등록된다', async () => {
     for (const result of [
       { status: 'not_found' },

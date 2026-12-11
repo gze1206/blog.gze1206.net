@@ -39,4 +39,27 @@ describe('bookLookupNotice', () => {
       bookLookupNotice({ status: 'unconfigured', found: false, metadata: null }).text,
     ).toContain('직접');
   });
+
+  it('GH-249 AC-6: 폴백 일부를 못 물은 없음은 없음, 장애와 다른 경고 문구로 직접 입력을 안내한다', () => {
+    const partial = bookLookupNotice({
+      status: 'not_found_partial',
+      reason: 'quota',
+      found: false,
+      metadata: null,
+    });
+    const missing = bookLookupNotice({ status: 'not_found', found: false, metadata: null });
+    const failure = bookLookupNotice({
+      status: 'failed',
+      reason: 'quota',
+      found: false,
+      metadata: null,
+    });
+
+    expect(partial.tone).toBe('warning');
+    expect(partial.text).toContain('국립중앙도서관');
+    expect(partial.text).toContain('직접');
+    expect(partial.text).not.toBe(missing.text);
+    expect(partial.text).not.toBe(failure.text);
+    expect(partial.text).not.toContain('이 ISBN 이 없습니다');
+  });
 });

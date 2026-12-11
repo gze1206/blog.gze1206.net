@@ -203,7 +203,9 @@ export function createBookRoutes(
       status: result.status,
       found: result.status === 'found',
       metadata: result.status === 'found' ? result.metadata : null,
-      ...(result.status === 'failed' ? { reason: result.reason } : {}),
+      ...(result.status === 'failed' || result.status === 'not_found_partial'
+        ? { reason: result.reason }
+        : {}),
     });
   });
 

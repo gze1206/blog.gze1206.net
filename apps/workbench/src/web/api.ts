@@ -347,7 +347,7 @@ export interface BookInput {
 
 /** 조회 응답 (GH-243). `found`·`metadata` 는 이전 화면과 호환되도록 남긴다. */
 export interface BookLookupResponse {
-  readonly status: 'found' | 'not_found' | 'unconfigured' | 'failed';
+  readonly status: 'found' | 'not_found' | 'not_found_partial' | 'unconfigured' | 'failed';
   readonly reason?: BookLookupFailureReason;
   readonly found: boolean;
   readonly metadata: BookMetadata | null;
