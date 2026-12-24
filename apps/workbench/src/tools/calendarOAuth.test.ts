@@ -299,3 +299,26 @@ it('signals ready while the listener is active after handoff', async () => {
   ).rejects.toThrow();
   expect(ready).toHaveBeenCalledTimes(1);
 });
+
+describe('timeoutMs 상한 경계', () => {
+  it('600000ms는 허용해 설정 검증을 통과한다', async () => {
+    await expect(
+      authorizeTestCalendar({
+        clientId,
+        timeoutMs: 600_000,
+        openBrowser: async () => {
+          throw new Error('stop');
+        },
+        exchange: vi.fn(),
+      }),
+    ).rejects.toMatchObject({ code: 'BROWSER_OPEN_FAILED' });
+  });
+
+  it('600001ms는 브라우저를 열기 전에 거부한다', async () => {
+    const openBrowser = vi.fn();
+    await expect(
+      authorizeTestCalendar({ clientId, timeoutMs: 600_001, openBrowser, exchange: vi.fn() }),
+    ).rejects.toThrow('invalid OAuth configuration');
+    expect(openBrowser).not.toHaveBeenCalled();
+  });
+});
