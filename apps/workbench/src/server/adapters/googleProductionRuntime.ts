@@ -1,3 +1,4 @@
+import { runRestoreSubstage } from '../calendarRestoreReconcileCommand.js';
 import { lstat, open, readFile, realpath, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, sep } from 'node:path';
 import { resolveWorkspacePath } from './paths.js';
@@ -84,53 +85,65 @@ export async function createProductionCalendarRuntime(input: Input, deps: Depend
         return conflicts.filter((value) => value !== null);
       },
       reconcileRestored: () =>
-        withGoogleSyncLock(workspace, () =>
-          budget.run(async () => {
-            const marker = await resolveWorkspacePath(
-              workspace,
-              '.workbench/schedule-restored.json',
-            );
-            const before = await lstat(marker);
-            if (
-              !before.isFile() ||
-              before.isSymbolicLink() ||
-              before.uid !== process.getuid?.() ||
-              (before.mode & 0o077) !== 0 ||
-              before.size > 256 ||
-              (await readFile(marker, 'utf8')) !==
-                JSON.stringify({ format: 1, reconciliationRequired: true })
-            )
-              throw new Error('restore reconciliation rejected');
-            const restored = new UnifiedScheduleStore(workspace, undefined, true, true);
-            if (!(await restored.isGoogleRestoreClean(receipt.calendarId)))
-              throw new Error('restore reconciliation rejected');
-            await verifyProductionCalendar(receipt.calendarId, await token(), {
-              fetch: budget.fetch,
-            });
-            if (
-              (await syncGoogleInbound(restored, provider, deps.createId, undefined, {
-                confirmMissingTombstones: true,
-              })) !== 'synced'
-            )
-              throw new Error('restore reconciliation rejected');
-            if (!(await restored.isGoogleRestoreClean(receipt.calendarId)))
-              throw new Error('restore reconciliation rejected');
-            const after = await lstat(marker);
-            if (
-              before.ino !== after.ino ||
-              before.dev !== after.dev ||
-              (await readFile(marker, 'utf8')) !==
-                JSON.stringify({ format: 1, reconciliationRequired: true })
-            )
-              throw new Error('restore reconciliation rejected');
-            await unlink(marker);
-            const directory = await open(dirname(marker), 'r');
-            try {
-              await directory.sync();
-            } finally {
-              await directory.close();
-            }
-          }),
+        runRestoreSubstage('lock', () =>
+          withGoogleSyncLock(workspace, () =>
+            budget.run(async () => {
+              const marker = await resolveWorkspacePath(
+                workspace,
+                '.workbench/schedule-restored.json',
+              );
+              const before = await runRestoreSubstage('marker', async () => {
+                const before = await lstat(marker);
+                if (
+                  !before.isFile() ||
+                  before.isSymbolicLink() ||
+                  before.uid !== process.getuid?.() ||
+                  (before.mode & 0o077) !== 0 ||
+                  before.size > 256 ||
+                  (await readFile(marker, 'utf8')) !==
+                    JSON.stringify({ format: 1, reconciliationRequired: true })
+                )
+                  throw new Error('restore reconciliation rejected');
+                return before;
+              });
+              const restored = new UnifiedScheduleStore(workspace, undefined, true, true);
+              await runRestoreSubstage('precheck', async () => {
+                if (!(await restored.isGoogleRestoreClean(receipt.calendarId))) throw new Error();
+              });
+              const accessToken = await runRestoreSubstage('token', token);
+              await runRestoreSubstage('ownership', () =>
+                verifyProductionCalendar(receipt.calendarId, accessToken, { fetch: budget.fetch }),
+              );
+              await runRestoreSubstage('pull', async () => {
+                if (
+                  (await syncGoogleInbound(restored, provider, deps.createId, undefined, {
+                    confirmMissingTombstones: true,
+                  })) !== 'synced'
+                )
+                  throw new Error('restore reconciliation rejected');
+              });
+              await runRestoreSubstage('postcheck', async () => {
+                if (!(await restored.isGoogleRestoreClean(receipt.calendarId))) throw new Error();
+              });
+              await runRestoreSubstage('marker_commit', async () => {
+                const after = await lstat(marker);
+                if (
+                  before.ino !== after.ino ||
+                  before.dev !== after.dev ||
+                  (await readFile(marker, 'utf8')) !==
+                    JSON.stringify({ format: 1, reconciliationRequired: true })
+                )
+                  throw new Error('restore reconciliation rejected');
+                await unlink(marker);
+                const directory = await open(dirname(marker), 'r');
+                try {
+                  await directory.sync();
+                } finally {
+                  await directory.close();
+                }
+              });
+            }),
+          ),
         ),
       schedule,
       sync: () => withGoogleSyncLock(workspace, () => budget.run(sync)),
