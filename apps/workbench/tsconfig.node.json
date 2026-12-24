@@ -16,6 +16,12 @@
     "noEmit": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src/server", "src/core"],
+  "include": [
+    "src/server",
+    "src/core",
+    "src/tools/calendarProductionReceipt.ts",
+    "src/tools/calendarSmokeEvidence.ts",
+    "src/tools/calendarSubjectFile.ts"
+  ],
   "exclude": ["**/*.test.ts"]
 }

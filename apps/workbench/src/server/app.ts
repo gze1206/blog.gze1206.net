@@ -21,6 +21,7 @@ import { createPublishProgressRoutes } from './routes/publishProgress.js';
 import { createSiteRoutes } from './routes/site.js';
 import { createReviewRoutes, type ReviewRouteOptions } from './routes/reviews.js';
 import { createScheduleRoutes } from './routes/schedule.js';
+import { createCalendarConflictRoutes, type ConflictApi } from './routes/calendarConflictRoutes.js';
 import type { ScheduleStore } from './adapters/scheduleStore.js';
 
 const defaultBulletOptions: BulletRouteOptions = {
@@ -49,6 +50,7 @@ export function createApp(
   progress?: Parameters<typeof createPublishProgressRoutes>[0],
   /** 날짜·시각·반복 일정 (NOR-242). */
   schedule?: ScheduleStore,
+  calendar?: ConflictApi,
 ): Hono {
   const journalStore = isJournalStore(journalStoreOrPublisher)
     ? journalStoreOrPublisher
@@ -63,6 +65,12 @@ export function createApp(
     : bulletOptionsOrPublisher;
   const app = new Hono();
   app.route('/', createHealthRoutes());
+  app.route(
+    '/',
+    createCalendarConflictRoutes(
+      calendar ?? { list: async () => [], resolve: async () => 'unsupported' },
+    ),
+  );
   app.route('/', createDocumentRoutes(store));
   app.route('/', createPreviewRoutes(store));
   // 휴지통은 파일 저장소가 지원할 때만 연다(NOR-205).

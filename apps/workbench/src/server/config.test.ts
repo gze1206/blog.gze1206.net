@@ -36,6 +36,22 @@ async function environment(overrides: Record<string, string | undefined> = {}) {
 }
 
 describe('loadConfig', () => {
+  it('GH-208 AC-5 validates enabled calendar configuration and disables it by default', async () => {
+    const { env } = await environment();
+    expect(loadConfig(env).googleCalendar).toBeNull();
+    expect(() => loadConfig({ ...env, CALENDAR_SYNC_ENABLED: 'true' })).toThrow();
+    expect(
+      loadConfig({
+        ...env,
+        CALENDAR_SYNC_ENABLED: 'true',
+        CALENDAR_HOME: '/private/calendar',
+        CALENDAR_SUBJECT_FILE: '/private/subject',
+        CALENDAR_CLIENT_ID: '123-abc.apps.googleusercontent.com',
+        CALENDAR_PROJECT: 'test-project',
+      }).googleCalendar,
+    ).toMatchObject({ intervalMs: 300000 });
+  });
+
   it('GH-243 AC-9: 국립중앙도서관 인증키는 선택 항목이며 앞뒤 공백을 걷는다', async () => {
     const { env } = await environment();
     expect(loadConfig(env).nlkSeojiCertKey).toBeUndefined();
@@ -174,6 +190,7 @@ describe('loadConfig', () => {
     const { env, workspace, workBase } = await environment();
 
     expect(loadConfig(env)).toEqual({
+      googleCalendar: null,
       workspaceRoot: await realpath(workspace),
       appTimeZone: 'Asia/Seoul',
       publicBlogRemote: 'https://github.com/gze1206/blog.gze1206.net',

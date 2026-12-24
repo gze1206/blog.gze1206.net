@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Each case creates repositories and invokes git and shell subprocesses.
+vi.setConfig({ testTimeout: 90_000 });
 
 const SCRIPT = fileURLToPath(new URL('../../deploy/oci/publish-relay.sh', import.meta.url));
 const PATHS = fileURLToPath(new URL('../../deploy/oci/content-paths.regex', import.meta.url));

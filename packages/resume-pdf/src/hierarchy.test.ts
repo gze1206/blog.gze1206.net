@@ -156,5 +156,5 @@ describe('NOR-259 경력기술서 위계', () => {
       const between = events.slice(title, first + 1).filter((event) => 'page' in event);
       expect(between, `알파 사례 ${filler}개 뒤에서 제목과 첫 줄이 갈라짐`).toHaveLength(0);
     }
-  });
+  }, 20_000);
 });

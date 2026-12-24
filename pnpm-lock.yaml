@@ -493,6 +493,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
+      '@types/oidc-token-hash':
+        specifier: ^5.0.0
+        version: 5.0.0
       '@types/react':
         specifier: 'catalog:'
         version: 19.2.17
@@ -523,6 +526,12 @@ importers:
       globals:
         specifier: ^17.3.0
         version: 17.7.0
+      jose:
+        specifier: 6.2.13
+        version: 6.2.13
+      oidc-token-hash:
+        specifier: 5.1.1
+        version: 5.1.1
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -2824,6 +2833,9 @@ packages:
   '@types/node@24.13.3':
     resolution: {integrity: sha512-Dh8vAsV36ig5wa9OX4pXvMc9D3Veibfw2wix0CUwYODLD8nkj9UsLjASr49nPg+2eKzxhBV+v7L8pXvT4e639Q==}
 
+  '@types/oidc-token-hash@5.0.0':
+    resolution: {integrity: sha512-wVqt/Oxr9oXt1JQonQsGf6QOi5sYSa990tZYflaPUYgSUNNM61q7VR6WO3xUWW/Tiq82zNm82qUx9/8sdgc8Xw==}
+
   '@types/pdfkit@0.17.7':
     resolution: {integrity: sha512-VMOZDWw7HtNtLbjIuHIhVArm9PlV0gxpz32jAl1IuXWlIgbr1lKFoTsrtvEzY8a9BIpQJEE5DwNPKD50otTs6g==}
 
@@ -4260,6 +4272,9 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
+  jose@6.2.13:
+    resolution: {integrity: sha512-7TIg10ZE1x82YediN+lcrPNvGMKge9yFHQD+Qho/b8y2adfugU3AsvvHfxV0fzyFllT6l9xCjf4RWY9g/Z9PJQ==}
+
   joycon@3.1.1:
     resolution: {integrity: sha512-34wB/Y7MW7bzjKRjUKTa46I2Z7eV62Rkhva+KkopW7Qvv/OSWBqvkSY7vusOPrNuZcUG3tApvdVgNB8POj3SPw==}
     engines: {node: '>=10'}
@@ -4795,6 +4810,10 @@ packages:
 
   ohash@2.0.11:
     resolution: {integrity: sha512-RdR9FQrFwNBNXAr4GixM8YaRZRJ5PUWbKYbE5eOsrwAjJW0q2REGcf79oYPsLyskQCZG1PLN+S/K1V00joZAoQ==}
+
+  oidc-token-hash@5.1.1:
+    resolution: {integrity: sha512-D7EmwxJV6DsEB6vOFLrBM2OzsVgQzgPWyHlV2OOAVj772n+WTXpudC9e9u5BVKQnYwaD30Ivhi9b+4UeBcGu9g==}
+    engines: {node: ^10.13.0 || >=12.0.0}
 
   oniguruma-parser@0.12.2:
     resolution: {integrity: sha512-6HVa5oIrgMC6aA6WF6XyyqbhRPJrKR02L20+2+zpDtO5QAzGHAUGw5TKQvwi5vctNnRHkJYmjAhRVQF2EKdTQw==}
@@ -8104,6 +8123,8 @@ snapshots:
     dependencies:
       undici-types: 7.18.2
 
+  '@types/oidc-token-hash@5.0.0': {}
+
   '@types/pdfkit@0.17.7':
     dependencies:
       '@types/node': 24.13.3
@@ -9888,6 +9909,8 @@ snapshots:
 
   jiti@2.7.0: {}
 
+  jose@6.2.13: {}
+
   joycon@3.1.1: {}
 
   jpeg-exif@1.1.4: {}
@@ -10574,6 +10597,8 @@ snapshots:
       ufo: 1.6.4
 
   ohash@2.0.11: {}
+
+  oidc-token-hash@5.1.1: {}
 
   oniguruma-parser@0.12.2: {}
 
