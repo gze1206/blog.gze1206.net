@@ -9,6 +9,8 @@
 export interface BookMetadata {
   readonly title: string;
   readonly authors: readonly string[];
+  /** 옮긴이. 제공처가 역할을 구분해 줄 때만 채운다(국립중앙도서관). */
+  readonly translators?: readonly string[];
   readonly publisher?: string;
   readonly publishedYear?: number;
   readonly isbn13?: string;
@@ -18,9 +20,42 @@ export interface BookMetadata {
   readonly source: string;
 }
 
+/**
+ * 조회가 실패한 이유. 제공처가 준 문장이나 요청 URL 은 싣지 않는다 — 인증키가 URL 에 들어갈 수
+ * 있어서, 사유는 이 닫힌 목록으로만 옮긴다.
+ */
+export type BookLookupFailureReason =
+  'network' | 'timeout' | 'http' | 'auth' | 'quota' | 'parse' | 'provider';
+
+/**
+ * 조회 결과. "없음"과 "못 물어봄"은 사용자가 할 일이 다르므로 값으로 구분한다.
+ *
+ * - `not_found`: 제공처가 정상 응답했고 그 ISBN 이 없다.
+ * - `unconfigured`: 인증키가 없어 묻지 않았다. 장애가 아니라 설정 상태다.
+ * - `failed`: 묻지 못했거나 답을 해석하지 못했다. 없다는 뜻이 아니다.
+ * - `not_found_partial`: 주 제공처는 정상적으로 없다고 답했으나 폴백 일부를 묻지 못했다(GH-249).
+ *   전체 조회가 실패한 것은 아니지만, 묻지 못한 곳이 있어 없다고 단정하지도 않는다.
+ */
+export type BookLookupResult =
+  | { readonly status: 'found'; readonly metadata: BookMetadata }
+  | { readonly status: 'not_found' }
+  | { readonly status: 'unconfigured' }
+  | {
+      readonly status: 'not_found_partial';
+      readonly reason: BookLookupFailureReason;
+      /** 어느 폴백이 조회되지 않았는지. 화면에는 쓰지 않고 진단용이다. */
+      readonly source: string;
+    }
+  | {
+      readonly status: 'failed';
+      readonly reason: BookLookupFailureReason;
+      /** 어느 제공처가 실패했는지. 화면에는 쓰지 않고 진단용이다. */
+      readonly source: string;
+    };
+
 /** 서지정보 제공처. 구현은 어댑터에 있다. */
 export interface BookMetadataProvider {
-  lookup(isbn13: string): Promise<BookMetadata | null>;
+  lookup(isbn13: string): Promise<BookLookupResult>;
 }
 
 /** ISBN13 은 숫자 13자리다. 하이픈은 흔히 섞여 오므로 걷어낸다. */

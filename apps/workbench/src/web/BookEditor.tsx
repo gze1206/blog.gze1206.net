@@ -14,6 +14,7 @@ import {
   type PublishResult,
 } from './api.js';
 import { bookSlug } from '../core/books/metadata.js';
+import { bookLookupNotice } from './bookLookupNotice.js';
 import { BookPublishReview } from './BookPublishReview.js';
 import { BookNotes } from './BookNotes.js';
 import { bookExportId } from './bookExportId.js';
@@ -143,9 +144,14 @@ export function BookEditor({ document, onChanged, onEditSource, onError, onDelet
     void replaceCover(async () => {
       const isbn = form.isbn13;
       if (isbn === undefined) throw new Error('ISBN 을 먼저 적고 저장하세요.');
-      const { metadata } = await lookupBook(isbn);
+      const result = await lookupBook(isbn);
+      const { metadata } = result;
       if (metadata?.coverUrl === undefined)
-        throw new Error('이 ISBN 으로는 표지를 찾지 못했습니다.');
+        throw new Error(
+          result.status === 'found' || result.status === 'not_found'
+            ? '이 ISBN 으로는 표지를 찾지 못했습니다.'
+            : bookLookupNotice(result).text,
+        );
       await changeBookCover(document.id, {
         coverUrl: metadata.coverUrl,
         coverSource: metadata.source,
