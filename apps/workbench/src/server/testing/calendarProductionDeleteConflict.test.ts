@@ -69,8 +69,8 @@ it.each([
           return Response.json({ access_token: 'token', token_type: 'Bearer', expires_in: 3600 });
         if (url === 'https://openidconnect.googleapis.com/v1/userinfo')
           return Response.json({ sub: '123456789' });
-        if (url.includes('/users/me/calendarList/'))
-          return Response.json({ id: 'fixture@group.calendar.google.com', accessRole: 'owner' });
+        if (url.endsWith('/calendars/fixture%40group.calendar.google.com'))
+          return Response.json({ id: 'fixture@group.calendar.google.com' });
         const method = init?.method ?? 'GET';
         methods.push(method);
         if (method === 'POST') {

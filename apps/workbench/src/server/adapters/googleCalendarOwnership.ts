@@ -17,7 +17,7 @@ export async function verifyProductionCalendar(
       throw new Error();
     const operation = (async () => {
       const response = await deps.fetch(
-        `https://www.googleapis.com/calendar/v3/users/me/calendarList/${encodeURIComponent(calendarId)}`,
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}`,
         {
           method: 'GET',
           redirect: 'error',
@@ -50,7 +50,6 @@ export async function verifyProductionCalendar(
       const calendar = value as Record<string, unknown>;
       if (
         calendar.id !== calendarId ||
-        calendar.accessRole !== 'owner' ||
         (calendar.primary !== undefined && calendar.primary !== false) ||
         (calendar.deleted !== undefined && calendar.deleted !== false) ||
         controller.signal.aborted

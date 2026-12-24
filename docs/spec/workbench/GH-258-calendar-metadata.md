@@ -1,7 +1,7 @@
 ---
 issue: GH-258
 title: 앱 생성 캘린더 메타데이터 검증
-status: in-progress
+status: done
 decisions: []
 ---
 
