@@ -28,3 +28,30 @@ it('GH-254 AC-1 AC-2 reports only an allowlisted stage and fixed error code', as
     'stage=unknown errorCode=RESTORE_FAILED',
   );
 });
+
+it.each([
+  'lock',
+  'marker',
+  'precheck',
+  'token',
+  'ownership',
+  'pull',
+  'postcheck',
+  'marker_commit',
+] as const)('GH-256 reports %s without leaking the original error', async (substage) => {
+  const { runRestoreStage, runRestoreSubstage, formatRestoreFailure } =
+    await import('./calendarRestoreReconcileCommand.js');
+  let failure: unknown;
+  try {
+    await runRestoreStage('reconcile', () =>
+      runRestoreSubstage(substage, () => {
+        throw new Error('secret-token private-event');
+      }),
+    );
+  } catch (error) {
+    failure = error;
+  }
+  expect(formatRestoreFailure(failure)).toBe(
+    `stage=reconcile substage=${substage} errorCode=RESTORE_SUBSTAGE_FAILED`,
+  );
+});
