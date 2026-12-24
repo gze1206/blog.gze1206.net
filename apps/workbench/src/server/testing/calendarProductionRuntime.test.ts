@@ -54,8 +54,8 @@ it.each(['valid', 'wrong-subject'] as const)(
         }
         if (url === 'https://openidconnect.googleapis.com/v1/userinfo')
           return Response.json({ sub: mode === 'valid' ? '123456789' : 'other' });
-        if (url.includes('/users/me/calendarList/'))
-          return Response.json({ id: 'fixture@group.calendar.google.com', accessRole: 'owner' });
+        if (url.endsWith('/calendars/fixture%40group.calendar.google.com'))
+          return Response.json({ id: 'fixture@group.calendar.google.com' });
         if (url.includes('/events?')) return Response.json({ items: [], nextSyncToken: 'cursor' });
         throw new Error('unexpected request');
       });
